@@ -47,13 +47,9 @@ Internal shorthand (never page copy): "mymind makes you search. Resonory finds y
   - `#FCFCFC`: the accent (off-white): the one primary action and an Item coming back. Also primary text.
   - Greys `#9E9E9E`, `#858585` and `#636363` for lesser text; translucent white for edges and hovers.
 - **Fonts:** Resonory Primary (self-hosted under the founder's licence) for every sentence and headline, Geist Mono for recorded values, and one Caveat line above the waitlist headline.
-- **Logo:** today, a rust dot rising above stacked beige bars, i.e. a saved thing resurfacing from the pile. **The logo will be redesigned**; until then it keeps these colours, which sit outside the palette above. Vector sources are in `assets/Resonory-Logo/`:
-  - `02-Horizontal-Lockup/Transparent/resonory-horizontal_full-colour-on-dark_transparent.svg`
-  - `01-Symbol/Transparent/resonory-symbol_full-colour-on-dark_transparent.svg`
+- **Logo:** "a note and its echo": two identical pills, the second offset down and to the right, their overlap cut out. One solid colour only: `#FCFCFC` on dark, `#131211` on light. The kit (symbol, horizontal and stacked lockups, app icon and favicons, in SVG, PDF, PNG and WebP) is in `assets/Resonory-Logo-v2/`, with construction and usage rules in its `README.txt` and in DESIGN.md's Logo section.
 
-  As exported today, in the old colours, both files carry a `#141414` background rect (the old ground, not `#151414`), which is stripped for use on a page.
-
-  **Known gap:** the logo assets in `assets/Resonory-Logo/` are still in an even older set of colours (`#141414`, `#D4621A`, `#FAFAF7`); they are left as they are until the logo redesign.
+  **Known gap:** no app uses the new logo yet; the old kit in `assets/Resonory-Logo/` and the apps' current logo files stay until each surface moves.
 
 - **Voice:** calm, plain and slightly warm. Behaviour first ("you saved it, you forgot it"), no hype words, sentence case.
 - **Quality bar** for marketing surfaces: Linear and Raycast.

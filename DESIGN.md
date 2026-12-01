@@ -414,7 +414,7 @@ Only things that float get a shadow: the floating palettes (the nav pill, the to
 - **Dialog** (`box-shadow: 0 0 0 1px rgb(0 0 0 / 0.4), 0 40px 80px -24px rgb(0 0 0 / 0.9)`): dialogs, always over the scrim.
 - **Scrim** (`background: rgb(0 0 0 / 0.6)`): the full-screen layer under a dialog or the detail sheet below 1024px. Flat black, no blur.
 - **Lit glow** (`box-shadow: 0 0 0 1px #FCFCFC, 0 0 28px rgb(252 252 252 / 0.22)`; a 22px blur on phones): an Item that has come back. The only light in the system.
-- **Pile edges** (`box-shadow: 0 5px 0 -2px #1D1C1B, 0 5px 0 -1px rgb(255 255 255 / 0.1), 0 10px 0 -5px #1D1C1B, 0 10px 0 -4px rgb(255 255 255 / 0.08)`): a stacked card on the waitlist wall, two card edges peeking out below it. It depicts the pile of Items (the same stack as the logo's bars) and is used only on stacked Item cards.
+- **Pile edges** (`box-shadow: 0 5px 0 -2px #1D1C1B, 0 5px 0 -1px rgb(255 255 255 / 0.1), 0 10px 0 -5px #1D1C1B, 0 10px 0 -4px rgb(255 255 255 / 0.08)`): a stacked card on the waitlist wall, two card edges peeking out below it. It depicts the pile of Items and is used only on stacked Item cards.
 
 ### Named Rules
 
@@ -486,7 +486,7 @@ A small key etched into the interface, purely decorative (`aria-hidden`), set in
 - **Focus:** the shared Primary outline, 2px at a 2px offset, round the whole field (`:focus-within` for the search field, whose drop shadow stays). The edge does not glow.
 - **Error:** the edge turns Red and a message row below (8px gap) shows a 16px warning icon and the message in `body-sm`, both Red. The field gets `aria-invalid` and is described by the message. The error clears on the next edit.
 - **Disabled:** Muted fill, hairline edge, Tertiary text, no hover.
-- **Success, the waitlist's joined card:** the form is replaced (600ms) by a panel of the same shape on Card: a 24px Green check, the confirmation in `card-title` Primary and the follow-up in `body-sm` Secondary, while the logo's dot rises out of its stack once. The proof line under the form (how many have joined) is `mono` in Tertiary.
+- **Success, the waitlist's joined card:** the form is replaced (600ms) by a panel of the same shape on Card: a 24px Green check, the confirmation in `card-title` Primary and the follow-up in `body-sm` Secondary. The proof line under the form (how many have joined) is `mono` in Tertiary.
 
 ### Tag chips
 
@@ -571,6 +571,19 @@ The Welcome email, the early-access email and the Rediscover digest are dark lik
 - **Fine print** (why the User gets the email, how to stop it): 12px Arial in Tertiary, on the canvas below the column's content.
 - The logo lockup is a PNG at 152 by 29px with `alt="Resonory"`, the email's one image apart from digest Thumbnails.
 
+### Logo
+
+The mark is "a note and its echo": two identical pills, the second offset down and to the right, with their overlap cut out so the background shows through. It is a saved thing and the moment it comes back, drawn as one shape. The kit lives in `assets/Resonory-Logo-v2/` (its `README.txt` is the source of truth for construction).
+
+- **Colours:** one solid colour only, from the palette. Off-white (#FCFCFC) on dark grounds, Ground (#131211) on light ones. No tints, greys, outlines, gradients, glows or effects; the Lit glow never touches the logo.
+- **Variants** (in the symbol, horizontal and stacked folders): `light_transparent` (#FCFCFC mark, for dark surfaces, the default in the product), `dark_transparent` (#131211 mark, for light backgrounds outside the product), and `light_on-dark` and `dark_on-light`, which carry their own ground and clear space for places that need a filled tile.
+- **Lockups:** the symbol alone (`01-Symbol`), the symbol beside the wordmark (`02-Horizontal-Lockup`, the default lockup in the top bar, the nav pill, the popup and emails), and the symbol above the wordmark (`03-Stacked-Lockup`, for square spaces). The wordmark is Resonory Primary at weight 600, -2% tracking, converted to outlines, so the files need no font.
+- **Construction:** the pills are 151 by 67 with fully rounded ends; the second is offset 48 right and 43 down, giving a 199 by 110 mark. With x as the mark's height, clear space is half of x on every side, and the gap between the mark and the wordmark is half of x.
+- **Minimum size:** the mark 16px wide, the horizontal lockup 88px wide. Below 88px use the symbol alone.
+- **Cut-out:** the overlap is always a true cut-out (an even-odd fill), never a filled shape in the background colour, so the logo sits correctly on any surface or card.
+- **App icon and favicon** (`04-App-Icon`, `05-Favicon`): the off-white mark on a Ground tile. The square 1024px master is for app stores; the rounded versions and the favicon set (ICO with 16, 32 and 48px, SVG, PNG 16 to 128px for the Chrome extension, a 180px Apple touch icon and 192 and 512px Android icons) are for the web and the extension.
+- **In the product:** the symbol may be drawn as inline SVG in `currentColor` (the Cue's tile, the browser demo's extension button) so it takes Primary; anywhere else, use the kit's files.
+
 ### Icons
 
 - **Library:** Phosphor (`@phosphor-icons/react`, already used by the waitlist), regular weight only. No other icon set, and no filled, bold or duotone weights, so icons share one stroke.
@@ -614,6 +627,7 @@ The Welcome email, the early-access email and the Rediscover digest are dark lik
 - **Don't** use photographs on the waitlist wall (its pictures are the sun-over-ridge placeholder), or overlay text and badges on a Library Thumbnail.
 - **Don't** animate layout properties, or use any easing but the spring outside the two exceptions.
 - **Don't** use Caveat anywhere but the one sentence above the waitlist headline.
+- **Don't** recolour, tint, outline, glow or redraw the logo, or fill its cut-out: it is one solid colour, #FCFCFC on dark or #131211 on light, from `assets/Resonory-Logo-v2/`.
 
 ### Known gaps
 
@@ -622,6 +636,6 @@ DESIGN.md is ahead of the code. These are known follow-ups, not mistakes to copy
 - **The palette and fonts moved** (December 2026) from the warm Rust and beige system with Spectral, Work Sans and JetBrains Mono to the neutral, off-white system and Resonory Primary and Geist Mono above. No app has moved yet: the waitlist, the web app, the UI package, the extension and the emails all still carry older values, and each moves in its own pass.
 - **The font files** are in the repo, in `packages/ui/fonts/`: `Resonory-primary.woff2` (Resonory Primary, licensed by the founder, variable 200 to 800), `Geist-mono.woff2` and `caveat.ttf`. No app loads them yet: each surface needs an `@font-face` for them (family names `Resonory Primary`, `Geist Mono` and `Caveat`, matching the stacks above) when it moves, and `caveat.ttf` should be converted to WOFF2 first. Until then every surface falls back to the system fonts in the stacks.
 - **The waitlist page** will be redesigned from scratch soon, so it will not be migrated piece by piece. Its theme stylesheet (`apps/waitlist/src/app/globals.css`'s `@theme`, mirrored in `apps/waitlist/src/brand/colors.ts`) and its Welcome email (`apps/waitlist/src/waitlist/welcome-email.ts`, whose colours are named as a frozen old palette) stay as they are until then. How the hero headline marks its key words is settled in that redesign.
-- **The logo** will be redesigned. Until then the logo files (the brand assets folder, the extension's `resonory-logo-extended.png` and the emails' `email-logo.png`) keep their current colours, including the rising dot, and DESIGN.md sets no colour for it.
+- **The logo** has been redesigned (`assets/Resonory-Logo-v2/`), but no app uses it yet. The old files stay in place until each surface moves: the old kit in `assets/Resonory-Logo/`, the waitlist's drawn logo and icons (`apps/waitlist/src/brand/logo.ts`, `apps/waitlist/src/app/icon.tsx` and `apple-icon.tsx`), the extension's `resonory-logo.png` and `resonory-logo-extended.png` and its toolbar icons, and the emails' `email-logo.png`. The emails' lockup PNG should be re-exported from the horizontal lockup at the size the Emails section gives.
 - **The UI package** (`packages/ui`: `Button` and `Card`) still has unstyled light-theme placeholders (#ccc and #e5e5e5 borders, 6px and 8px radii), and the web app (`apps/web`) has no Library shell yet: a 720px list on system fonts with `color-scheme: light dark`.
 - **The extension** (`apps/extension/lib/apiKeyForm.css`, `apps/extension/lib/badge.ts`) still uses old colours, a 280px popup and green (#16A34A) and red (#DC2626) badges with white text. Today the popup only shows the signed-out API key form, and a save's only feedback is the toolbar badge; the saving, saved, already saved and error popup states above are the target, and "already saved" also needs the API to recognise a repeat save.
