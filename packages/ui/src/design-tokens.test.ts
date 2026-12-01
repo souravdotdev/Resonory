@@ -55,6 +55,7 @@ type ColorName =
   | "surface-strong"
   | "hairline"
   | "control-border"
+  | "fill-hover"
   | "text-heading"
   | "text-body"
   | "text-secondary"
@@ -65,30 +66,42 @@ type ColorName =
   | "accent-disabled"
   | "on-accent"
   | "success"
-  | "warning"
   | "danger";
 
+// A colour is #rrggbb, or #rrggbbaa for the translucent white layers (the
+// Translucent Layers Rule): the hairline, the Control Edge, the Hover Layer,
+// Body text and the disabled accent fill.
 function color(name: ColorName): string {
   const value = lookup(`colors.${name}`);
-  if (typeof value !== "string" || !/^#[0-9a-f]{6}$/i.test(value)) {
-    throw new Error(`colors.${name} is not a #rrggbb colour (got ${String(value)})`);
+  if (typeof value !== "string" || !/^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(value)) {
+    throw new Error(`colors.${name} is not a #rrggbb or #rrggbbaa colour (got ${String(value)})`);
   }
   return value;
 }
 
-// WCAG 2.x relative luminance and contrast ratio.
-// The sRGB channel at `offset` in a #rrggbb colour, converted to linear light.
-function srgbChannelToLinear(hex: string, offset: number): number {
-  const channel = parseInt(hex.slice(offset, offset + 2), 16) / 255;
-  return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+const channels = (hex: string): number[] =>
+  [1, 3, 5].map((offset) => parseInt(hex.slice(offset, offset + 2), 16));
+const alpha = (hex: string): number => (hex.length === 9 ? parseInt(hex.slice(7, 9), 16) / 255 : 1);
+
+// `top` laid over the opaque `base`, as the solid #rrggbb a viewer sees.
+function over(top: string, base: string): string {
+  const a = alpha(top);
+  const [t, b] = [channels(top), channels(base)];
+  return `#${t
+    .map((c, i) => Math.round(a * c + (1 - a) * (b[i] ?? 0)))
+    .map((c) => c.toString(16).padStart(2, "0"))
+    .join("")}`;
+}
+
+// WCAG 2.x relative luminance and contrast ratio, on opaque #rrggbb colours.
+function srgbChannelToLinear(channel: number): number {
+  const c = channel / 255;
+  return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
 }
 
 function luminance(hex: string): number {
-  return (
-    0.2126 * srgbChannelToLinear(hex, 1) +
-    0.7152 * srgbChannelToLinear(hex, 3) +
-    0.0722 * srgbChannelToLinear(hex, 5)
-  );
+  const [r = 0, g = 0, b = 0] = channels(hex).map(srgbChannelToLinear);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
 function contrast(a: string, b: string): number {
@@ -96,35 +109,72 @@ function contrast(a: string, b: string): number {
   return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
 }
 
-type Pair = { foreground: ColorName; background: ColorName; minimum: number; role: string };
+// A pair is measured as a viewer sees it: a translucent background is laid over
+// the surface it sits on (`over`), then the foreground over that.
+type Pair = {
+  foreground: ColorName;
+  background: ColorName;
+  over?: ColorName;
+  minimum: number;
+  role: string;
+};
+
+function pairContrast({ foreground, background, over: base }: Pair): number {
+  const ground = base === undefined ? color(background) : over(color(background), color(base));
+  if (alpha(ground) !== 1)
+    throw new Error(`${background} is translucent; name the surface under it`);
+  return contrast(over(color(foreground), ground), ground);
+}
 
 const SURFACES: ColorName[] = ["canvas", "surface-soft", "surface-card", "surface-strong"];
-const TEXT_ON_EVERY_SURFACE: ColorName[] = [
-  "text-heading",
-  "text-body",
-  "text-secondary",
-  "text-muted",
-];
+const TEXT_ON_EVERY_SURFACE: ColorName[] = ["text-heading", "text-body", "text-secondary"];
 
 const onEverySurface = (foreground: ColorName, minimum: number, role: string): Pair[] =>
   SURFACES.map((background) => ({ foreground, background, minimum, role }));
 
-// The contract: every colour pair DESIGN.md allows. Forbidden pairs (text-faint
-// on cards, accent as small text, accent as a focus ring) are left out on purpose.
+const onLayerOverEverySurface = (
+  foreground: ColorName,
+  layer: ColorName,
+  minimum: number,
+  role: string,
+): Pair[] => SURFACES.map((base) => ({ foreground, background: layer, over: base, minimum, role }));
+
+// The contract: every colour pair DESIGN.md allows. Forbidden pairs (text-muted
+// on surface-strong, text-faint below display size or on cards) are left out on purpose.
 const ALLOWED_PAIRS: Pair[] = [
   ...TEXT_ON_EVERY_SURFACE.flatMap((text) => onEverySurface(text, 4.5, "text")),
-  { foreground: "text-faint", background: "canvas", minimum: 4.5, role: "fine print" },
-  { foreground: "accent", background: "canvas", minimum: 3, role: "display-size text" },
+  ...(["canvas", "surface-soft", "surface-card"] as ColorName[]).map((background) => ({
+    foreground: "text-muted" as ColorName,
+    background,
+    minimum: 4.5,
+    role: "captions and meta",
+  })),
+  { foreground: "text-faint", background: "canvas", minimum: 3, role: "display-size text" },
+  ...onLayerOverEverySurface("text-heading", "fill-hover", 4.5, "text on hover"),
+  ...onLayerOverEverySurface("text-body", "fill-hover", 4.5, "text on hover"),
   { foreground: "on-accent", background: "accent", minimum: 4.5, role: "text on accent" },
   { foreground: "on-accent", background: "accent-active", minimum: 4.5, role: "text on accent" },
   ...onEverySurface("control-border", 3, "control boundary"),
   ...onEverySurface("text-heading", 3, "focus ring"),
   ...onEverySurface("danger", 4.5, "error text"),
   ...onEverySurface("success", 4.5, "confirmation text"),
-  ...onEverySurface("warning", 4.5, "caution text and icon"),
-  { foreground: "text-muted", background: "accent-disabled", minimum: 4.5, role: "disabled label" },
+  ...onLayerOverEverySurface("text-secondary", "accent-disabled", 4.5, "disabled label"),
   { foreground: "canvas", background: "success", minimum: 4.5, role: "toolbar badge" },
   { foreground: "canvas", background: "danger", minimum: 4.5, role: "toolbar badge" },
+];
+
+// Surfaces, the accent, status colours and every text tier but Body are solid.
+const SOLID: ColorName[] = [
+  ...SURFACES,
+  "text-heading",
+  "text-secondary",
+  "text-muted",
+  "text-faint",
+  "accent",
+  "accent-active",
+  "on-accent",
+  "success",
+  "danger",
 ];
 
 type Rule = { name: string; body: string };
@@ -156,7 +206,7 @@ const toHex = (channels: string[]) =>
   `#${channels.map((c) => Number(c).toString(16).padStart(2, "0")).join("")}`.toUpperCase();
 
 // Every colour the sidecar renders, as #RRGGBB: hex (an #rrggbbaa's alpha is
-// dropped) and rgb()/rgba() with whole-number channels, space- or comma-separated.
+// dropped, so a translucent token matches on its colour) and rgb()/rgba() with whole-number channels, space- or comma-separated.
 // A colour written any other way, such as #rgb or rgb(66% 29% 17%), comes back as
 // written so the check fails on it.
 function renderedColours(text: string): string[] {
@@ -190,7 +240,16 @@ describe("Impeccable sidecar palette", () => {
 
   it("uses only DESIGN.md colours in its shadows and component snippets", () => {
     const colours = renderedColours(JSON.stringify([sidecar.extensions, sidecar.components]));
-    const known = new Set([...Object.values(palette), SHADOW_BLACK]);
+    // A translucent token may also appear as its solid value over the canvas,
+    // which is how emails, which can't render alpha, write it.
+    const overCanvas = Object.values(palette)
+      .filter((hex) => alpha(hex) !== 1)
+      .map((hex) => upper(over(hex, color("canvas"))));
+    const known = new Set([
+      ...Object.values(palette).map((hex) => hex.slice(0, 7)),
+      ...overCanvas,
+      SHADOW_BLACK,
+    ]);
 
     expect(colours.length).toBeGreaterThan(0);
     expect([...new Set(colours.filter((colour) => !known.has(colour)))]).toEqual([]);
@@ -221,11 +280,15 @@ describe("Impeccable sidecar narrative", () => {
 
 describe("DESIGN.md token contract", () => {
   it.each(ALLOWED_PAIRS)(
-    "$foreground on $background meets $minimum:1 ($role)",
-    ({ foreground, background, minimum }) => {
-      expect(contrast(color(foreground), color(background))).toBeGreaterThanOrEqual(minimum);
+    "$foreground on $background (over $over) meets $minimum:1 ($role)",
+    (pair) => {
+      expect(pairContrast(pair)).toBeGreaterThanOrEqual(pair.minimum);
     },
   );
+
+  it.each(SOLID)("keeps %s solid", (name) => {
+    expect(alpha(color(name))).toBe(1);
+  });
 
   it("resolves every {path.to.token} reference to a defined token", () => {
     const refs = references(tokens);
