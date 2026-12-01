@@ -42,17 +42,14 @@ Internal shorthand (never page copy): "mymind makes you search. Resonory finds y
 ## Brand Commitments
 
 - **Name:** Resonory.
-- **Colours (fixed):**
-  - `#151414`: the ground.
-  - `#A8492B`: the accent (rust).
-  - `#E9D8C4`: text and the mark.
-- **Logo:** a rust dot rising above stacked beige bars, i.e. a saved thing resurfacing from the pile. Vector sources are in `assets/Resonory-Logo/`:
-  - `02-Horizontal-Lockup/Transparent/resonory-horizontal_full-colour-on-dark_transparent.svg`
-  - `01-Symbol/Transparent/resonory-symbol_full-colour-on-dark_transparent.svg`
+- **Colours (fixed):** a neutral, near-monochrome palette with no brand hue (DESIGN.md has the full set):
+  - `#131211`: the ground.
+  - `#FCFCFC`: the accent (off-white): the one primary action and an Item coming back. Also primary text.
+  - Greys `#9E9E9E`, `#858585` and `#636363` for lesser text; translucent white for edges and hovers.
+- **Fonts:** Resonory Primary (self-hosted under the founder's licence) for every sentence and headline, Geist Mono for recorded values, and one Caveat line above the waitlist headline.
+- **Logo:** "a note and its echo": two identical pills, the second offset down and to the right, their overlap cut out. One solid colour only: `#FCFCFC` on dark, `#131211` on light. The kit (symbol, horizontal and stacked lockups, app icon and favicons, in SVG, PDF, PNG and WebP) is in `assets/Resonory-Logo-v2/`, with construction and usage rules in its `README.txt` and in DESIGN.md's Logo section.
 
-  As exported today, in the old colours, both files carry a `#141414` background rect (the old ground, not `#151414`), which is stripped for use on a page.
-
-  **Known gap:** the logo assets in `assets/Resonory-Logo/` are still in the old colours (`#141414`, `#D4621A`, `#FAFAF7`) and need re-exporting in the new ones.
+  **Known gap:** no app uses the new logo yet; the old kit in `assets/Resonory-Logo/` and the apps' current logo files stay until each surface moves.
 
 - **Voice:** calm, plain and slightly warm. Behaviour first ("you saved it, you forgot it"), no hype words, sentence case.
 - **Quality bar** for marketing surfaces: Linear and Raycast.

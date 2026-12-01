@@ -1,30 +1,46 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-27T15:20:21Z",
+  "generatedAt": "2026-12-01T08:09:49Z",
   "title": "Design System: Resonory",
   "extensions": {
     "colorMeta": {
       "canvas": {
         "role": "neutral",
-        "displayName": "Unlit Room",
-        "canonical": "#151414",
+        "displayName": "Ground",
+        "canonical": "#131211",
         "description": "the page ground on every surface: the web app, the waitlist, the extension popup and the emails. The only surface `text-faint` may sit on.",
         "tonalRamp": [
-          "oklch(15% 0.001 17)",
-          "oklch(26% 0.001 17)",
-          "oklch(37% 0.002 17)",
-          "oklch(48% 0.002 17)",
-          "oklch(60% 0.002 17)",
-          "oklch(72% 0.001 17)",
-          "oklch(84% 0.001 17)",
-          "oklch(95% 0.000 17)"
+          "oklch(15% 0.001 68)",
+          "oklch(26% 0.003 68)",
+          "oklch(37% 0.003 68)",
+          "oklch(48% 0.003 68)",
+          "oklch(60% 0.003 68)",
+          "oklch(72% 0.003 68)",
+          "oklch(84% 0.003 68)",
+          "oklch(95% 0.001 68)"
         ]
       },
       "surface-soft": {
         "role": "neutral",
-        "displayName": "Soft Band",
-        "canonical": "#1A1918",
+        "displayName": "Muted",
+        "canonical": "#181716",
         "description": "a barely lifted band: dividers, tag chips at rest, quiet table stripes.",
+        "tonalRamp": [
+          "oklch(15% 0.001 68)",
+          "oklch(26% 0.003 68)",
+          "oklch(37% 0.003 68)",
+          "oklch(48% 0.003 68)",
+          "oklch(60% 0.003 68)",
+          "oklch(72% 0.003 68)",
+          "oklch(84% 0.003 68)",
+          "oklch(95% 0.001 68)"
+        ]
+      },
+      "surface-card": {
+        "role": "neutral",
+        "displayName": "Card",
+        "canonical": "#1D1C1B",
+        "description": "the default card and panel: Item cards, inputs, dialogs, the nav pill.",
         "tonalRamp": [
           "oklch(15% 0.001 68)",
           "oklch(26% 0.002 68)",
@@ -32,264 +48,248 @@
           "oklch(48% 0.002 68)",
           "oklch(60% 0.002 68)",
           "oklch(72% 0.002 68)",
-          "oklch(84% 0.001 68)",
+          "oklch(84% 0.002 68)",
           "oklch(95% 0.001 68)"
-        ]
-      },
-      "surface-card": {
-        "role": "neutral",
-        "displayName": "Card Brown",
-        "canonical": "#201E1D",
-        "description": "the default card and panel: Item cards, inputs, dialogs, the nav pill.",
-        "tonalRamp": [
-          "oklch(15% 0.002 49)",
-          "oklch(26% 0.003 49)",
-          "oklch(37% 0.003 49)",
-          "oklch(48% 0.004 49)",
-          "oklch(60% 0.004 49)",
-          "oklch(72% 0.003 49)",
-          "oklch(84% 0.002 49)",
-          "oklch(95% 0.001 49)"
         ]
       },
       "surface-strong": {
         "role": "neutral",
-        "displayName": "Strong Brown",
-        "canonical": "#262422",
+        "displayName": "Raised",
+        "canonical": "#201F1D",
         "description": "emphasised cards, selected tabs and chips, the Cue, toasts, secondary and danger buttons.",
         "tonalRamp": [
-          "oklch(15% 0.003 68)",
-          "oklch(26% 0.004 68)",
-          "oklch(37% 0.005 68)",
-          "oklch(48% 0.005 68)",
-          "oklch(60% 0.005 68)",
-          "oklch(72% 0.004 68)",
-          "oklch(84% 0.003 68)",
-          "oklch(95% 0.001 68)"
+          "oklch(15% 0.002 85)",
+          "oklch(26% 0.004 85)",
+          "oklch(37% 0.004 85)",
+          "oklch(48% 0.004 85)",
+          "oklch(60% 0.004 85)",
+          "oklch(72% 0.004 85)",
+          "oklch(84% 0.004 85)",
+          "oklch(95% 0.002 85)"
         ]
       },
       "hairline": {
         "role": "neutral",
         "displayName": "Hairline",
-        "canonical": "#282624",
-        "description": "decorative 1px edges only. At 1.03 to 1.22:1 it reads as one more elevation step, not as a line a User can find, so it never marks something interactive.",
+        "canonical": "#FFFFFF0F",
+        "description": "decorative 1px edges only. At 1.15 to 1.18:1 it reads as one more elevation step, not as a line a User can find, so it never marks something interactive.",
         "tonalRamp": [
-          "oklch(15% 0.003 68)",
-          "oklch(26% 0.004 68)",
-          "oklch(37% 0.004 68)",
-          "oklch(48% 0.005 68)",
-          "oklch(60% 0.005 68)",
-          "oklch(72% 0.004 68)",
-          "oklch(84% 0.003 68)",
-          "oklch(95% 0.001 68)"
+          "oklch(15% 0.000 90)",
+          "oklch(26% 0.000 90)",
+          "oklch(37% 0.000 90)",
+          "oklch(48% 0.000 90)",
+          "oklch(60% 0.000 90)",
+          "oklch(72% 0.000 90)",
+          "oklch(84% 0.000 90)",
+          "oklch(95% 0.000 90)"
         ]
       },
       "control-border": {
         "role": "neutral",
         "displayName": "Control Edge",
-        "canonical": "#736D68",
-        "description": "the boundary of anything a User types into or ticks: inputs, checkboxes, radio buttons, fields. 3.03:1 on surface-strong up to 3.6:1 on canvas, so it clears the 3:1 non-text minimum on every surface. It is used only on interactive boundaries.",
+        "canonical": "#F0F0F05C",
+        "description": "the boundary of anything a User types into or ticks: inputs, checkboxes, radio buttons, fields. 3.05:1 on surface-strong up to 3.08:1 on surface-soft, so it clears the 3:1 non-text minimum on every surface. It is used only on interactive boundaries.",
         "tonalRamp": [
-          "oklch(15% 0.006 62)",
-          "oklch(26% 0.009 62)",
-          "oklch(37% 0.010 62)",
-          "oklch(48% 0.011 62)",
-          "oklch(60% 0.011 62)",
-          "oklch(72% 0.010 62)",
-          "oklch(84% 0.006 62)",
-          "oklch(95% 0.003 62)"
+          "oklch(15% 0.000 90)",
+          "oklch(26% 0.000 90)",
+          "oklch(37% 0.000 90)",
+          "oklch(48% 0.000 90)",
+          "oklch(60% 0.000 90)",
+          "oklch(72% 0.000 90)",
+          "oklch(84% 0.000 90)",
+          "oklch(95% 0.000 90)"
+        ]
+      },
+      "fill-hover": {
+        "role": "neutral",
+        "displayName": "Hover Layer",
+        "canonical": "#FFFFFF1F",
+        "description": "the fill a ghost button, an icon button or a list row takes on hover, laid over the surface it sits on. Text on it is Primary or Body; Secondary drops below 4.5:1 on it over a card.",
+        "tonalRamp": [
+          "oklch(15% 0.000 90)",
+          "oklch(26% 0.000 90)",
+          "oklch(37% 0.000 90)",
+          "oklch(48% 0.000 90)",
+          "oklch(60% 0.000 90)",
+          "oklch(72% 0.000 90)",
+          "oklch(84% 0.000 90)",
+          "oklch(95% 0.000 90)"
         ]
       },
       "text-heading": {
         "role": "neutral",
-        "displayName": "Parchment",
-        "canonical": "#E9D8C4",
-        "description": "headlines, primary text, Item titles and the focus ring. 11.1 to 13.2:1.",
+        "displayName": "Primary",
+        "canonical": "#FCFCFC",
+        "description": "headlines, primary text, Item titles and the focus ring. 16.1 to 18.2:1.",
         "tonalRamp": [
-          "oklch(15% 0.018 72)",
-          "oklch(26% 0.026 72)",
-          "oklch(37% 0.031 72)",
-          "oklch(48% 0.033 72)",
-          "oklch(60% 0.033 72)",
-          "oklch(72% 0.030 72)",
-          "oklch(84% 0.020 72)",
-          "oklch(95% 0.010 72)"
+          "oklch(15% 0.000 90)",
+          "oklch(26% 0.000 90)",
+          "oklch(37% 0.000 90)",
+          "oklch(48% 0.000 90)",
+          "oklch(60% 0.000 90)",
+          "oklch(72% 0.000 90)",
+          "oklch(84% 0.000 90)",
+          "oklch(95% 0.000 90)"
         ]
       },
       "text-body": {
         "role": "neutral",
-        "displayName": "Linen",
-        "canonical": "#DACAB8",
-        "description": "running text. 9.7 to 11.5:1.",
+        "displayName": "Body",
+        "canonical": "#F0F0F0BD",
+        "description": "running text. 8.5 to 9.3:1. In emails, which can't render alpha, it is the solid #B7B7B6, its value over the canvas.",
         "tonalRamp": [
-          "oklch(15% 0.017 71)",
-          "oklch(26% 0.024 71)",
-          "oklch(37% 0.029 71)",
-          "oklch(48% 0.030 71)",
-          "oklch(60% 0.030 71)",
-          "oklch(72% 0.027 71)",
-          "oklch(84% 0.018 71)",
-          "oklch(95% 0.009 71)"
+          "oklch(15% 0.000 90)",
+          "oklch(26% 0.000 90)",
+          "oklch(37% 0.000 90)",
+          "oklch(48% 0.000 90)",
+          "oklch(60% 0.000 90)",
+          "oklch(72% 0.000 90)",
+          "oklch(84% 0.000 90)",
+          "oklch(95% 0.000 90)"
         ]
       },
       "text-secondary": {
         "role": "neutral",
-        "displayName": "Sand",
-        "canonical": "#C3B5A4",
-        "description": "sub-headings and supporting copy. 7.7 to 9.2:1.",
+        "displayName": "Secondary",
+        "canonical": "#9E9E9E",
+        "description": "sub-headings, supporting copy, and the label of a disabled accent control. 6.2 to 7.0:1.",
         "tonalRamp": [
-          "oklch(15% 0.016 73)",
-          "oklch(26% 0.023 73)",
-          "oklch(37% 0.027 73)",
-          "oklch(48% 0.029 73)",
-          "oklch(60% 0.029 73)",
-          "oklch(72% 0.026 73)",
-          "oklch(84% 0.017 73)",
-          "oklch(95% 0.009 73)"
+          "oklch(15% 0.000 90)",
+          "oklch(26% 0.000 90)",
+          "oklch(37% 0.000 90)",
+          "oklch(48% 0.000 90)",
+          "oklch(60% 0.000 90)",
+          "oklch(72% 0.000 90)",
+          "oklch(84% 0.000 90)",
+          "oklch(95% 0.000 90)"
         ]
       },
       "text-muted": {
         "role": "neutral",
-        "displayName": "Taupe",
-        "canonical": "#988E81",
-        "description": "captions, labels and the meta line on cards, and the label of a disabled accent control. 4.8 to 5.7:1, so it is the smallest tier allowed on a card.",
+        "displayName": "Tertiary",
+        "canonical": "#858585",
+        "description": "captions, labels, fine print and the meta line on cards. 4.6 to 5.1:1 on canvas, surface-soft and surface-card. **Not on surface-strong** (4.46:1), where it gives way to Secondary.",
         "tonalRamp": [
-          "oklch(15% 0.012 75)",
-          "oklch(26% 0.018 75)",
-          "oklch(37% 0.021 75)",
-          "oklch(48% 0.022 75)",
-          "oklch(60% 0.022 75)",
-          "oklch(72% 0.020 75)",
-          "oklch(84% 0.013 75)",
-          "oklch(95% 0.007 75)"
+          "oklch(15% 0.000 90)",
+          "oklch(26% 0.000 90)",
+          "oklch(37% 0.000 90)",
+          "oklch(48% 0.000 90)",
+          "oklch(60% 0.000 90)",
+          "oklch(72% 0.000 90)",
+          "oklch(84% 0.000 90)",
+          "oklch(95% 0.000 90)"
         ]
       },
       "text-faint": {
         "role": "neutral",
-        "displayName": "Dust",
-        "canonical": "#877E74",
-        "description": "fine print and timestamps, **on canvas only** (4.61:1). On any card it drops below 4.5:1 (3.9 to 4.4:1), so meta on cards uses Taupe instead.",
+        "displayName": "Quaternary",
+        "canonical": "#636363",
+        "description": "display-size text (24px and up) on the canvas only, where its 3.1:1 passes the large-text rule. It is never body text, a label or meta: on any card it is 2.7 to 3.0:1.",
         "tonalRamp": [
-          "oklch(15% 0.010 70)",
-          "oklch(26% 0.015 70)",
-          "oklch(37% 0.018 70)",
-          "oklch(48% 0.019 70)",
-          "oklch(60% 0.019 70)",
-          "oklch(72% 0.017 70)",
-          "oklch(84% 0.011 70)",
-          "oklch(95% 0.006 70)"
+          "oklch(15% 0.000 90)",
+          "oklch(26% 0.000 90)",
+          "oklch(37% 0.000 90)",
+          "oklch(48% 0.000 90)",
+          "oklch(60% 0.000 90)",
+          "oklch(72% 0.000 90)",
+          "oklch(84% 0.000 90)",
+          "oklch(95% 0.000 90)"
         ]
       },
       "accent": {
         "role": "primary",
-        "displayName": "Rust",
-        "canonical": "#A8492B",
-        "description": "the primary action's fill and the resurfacing signal: the logo's rising dot, the lit card's 1px edge and glow, the thread that draws to it, the dot that rises on its corner. As text it is allowed only at display sizes (24px and up) on canvas, where its 3.2:1 passes the large-text rule; on cards it is 2.69 to 3.05:1, so it is never a link, a focus ring, a label or small text.",
+        "displayName": "Off-white",
+        "canonical": "#FCFCFC",
+        "description": "the primary action's fill and the resurfacing signal: the lit card's 1px edge and soft glow, the thread that draws to it, the dot that rises on its corner. It is the same value as Primary text, so as text it is simply Primary; what makes it the accent is that it is the only filled light surface and the only glow.",
         "tonalRamp": [
-          "oklch(15% 0.073 38)",
-          "oklch(26% 0.106 38)",
-          "oklch(37% 0.126 38)",
-          "oklch(48% 0.133 38)",
-          "oklch(60% 0.133 38)",
-          "oklch(72% 0.120 38)",
-          "oklch(84% 0.080 38)",
-          "oklch(95% 0.040 38)"
+          "oklch(15% 0.000 90)",
+          "oklch(26% 0.000 90)",
+          "oklch(37% 0.000 90)",
+          "oklch(48% 0.000 90)",
+          "oklch(60% 0.000 90)",
+          "oklch(72% 0.000 90)",
+          "oklch(84% 0.000 90)",
+          "oklch(95% 0.000 90)"
         ]
       },
       "accent-active": {
         "role": "primary",
-        "displayName": "Fired Rust",
-        "canonical": "#863A22",
+        "displayName": "Pressed White",
+        "canonical": "#DEDEDE",
         "description": "hover and press on a filled accent control.",
         "tonalRamp": [
-          "oklch(15% 0.061 38)",
-          "oklch(26% 0.089 38)",
-          "oklch(37% 0.105 38)",
-          "oklch(48% 0.111 38)",
-          "oklch(60% 0.111 38)",
-          "oklch(72% 0.100 38)",
-          "oklch(84% 0.067 38)",
-          "oklch(95% 0.033 38)"
+          "oklch(15% 0.000 90)",
+          "oklch(26% 0.000 90)",
+          "oklch(37% 0.000 90)",
+          "oklch(48% 0.000 90)",
+          "oklch(60% 0.000 90)",
+          "oklch(72% 0.000 90)",
+          "oklch(84% 0.000 90)",
+          "oklch(95% 0.000 90)"
         ]
       },
       "accent-disabled": {
         "role": "primary",
-        "displayName": "Unlit Rust",
-        "canonical": "#282624",
-        "description": "a disabled accent control's fill, the same value as the hairline, with its label in Taupe.",
+        "displayName": "Unlit",
+        "canonical": "#FFFFFF0E",
+        "description": "a disabled accent control's fill, with its label in Secondary.",
         "tonalRamp": [
-          "oklch(15% 0.003 68)",
-          "oklch(26% 0.004 68)",
-          "oklch(37% 0.004 68)",
-          "oklch(48% 0.005 68)",
-          "oklch(60% 0.005 68)",
-          "oklch(72% 0.004 68)",
-          "oklch(84% 0.003 68)",
-          "oklch(95% 0.001 68)"
+          "oklch(15% 0.000 90)",
+          "oklch(26% 0.000 90)",
+          "oklch(37% 0.000 90)",
+          "oklch(48% 0.000 90)",
+          "oklch(60% 0.000 90)",
+          "oklch(72% 0.000 90)",
+          "oklch(84% 0.000 90)",
+          "oklch(95% 0.000 90)"
         ]
       },
       "on-accent": {
         "role": "primary",
-        "displayName": "On Rust",
-        "canonical": "#FFFFFF",
-        "description": "text and icons on Rust (5.75:1) and Fired Rust (7.95:1).",
+        "displayName": "On White",
+        "canonical": "#201F1D",
+        "description": "text and icons on Off-white (16.1:1) and Pressed White (12.2:1).",
         "tonalRamp": [
-          "oklch(15% 0.000 0)",
-          "oklch(26% 0.000 0)",
-          "oklch(37% 0.000 0)",
-          "oklch(48% 0.000 0)",
-          "oklch(60% 0.000 0)",
-          "oklch(72% 0.000 0)",
-          "oklch(84% 0.000 0)",
-          "oklch(95% 0.000 0)"
+          "oklch(15% 0.002 85)",
+          "oklch(26% 0.004 85)",
+          "oklch(37% 0.004 85)",
+          "oklch(48% 0.004 85)",
+          "oklch(60% 0.004 85)",
+          "oklch(72% 0.004 85)",
+          "oklch(84% 0.004 85)",
+          "oklch(95% 0.002 85)"
         ]
       },
       "success": {
         "role": "status",
-        "displayName": "Saved Green",
-        "canonical": "#5DB872",
+        "displayName": "Green",
+        "canonical": "#00C972",
         "description": "confirmations and successful saves.",
         "tonalRamp": [
-          "oklch(15% 0.074 149)",
-          "oklch(26% 0.107 149)",
-          "oklch(37% 0.128 149)",
-          "oklch(48% 0.134 149)",
-          "oklch(60% 0.134 149)",
-          "oklch(72% 0.121 149)",
-          "oklch(84% 0.081 149)",
-          "oklch(95% 0.040 149)"
-        ]
-      },
-      "warning": {
-        "role": "status",
-        "displayName": "Amber",
-        "canonical": "#D4A017",
-        "description": "caution, and rare: the text and icon of a notice that asks the User to take care but is not an error, such as a toast or message row about something that has not failed. Text and icons only, never a fill or a border, and never for a failure, which is Error Red. 6.51:1 on surface-strong up to 7.74:1 on canvas, so caution text is readable on every surface.",
-        "tonalRamp": [
-          "oklch(15% 0.080 84)",
-          "oklch(26% 0.117 84)",
-          "oklch(37% 0.139 84)",
-          "oklch(48% 0.146 84)",
-          "oklch(60% 0.146 84)",
-          "oklch(72% 0.132 84)",
-          "oklch(84% 0.088 84)",
-          "oklch(95% 0.044 84)"
+          "oklch(15% 0.092 154)",
+          "oklch(26% 0.183 154)",
+          "oklch(37% 0.183 154)",
+          "oklch(48% 0.183 154)",
+          "oklch(60% 0.183 154)",
+          "oklch(72% 0.183 154)",
+          "oklch(84% 0.183 154)",
+          "oklch(95% 0.092 154)"
         ]
       },
       "danger": {
         "role": "status",
-        "displayName": "Error Red",
-        "canonical": "#D36E6E",
-        "description": "error text, error borders and destructive actions. 4.58:1 on surface-strong up to 5.45:1 on canvas, so error text is readable on every surface.",
+        "displayName": "Red",
+        "canonical": "#F85149",
+        "description": "error text, error borders and destructive actions. 4.91:1 on surface-strong up to 5.58:1 on canvas, so error text is readable on every surface.",
         "tonalRamp": [
-          "oklch(15% 0.070 21)",
-          "oklch(26% 0.102 21)",
-          "oklch(37% 0.121 21)",
-          "oklch(48% 0.127 21)",
-          "oklch(60% 0.127 21)",
-          "oklch(72% 0.115 21)",
-          "oklch(84% 0.076 21)",
-          "oklch(95% 0.038 21)"
+          "oklch(15% 0.100 27)",
+          "oklch(26% 0.200 27)",
+          "oklch(37% 0.200 27)",
+          "oklch(48% 0.200 27)",
+          "oklch(60% 0.200 27)",
+          "oklch(72% 0.200 27)",
+          "oklch(84% 0.200 27)",
+          "oklch(95% 0.100 27)"
         ]
       }
     },
@@ -342,8 +342,8 @@
     "shadows": [
       {
         "name": "field-rest",
-        "value": "inset 0 1px 0 rgb(233 216 196 / 0.04), 0 24px 48px -28px rgb(0 0 0 / 0.8)",
-        "purpose": "the waitlist's email field (`input-search`): a faint Parchment top highlight and a drop beneath."
+        "value": "inset 0 1px 0 rgb(255 255 255 / 0.04), 0 24px 48px -28px rgb(0 0 0 / 0.8)",
+        "purpose": "the waitlist's email field (`input-search`): a faint white top highlight and a drop beneath."
       },
       {
         "name": "palette",
@@ -372,12 +372,12 @@
       },
       {
         "name": "lit-glow",
-        "value": "0 0 0 1px #A8492B, 0 0 28px rgb(168 73 43 / 0.45)",
-        "purpose": "An Item that has come back. The only coloured light in the system. A 22px blur on phones."
+        "value": "0 0 0 1px #FCFCFC, 0 0 28px rgb(252 252 252 / 0.22)",
+        "purpose": "An Item that has come back. The only light in the system. A 22px blur on phones."
       },
       {
         "name": "pile-edges",
-        "value": "0 5px 0 -2px #201E1D, 0 5px 0 -1px rgb(233 216 196 / 0.1), 0 10px 0 -5px #201E1D, 0 10px 0 -4px rgb(233 216 196 / 0.08)",
+        "value": "0 5px 0 -2px #1D1C1B, 0 5px 0 -1px rgb(255 255 255 / 0.1), 0 10px 0 -5px #1D1C1B, 0 10px 0 -4px rgb(255 255 255 / 0.08)",
         "purpose": "a stacked card on the waitlist wall, two card edges peeking out below it. It depicts the pile of Items (the same stack as the logo's bars) and is used only on stacked Item cards."
       }
     ],
@@ -448,123 +448,134 @@
       "name": "Primary Button",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "The view's one Rust fill (Save, Join, the email's call to action), with a trailing ↵ keycap; Fired Rust on hover and press.",
+      "description": "The view's one off-white fill (Save, Join, the email's call to action), with a trailing ↵ keycap; Pressed White on hover and press.",
       "html": "<button class=\"ds-btn-primary\" type=\"button\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 256 256\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z\"/></svg>Save <kbd class=\"ds-btn-primary-key\" aria-hidden=\"true\">↵</kbd></button>",
-      "css": ".ds-btn-primary{display:inline-flex;align-items:center;gap:8px;height:40px;border-radius:10px;font:500 14px/20px 'Work Sans',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;cursor:pointer;transition:background-color 150ms cubic-bezier(.32,.72,0,1),border-color 150ms cubic-bezier(.32,.72,0,1),color 150ms cubic-bezier(.32,.72,0,1),transform 300ms cubic-bezier(.32,.72,0,1);padding:0 6px 0 16px;border:0;background:#A8492B;color:#FFFFFF}.ds-btn-primary:hover{background:#863A22}.ds-btn-primary:active{background:#863A22;transform:scale(.97)}.ds-btn-primary:focus-visible{outline:2px solid #E9D8C4;outline-offset:2px}.ds-btn-primary:disabled{background:#282624;color:#988E81;cursor:default;transform:none}.ds-btn-primary-key{display:inline-flex;align-items:center;justify-content:center;height:22px;min-width:22px;padding:0 6px;border:1px solid rgb(255 255 255 / .18);border-radius:6px;background:rgb(255 255 255 / .07);font:400 11px/16px 'JetBrains Mono',ui-monospace,'SF Mono','Cascadia Code',Consolas,monospace;color:inherit}"
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;gap:8px;height:40px;border-radius:10px;font:550 14px/20px 'Resonory Primary',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;letter-spacing:-.015em;cursor:pointer;transition:background-color 150ms cubic-bezier(.32,.72,0,1),border-color 150ms cubic-bezier(.32,.72,0,1),color 150ms cubic-bezier(.32,.72,0,1),transform 300ms cubic-bezier(.32,.72,0,1);padding:0 6px 0 16px;border:0;background:#FCFCFC;color:#201F1D}.ds-btn-primary:hover{background:#DEDEDE}.ds-btn-primary:active{background:#DEDEDE;transform:scale(.97)}.ds-btn-primary:focus-visible{outline:2px solid #FCFCFC;outline-offset:2px}.ds-btn-primary:disabled{background:#FFFFFF0E;color:#9E9E9E;cursor:default;transform:none}.ds-btn-primary-key{display:inline-flex;align-items:center;justify-content:center;height:22px;min-width:22px;padding:0 6px;border:1px solid rgb(32 31 29 / .18);border-radius:6px;background:rgb(32 31 29 / .07);font:400 11px/16px 'Geist Mono',ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace;color:inherit}"
     },
     {
       "name": "Secondary Button",
       "kind": "button",
       "refersTo": "button-secondary",
-      "description": "Every action that is not the view's primary: Strong Brown fill, Parchment label, a Control Edge that brightens to Taupe on hover.",
+      "description": "Every action that is not the view's primary: Raised fill, Primary label, a Control Edge that brightens to Tertiary on hover.",
       "html": "<button class=\"ds-btn-secondary\" type=\"button\">Save your first link</button>",
-      "css": ".ds-btn-secondary{display:inline-flex;align-items:center;gap:8px;height:40px;border-radius:10px;font:500 14px/20px 'Work Sans',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;cursor:pointer;transition:background-color 150ms cubic-bezier(.32,.72,0,1),border-color 150ms cubic-bezier(.32,.72,0,1),color 150ms cubic-bezier(.32,.72,0,1),transform 300ms cubic-bezier(.32,.72,0,1);padding:0 16px;border:1px solid #736D68;background:#262422;color:#E9D8C4}.ds-btn-secondary:hover{border-color:#988E81}.ds-btn-secondary:active{transform:scale(.97)}.ds-btn-secondary:focus-visible{outline:2px solid #E9D8C4;outline-offset:2px}.ds-btn-secondary:disabled{color:#988E81;cursor:default;transform:none}"
+      "css": ".ds-btn-secondary{display:inline-flex;align-items:center;gap:8px;height:40px;border-radius:10px;font:550 14px/20px 'Resonory Primary',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;letter-spacing:-.015em;cursor:pointer;transition:background-color 150ms cubic-bezier(.32,.72,0,1),border-color 150ms cubic-bezier(.32,.72,0,1),color 150ms cubic-bezier(.32,.72,0,1),transform 300ms cubic-bezier(.32,.72,0,1);padding:0 16px;border:1px solid #F0F0F05C;background:#201F1D;color:#FCFCFC}.ds-btn-secondary:hover{border-color:#858585}.ds-btn-secondary:active{transform:scale(.97)}.ds-btn-secondary:focus-visible{outline:2px solid #FCFCFC;outline-offset:2px}.ds-btn-secondary:disabled{color:#9E9E9E;cursor:default;transform:none}"
     },
     {
       "name": "Danger Button",
       "kind": "button",
       "refersTo": "button-danger",
-      "description": "Confirms a destructive action (Delete in the delete-confirm dialog): Error Red label and edge, the fill stepping down to Card Brown on hover.",
+      "description": "Confirms a destructive action (Delete in the delete-confirm dialog): Red label and edge, the fill stepping down to Card on hover.",
       "html": "<button class=\"ds-btn-danger\" type=\"button\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 256 256\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M216,48H176V40a24,24,0,0,0-24-24H104A24,24,0,0,0,80,40v8H40a8,8,0,0,0,0,16h8V208a16,16,0,0,0,16,16H192a16,16,0,0,0,16-16V64h8a8,8,0,0,0,0-16ZM96,40a8,8,0,0,1,8-8h48a8,8,0,0,1,8,8v8H96Zm96,168H64V64H192ZM112,104v64a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Zm48,0v64a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Z\"/></svg>Delete</button>",
-      "css": ".ds-btn-danger{display:inline-flex;align-items:center;gap:8px;height:40px;border-radius:10px;font:500 14px/20px 'Work Sans',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;cursor:pointer;transition:background-color 150ms cubic-bezier(.32,.72,0,1),border-color 150ms cubic-bezier(.32,.72,0,1),color 150ms cubic-bezier(.32,.72,0,1),transform 300ms cubic-bezier(.32,.72,0,1);padding:0 16px;border:1px solid #D36E6E;background:#262422;color:#D36E6E}.ds-btn-danger:hover{background:#201E1D}.ds-btn-danger:active{transform:scale(.97)}.ds-btn-danger:focus-visible{outline:2px solid #E9D8C4;outline-offset:2px}"
+      "css": ".ds-btn-danger{display:inline-flex;align-items:center;gap:8px;height:40px;border-radius:10px;font:550 14px/20px 'Resonory Primary',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;letter-spacing:-.015em;cursor:pointer;transition:background-color 150ms cubic-bezier(.32,.72,0,1),border-color 150ms cubic-bezier(.32,.72,0,1),color 150ms cubic-bezier(.32,.72,0,1),transform 300ms cubic-bezier(.32,.72,0,1);padding:0 16px;border:1px solid #F85149;background:#201F1D;color:#F85149}.ds-btn-danger:hover{background:#1D1C1B}.ds-btn-danger:active{transform:scale(.97)}.ds-btn-danger:focus-visible{outline:2px solid #FCFCFC;outline-offset:2px}"
     },
     {
       "name": "Icon Button",
       "kind": "button",
       "refersTo": "button-icon",
-      "description": "A 36px square with a 20px Sand icon and an aria-label; hover fills it Strong Brown and lifts the icon to Parchment.",
+      "description": "A 36px square with a 20px Secondary icon and an aria-label; hover lays the Hover Layer over it and lifts the icon to Primary.",
       "html": "<button class=\"ds-btn-icon\" type=\"button\" aria-label=\"Account\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 256 256\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24ZM74.08,197.5a64,64,0,0,1,107.84,0,87.83,87.83,0,0,1-107.84,0ZM96,120a32,32,0,1,1,32,32A32,32,0,0,1,96,120Zm97.76,66.41a79.66,79.66,0,0,0-36.06-28.75,48,48,0,1,0-59.4,0,79.66,79.66,0,0,0-36.06,28.75,88,88,0,1,1,131.52,0Z\"/></svg></button>",
-      "css": ".ds-btn-icon{display:inline-grid;place-items:center;width:36px;height:36px;padding:0;border:0;border-radius:10px;background:transparent;color:#C3B5A4;cursor:pointer;transition:background-color 150ms cubic-bezier(.32,.72,0,1),color 150ms cubic-bezier(.32,.72,0,1),transform 300ms cubic-bezier(.32,.72,0,1)}.ds-btn-icon:hover{background:#262422;color:#E9D8C4}.ds-btn-icon:active{transform:scale(.97)}.ds-btn-icon:focus-visible{outline:2px solid #E9D8C4;outline-offset:2px}"
+      "css": ".ds-btn-icon{display:inline-grid;place-items:center;width:36px;height:36px;padding:0;border:0;border-radius:10px;background:transparent;color:#9E9E9E;cursor:pointer;transition:background-color 150ms cubic-bezier(.32,.72,0,1),color 150ms cubic-bezier(.32,.72,0,1),transform 300ms cubic-bezier(.32,.72,0,1)}.ds-btn-icon:hover{background:#FFFFFF1F;color:#FCFCFC}.ds-btn-icon:active{transform:scale(.97)}.ds-btn-icon:focus-visible{outline:2px solid #FCFCFC;outline-offset:2px}"
     },
     {
       "name": "Text Input",
       "kind": "input",
       "refersTo": "text-input",
-      "description": "Card Brown field with a Control Edge, its label above in the label style and help text below; the edge turns Error Red with a warning row on error.",
+      "description": "Card field with a Control Edge, its label above in the label style and help text below; the edge turns Red with a warning row on error.",
       "html": "<div class=\"ds-field\"><label class=\"ds-field-label\" for=\"ds-api-key\">API key</label><input class=\"ds-input\" id=\"ds-api-key\" placeholder=\"Paste your API key\" aria-describedby=\"ds-api-key-help\"><p class=\"ds-field-help\" id=\"ds-api-key-help\">Find it in your Library's settings.</p><input class=\"ds-input\" aria-label=\"API key, with an error\" aria-invalid=\"true\" value=\"not-a-key\" aria-describedby=\"ds-api-key-error\"><p class=\"ds-field-error\" id=\"ds-api-key-error\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 256 256\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M236.8,188.09,149.35,36.22h0a24.76,24.76,0,0,0-42.7,0L19.2,188.09a23.51,23.51,0,0,0,0,23.72A24.35,24.35,0,0,0,40.55,224h174.9a24.35,24.35,0,0,0,21.33-12.19A23.51,23.51,0,0,0,236.8,188.09ZM222.93,203.8a8.5,8.5,0,0,1-7.48,4.2H40.55a8.5,8.5,0,0,1-7.48-4.2,7.59,7.59,0,0,1,0-7.72L120.52,44.21a8.75,8.75,0,0,1,15,0l87.45,151.87A7.59,7.59,0,0,1,222.93,203.8ZM120,144V104a8,8,0,0,1,16,0v40a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,180Z\"/></svg>That key isn't valid.</p></div>",
-      "css": ".ds-field{display:flex;flex-direction:column;gap:8px;max-width:320px}.ds-field-label{font:500 12px/16px 'Work Sans',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#C3B5A4}.ds-input{height:40px;padding:0 12px;border:1px solid #736D68;border-radius:10px;background:#201E1D;color:#DACAB8;font:400 15px/24px 'Work Sans',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;transition:border-color 150ms cubic-bezier(.32,.72,0,1)}.ds-input::placeholder{color:#988E81}.ds-input:hover{border-color:#988E81}.ds-input:focus-visible{outline:2px solid #E9D8C4;outline-offset:2px}.ds-input[aria-invalid=\"true\"]{border-color:#D36E6E}.ds-field-help{margin:0;font:400 13px/20px 'Work Sans',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;color:#988E81}.ds-field-error{display:flex;align-items:center;gap:6px;margin:0;font:400 13px/20px 'Work Sans',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;color:#D36E6E}"
+      "css": ".ds-field{display:flex;flex-direction:column;gap:8px;max-width:320px}.ds-field-label{font:500 12px/16px 'Resonory Primary',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#9E9E9E}.ds-input{height:40px;padding:0 12px;border:1px solid #F0F0F05C;border-radius:10px;background:#1D1C1B;color:#F0F0F0BD;font:400 15px/24px 'Resonory Primary',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;transition:border-color 150ms cubic-bezier(.32,.72,0,1)}.ds-input::placeholder{color:#858585}.ds-input:hover{border-color:#858585}.ds-input:focus-visible{outline:2px solid #FCFCFC;outline-offset:2px}.ds-input[aria-invalid=\"true\"]{border-color:#F85149}.ds-field-help{margin:0;font:400 13px/20px 'Resonory Primary',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;color:#858585}.ds-field-error{display:flex;align-items:center;gap:6px;margin:0;font:400 13px/20px 'Resonory Primary',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;color:#F85149}"
     },
     {
       "name": "Tag Chip",
       "kind": "chip",
       "refersTo": "tag-chip",
-      "description": "A Tag filter toggle: Soft Band at rest; selected reads by a Control Edge, a check icon and Parchment text, not the tonal step alone.",
+      "description": "A Tag filter toggle: Muted at rest; selected reads by a Control Edge, a check icon and Primary text, not the tonal step alone.",
       "html": "<div class=\"ds-chips\"><button class=\"ds-chip\" type=\"button\" aria-pressed=\"true\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 256 256\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z\"/></svg>All</button><button class=\"ds-chip\" type=\"button\" aria-pressed=\"false\">Design</button><button class=\"ds-chip\" type=\"button\" aria-pressed=\"false\">Reading</button></div>",
-      "css": ".ds-chips{display:flex;gap:8px}.ds-chip{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 12px;border:1px solid #282624;border-radius:9999px;background:#1A1918;color:#C3B5A4;font:500 12px/16px 'Work Sans',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;letter-spacing:.04em;text-transform:uppercase;cursor:pointer;transition:color 150ms cubic-bezier(.32,.72,0,1),background-color 300ms cubic-bezier(.32,.72,0,1),border-color 300ms cubic-bezier(.32,.72,0,1)}.ds-chip:hover{color:#E9D8C4}.ds-chip[aria-pressed=\"true\"]{border-color:#736D68;background:#262422;color:#E9D8C4}.ds-chip:focus-visible{outline:2px solid #E9D8C4;outline-offset:2px}"
+      "css": ".ds-chips{display:flex;gap:8px}.ds-chip{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 12px;border:1px solid #FFFFFF0F;border-radius:9999px;background:#181716;color:#9E9E9E;font:500 12px/16px 'Resonory Primary',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;letter-spacing:.04em;text-transform:uppercase;cursor:pointer;transition:color 150ms cubic-bezier(.32,.72,0,1),background-color 300ms cubic-bezier(.32,.72,0,1),border-color 300ms cubic-bezier(.32,.72,0,1)}.ds-chip:hover{color:#FCFCFC}.ds-chip[aria-pressed=\"true\"]{border-color:#F0F0F05C;background:#201F1D;color:#FCFCFC}.ds-chip:focus-visible{outline:2px solid #FCFCFC;outline-offset:2px}"
     },
     {
       "name": "Item Card",
       "kind": "card",
       "refersTo": "item-card",
-      "description": "An Item in the Library: type badge and mono source, Parchment title, Taupe meta; hover steps to Strong Brown, and the lit state (Rust edge, glow, rising dot) marks an Item that came back.",
+      "description": "An Item in the Library: type badge and mono source, Primary title, Tertiary meta; hover steps to Raised and lifts the meta to Secondary, and the lit state (off-white edge, soft white glow, rising dot) marks an Item that came back.",
       "html": "<div class=\"ds-cards\"><a class=\"ds-card\" href=\"#\"><span class=\"ds-card-row\"><span class=\"ds-badge\">Article</span><span class=\"ds-card-src\">soloship.blog</span></span><span class=\"ds-card-title\">What I learned shipping alone for a year</span><span class=\"ds-card-meta\">saved in March</span></a><a class=\"ds-card ds-card-lit\" href=\"#\"><span class=\"ds-card-row\"><span class=\"ds-badge\">Post</span><span class=\"ds-card-src\">x.com</span></span><span class=\"ds-card-title\">Five retro formats your team won't dread</span><span class=\"ds-card-meta\">saved 3 months ago</span><span class=\"ds-card-dot\" aria-hidden=\"true\"></span></a></div>",
-      "css": ".ds-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;max-width:520px}.ds-card{position:relative;display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid #282624;border-radius:12px;background:#201E1D;text-decoration:none;transition:background-color 150ms cubic-bezier(.32,.72,0,1),box-shadow 900ms cubic-bezier(.32,.72,0,1),transform 900ms cubic-bezier(.32,.72,0,1)}.ds-card:hover{background:#262422}.ds-card:focus-visible{outline:2px solid #E9D8C4;outline-offset:2px}.ds-card-row{display:flex;align-items:center;gap:8px;min-width:0}.ds-badge{padding:2px 6px;border-radius:6px;background:#262422;color:#988E81;font:500 12px/16px 'Work Sans',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;letter-spacing:.04em;text-transform:uppercase}.ds-card-src,.ds-card-meta{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:400 11px/16px 'JetBrains Mono',ui-monospace,'SF Mono','Cascadia Code',Consolas,monospace;color:#988E81}.ds-card-title{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font:500 14px/20px 'Work Sans',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;color:#E9D8C4}.ds-card-lit{border-color:#A8492B;box-shadow:0 0 0 1px #A8492B,0 0 28px rgb(168 73 43 / .45);transform:translateY(-4px) scale(1.035)}.ds-card-dot{position:absolute;top:10px;right:10px;width:6px;height:6px;border-radius:9999px;background:#A8492B}@media (prefers-reduced-motion:reduce){.ds-card{transition:none}}"
+      "css": ".ds-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;max-width:520px}.ds-card{position:relative;display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid #FFFFFF0F;border-radius:12px;background:#1D1C1B;text-decoration:none;transition:background-color 150ms cubic-bezier(.32,.72,0,1),box-shadow 900ms cubic-bezier(.32,.72,0,1),transform 900ms cubic-bezier(.32,.72,0,1)}.ds-card:hover{background:#201F1D}.ds-card:hover .ds-card-src,.ds-card:hover .ds-card-meta{color:#9E9E9E}.ds-card:focus-visible{outline:2px solid #FCFCFC;outline-offset:2px}.ds-card-row{display:flex;align-items:center;gap:8px;min-width:0}.ds-badge{padding:2px 6px;border-radius:6px;background:#201F1D;color:#9E9E9E;font:500 12px/16px 'Resonory Primary',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;letter-spacing:.04em;text-transform:uppercase}.ds-card-src,.ds-card-meta{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:400 11px/16px 'Geist Mono',ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace;color:#858585}.ds-card-title{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font:550 14px/20px 'Resonory Primary',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;letter-spacing:-.015em;color:#FCFCFC}.ds-card-lit{border-color:#FCFCFC;box-shadow:0 0 0 1px #FCFCFC,0 0 28px rgb(252 252 252 / .22);transform:translateY(-4px) scale(1.035)}.ds-card-dot{position:absolute;top:10px;right:10px;width:6px;height:6px;border-radius:9999px;background:#FCFCFC}@media (prefers-reduced-motion:reduce){.ds-card{transition:none}}"
     },
     {
       "name": "Cue",
       "kind": "custom",
       "refersTo": "cue",
-      "description": "The Cue that you already saved something like this: frosted Strong Brown on the Cue shadow, the logo tile, a Parchment line, the quoted title in Sand and mono meta in Taupe. The whole Cue opens the Item it names.",
-      "html": "<a class=\"ds-cue\" href=\"#\"><span class=\"ds-cue-tile\"><svg viewBox=\"4 6 40 36\" height=\"16\" aria-hidden=\"true\"><path fill=\"#E9D8C4\" d=\"M6 22L17 22A2 2 0 0 1 17 26L6 26A2 2 0 0 1 6 22ZM31 22L42 22A2 2 0 0 1 42 26L31 26A2 2 0 0 1 31 22ZM6 30L20 30A2 2 0 0 1 20 34L6 34A2 2 0 0 1 6 30ZM28 30L42 30A2 2 0 0 1 42 34L28 34A2 2 0 0 1 28 30ZM6 38L42 38A2 2 0 0 1 42 42L6 42A2 2 0 0 1 6 38Z\"/><path fill=\"#A8492B\" d=\"M19 11A5 5 0 1 0 29 11A5 5 0 1 0 19 11Z\"/></svg></span><span class=\"ds-cue-body\"><span class=\"ds-cue-head\"><span>You saved something like this</span><span class=\"ds-cue-mono\">now</span></span><span class=\"ds-cue-title\">“Five retro formats your team won't dread”</span><span class=\"ds-cue-mono\">X post · saved 3 months ago</span></span></a>",
-      "css": ".ds-cue{display:flex;align-items:center;gap:12px;width:344px;padding:10px 12px;border:1px solid #282624;border-radius:14px;background:rgb(38 36 34 / .94);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 0 0 1px rgb(0 0 0 / .4),0 30px 60px -24px rgb(0 0 0 / .95);font-family:'Work Sans',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;text-decoration:none;transition:background-color 150ms cubic-bezier(.32,.72,0,1)}.ds-cue:hover{background:#262422}.ds-cue:focus-visible{outline:2px solid #E9D8C4;outline-offset:2px}.ds-cue-tile{display:grid;place-items:center;flex-shrink:0;width:32px;height:32px;border-radius:8px;background:#151414}.ds-cue-body{display:flex;flex-direction:column;flex:1;min-width:0}.ds-cue-head{display:flex;align-items:center;gap:8px;font:500 14px/20px 'Work Sans',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;color:#E9D8C4}.ds-cue-head .ds-cue-mono{margin-left:auto}.ds-cue-title{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:0;font:400 13px/20px 'Work Sans',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;color:#C3B5A4}.ds-cue-mono{margin:0;font:400 11px/16px 'JetBrains Mono',ui-monospace,'SF Mono','Cascadia Code',Consolas,monospace;color:#988E81}"
+      "description": "The Cue that you already saved something like this: frosted Raised on the Cue shadow, the logo tile, a Primary line, the quoted title in Secondary and mono meta in Secondary. The whole Cue opens the Item it names.",
+      "html": "<a class=\"ds-cue\" href=\"#\"><span class=\"ds-cue-tile\"><svg viewBox=\"55 55 199 110\" height=\"11.2\" aria-hidden=\"true\"><path fill=\"currentColor\" fill-rule=\"evenodd\" d=\"M88.5 55L172.5 55C191 55 206 70 206 88.5C206 107 191 122 172.5 122L88.5 122C70 122 55 107 55 88.5C55 70 70 55 88.5 55ZM136.5 98L220.5 98C239 98 254 113 254 131.5C254 150 239 165 220.5 165L136.5 165C118 165 103 150 103 131.5C103 113 118 98 136.5 98Z\"/></svg></span><span class=\"ds-cue-body\"><span class=\"ds-cue-head\"><span>You saved something like this</span><span class=\"ds-cue-mono\">now</span></span><span class=\"ds-cue-title\">“Five retro formats your team won't dread”</span><span class=\"ds-cue-mono\">X post · saved 3 months ago</span></span></a>",
+      "css": ".ds-cue{display:flex;align-items:center;gap:12px;width:344px;padding:10px 12px;border:1px solid #FFFFFF0F;border-radius:14px;background:rgb(32 31 29 / .94);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 0 0 1px rgb(0 0 0 / .4),0 30px 60px -24px rgb(0 0 0 / .95);font-family:'Resonory Primary',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;text-decoration:none;transition:background-color 150ms cubic-bezier(.32,.72,0,1)}.ds-cue:hover{background:#201F1D}.ds-cue:focus-visible{outline:2px solid #FCFCFC;outline-offset:2px}.ds-cue-tile{display:grid;place-items:center;flex-shrink:0;width:32px;height:32px;border-radius:8px;background:#131211;color:#FCFCFC}.ds-cue-body{display:flex;flex-direction:column;flex:1;min-width:0}.ds-cue-head{display:flex;align-items:center;gap:8px;font:550 14px/20px 'Resonory Primary',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;letter-spacing:-.015em;color:#FCFCFC}.ds-cue-head .ds-cue-mono{margin-left:auto}.ds-cue-title{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:0;font:400 13px/20px 'Resonory Primary',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;color:#9E9E9E}.ds-cue-mono{margin:0;font:400 11px/16px 'Geist Mono',ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace;color:#9E9E9E}"
     },
     {
       "name": "Waitlist Nav",
       "kind": "nav",
       "refersTo": "nav-pill",
-      "description": "The floating frosted nav pill: the logo lockup with its Spectral wordmark on the left, the secondary \"Join the waitlist\" pill button on the right.",
-      "html": "<nav class=\"ds-nav\" aria-label=\"Main\"><a href=\"#\" class=\"ds-nav-logo\"><svg viewBox=\"4 6 40 36\" height=\"20\" aria-hidden=\"true\"><path fill=\"#E9D8C4\" d=\"M6 22L17 22A2 2 0 0 1 17 26L6 26A2 2 0 0 1 6 22ZM31 22L42 22A2 2 0 0 1 42 26L31 26A2 2 0 0 1 31 22ZM6 30L20 30A2 2 0 0 1 20 34L6 34A2 2 0 0 1 6 30ZM28 30L42 30A2 2 0 0 1 42 34L28 34A2 2 0 0 1 28 30ZM6 38L42 38A2 2 0 0 1 42 42L6 42A2 2 0 0 1 6 38Z\"/><path fill=\"#A8492B\" d=\"M19 11A5 5 0 1 0 29 11A5 5 0 1 0 19 11Z\"/></svg><span>Resonory</span></a><a href=\"#\" class=\"ds-nav-cta\">Join the waitlist <kbd class=\"ds-nav-key\" aria-hidden=\"true\">↵</kbd></a></nav>",
-      "css": ".ds-nav{display:flex;align-items:center;justify-content:space-between;max-width:720px;height:50px;padding:6px 6px 6px 16px;border:1px solid #282624;border-radius:9999px;background:rgb(32 30 29 / .9);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}.ds-nav-logo{display:flex;align-items:center;gap:8px;border-radius:8px;color:#E9D8C4;font:600 20px/26px 'Spectral',Georgia,'Times New Roman',serif;text-decoration:none;transition:opacity 150ms cubic-bezier(.32,.72,0,1)}.ds-nav-logo:hover{opacity:.88}.ds-nav-logo:focus-visible{outline:2px solid #E9D8C4;outline-offset:2px}.ds-nav-cta{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 5px 0 16px;border:1px solid #736D68;border-radius:9999px;background:#262422;color:#E9D8C4;font:500 14px/20px 'Work Sans',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;text-decoration:none;transition:border-color 150ms cubic-bezier(.32,.72,0,1),transform 300ms cubic-bezier(.32,.72,0,1)}.ds-nav-cta:hover{border-color:#988E81}.ds-nav-cta:active{transform:scale(.97)}.ds-nav-cta:focus-visible{outline:2px solid #E9D8C4;outline-offset:2px}.ds-nav-key{display:inline-grid;place-items:center;width:26px;height:26px;border:1px solid rgb(233 216 196 / .18);border-radius:9999px;background:rgb(233 216 196 / .07);font:400 11px/16px 'JetBrains Mono',ui-monospace,'SF Mono','Cascadia Code',Consolas,monospace;color:inherit}"
+      "description": "The floating frosted nav pill: the logo (the two-pill mark in currentColor beside the wordmark) on the left, the secondary \"Join the waitlist\" pill button on the right.",
+      "html": "<nav class=\"ds-nav\" aria-label=\"Main\"><a href=\"#\" class=\"ds-nav-logo\"><svg viewBox=\"55 55 199 110\" height=\"14\" aria-hidden=\"true\"><path fill=\"currentColor\" fill-rule=\"evenodd\" d=\"M88.5 55L172.5 55C191 55 206 70 206 88.5C206 107 191 122 172.5 122L88.5 122C70 122 55 107 55 88.5C55 70 70 55 88.5 55ZM136.5 98L220.5 98C239 98 254 113 254 131.5C254 150 239 165 220.5 165L136.5 165C118 165 103 150 103 131.5C103 113 118 98 136.5 98Z\"/></svg><span>Resonory</span></a><a href=\"#\" class=\"ds-nav-cta\">Join the waitlist <kbd class=\"ds-nav-key\" aria-hidden=\"true\">↵</kbd></a></nav>",
+      "css": ".ds-nav{display:flex;align-items:center;justify-content:space-between;max-width:720px;height:50px;padding:6px 6px 6px 16px;border:1px solid #FFFFFF0F;border-radius:9999px;background:rgb(29 28 27 / .9);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}.ds-nav-logo{display:flex;align-items:center;gap:8px;border-radius:8px;color:#FCFCFC;font:525 20px/26px 'Resonory Primary',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;text-decoration:none;transition:opacity 150ms cubic-bezier(.32,.72,0,1)}.ds-nav-logo:hover{opacity:.88}.ds-nav-logo:focus-visible{outline:2px solid #FCFCFC;outline-offset:2px}.ds-nav-cta{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 5px 0 16px;border:1px solid #F0F0F05C;border-radius:9999px;background:#201F1D;color:#FCFCFC;font:550 14px/20px 'Resonory Primary',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;letter-spacing:-.015em;text-decoration:none;transition:border-color 150ms cubic-bezier(.32,.72,0,1),transform 300ms cubic-bezier(.32,.72,0,1)}.ds-nav-cta:hover{border-color:#858585}.ds-nav-cta:active{transform:scale(.97)}.ds-nav-cta:focus-visible{outline:2px solid #FCFCFC;outline-offset:2px}.ds-nav-key{display:inline-grid;place-items:center;width:26px;height:26px;border:1px solid rgb(252 252 252 / .18);border-radius:9999px;background:rgb(252 252 252 / .07);font:400 11px/16px 'Geist Mono',ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace;color:inherit}"
     },
     {
       "name": "Toast",
       "kind": "custom",
       "refersTo": "toast",
-      "description": "A quiet one-line confirmation on Strong Brown with the Palette shadow: a Saved Green check, Linen text and an optional ghost action. Never Rust.",
+      "description": "A quiet one-line confirmation on Raised with the Palette shadow: a Green check, Body text and an optional ghost action. Never off-white.",
       "html": "<div class=\"ds-toast\" role=\"status\"><svg class=\"ds-toast-icon\" width=\"16\" height=\"16\" viewBox=\"0 0 256 256\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z\"/></svg><span class=\"ds-toast-text\">Saved to your Library</span><button class=\"ds-toast-action\" type=\"button\">Undo</button></div>",
-      "css": ".ds-toast{display:inline-flex;align-items:center;gap:8px;max-width:400px;padding:10px 14px;border-radius:12px;background:#262422;box-shadow:0 24px 48px -16px rgb(0 0 0 / .6),0 2px 8px rgb(0 0 0 / .35);color:#DACAB8;font:400 13px/20px 'Work Sans',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif}.ds-toast-icon{flex-shrink:0;color:#5DB872}.ds-toast-text{flex:1;min-width:0}.ds-toast-action{height:28px;margin:-4px -6px -4px 4px;padding:0 10px;border:0;border-radius:6px;background:transparent;color:#DACAB8;font:500 14px/20px 'Work Sans',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;cursor:pointer;transition:background-color 150ms cubic-bezier(.32,.72,0,1),color 150ms cubic-bezier(.32,.72,0,1),transform 300ms cubic-bezier(.32,.72,0,1)}.ds-toast-action:hover{background:#201E1D;color:#E9D8C4}.ds-toast-action:active{transform:scale(.97)}.ds-toast-action:focus-visible{outline:2px solid #E9D8C4;outline-offset:2px}"
+      "css": ".ds-toast{display:inline-flex;align-items:center;gap:8px;max-width:400px;padding:10px 14px;border-radius:12px;background:#201F1D;box-shadow:0 24px 48px -16px rgb(0 0 0 / .6),0 2px 8px rgb(0 0 0 / .35);color:#F0F0F0BD;font:400 13px/20px 'Resonory Primary',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif}.ds-toast-icon{flex-shrink:0;color:#00C972}.ds-toast-text{flex:1;min-width:0}.ds-toast-action{height:28px;margin:-4px -6px -4px 4px;padding:0 10px;border:0;border-radius:6px;background:transparent;color:#F0F0F0BD;font:550 14px/20px 'Resonory Primary',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;letter-spacing:-.015em;cursor:pointer;transition:background-color 150ms cubic-bezier(.32,.72,0,1),color 150ms cubic-bezier(.32,.72,0,1),transform 300ms cubic-bezier(.32,.72,0,1)}.ds-toast-action:hover{background:#FFFFFF1F;color:#FCFCFC}.ds-toast-action:active{transform:scale(.97)}.ds-toast-action:focus-visible{outline:2px solid #FCFCFC;outline-offset:2px}"
     }
   ],
   "narrative": {
     "northStar": "The Pile That Answers Back",
-    "overview": "Resonory is drawn as a warm, dark, quiet archive: a pile of the User's own saved Items on a near-black ground the colour of an unlit room, read by lamplight. Text is not white but a family of warm beiges, from a parchment heading down to a faint fine print, so the screen reads like paper in low light rather than a glowing display. Nothing on the screen is loud except the one thing the product exists to do. When an Item comes back, its card lights up in rust, a thread draws to it, and a small dot rises above it, exactly like the dot rising above the stacked bars of the logo. That moment, and the one button that asks the User to act, are the only places the warm rust appears; everything else is held in browns and beiges so it can land.\n\nThe system is tonal by construction. Surfaces separate by small, warm steps (canvas, surface-soft, surface-card, surface-strong) rather than by borders, and a 1px hairline is a decorative edge only, never the thing that tells a User where to click or type: interactive boundaries carry their own control border. Type is split by meaning. Spectral, a serif, carries language about what a save means (page titles, section headings, empty states, the wordmark). Work Sans carries the interface. JetBrains Mono carries everything the product records about an Item: when, where from, how much was read.\n\nDensity is calm, with air. Motion is slow and springy: one curve, a handful of durations, and a still final state for every animation under reduced motion.",
+    "overview": "Resonory is drawn as a quiet, near-black workspace: a pile of the User's own saved Items on a ground so dark it barely reads as a colour, with only the faintest warmth in its surfaces. Text is neutral: an off-white for what matters, then greys stepping down, and body copy set as a translucent off-white, so the screen reads calm and technical rather than glowing. Nothing on the screen is loud except the one thing the product exists to do. When an Item comes back, its card lights up with an off-white edge and a soft white glow, a thread draws to it, and a small dot rises above it. That moment, and the one off-white button that asks the User to act, are the brightest things on any screen; everything else is held in near-blacks and greys so it can land. There is no hue in the system apart from Green for success and Red for errors.\n\nThe system is tonal by construction. Surfaces separate by small steps (canvas, surface-soft, surface-card, surface-strong), and edges, hovers and the disabled fill are translucent white layers laid over whatever surface they sit on. A 1px hairline is a decorative edge only, never the thing that tells a User where to click or type: interactive boundaries carry their own control border. Type is one family for language and one for records. Resonory Primary, a variable sans, carries every sentence and every headline, from the hero to a button label. Geist Mono carries everything the product records about an Item: when, where from, how much was read. One handwritten Caveat line sits above the waitlist headline.\n\nDensity is calm, with air. Motion is slow and springy: one curve, a handful of durations, and a still final state for every animation under reduced motion.",
     "keyCharacteristics": [
-      "A warm near-black canvas (#151414) with tonal surface steps; dark only, emails included. There is no light theme.",
-      "One beige family for text (#E9D8C4 down to #877E74), every tier at 4.5:1 or better where it is allowed.",
-      "One accent, rust (#A8492B), with two meanings only: the primary action's fill, and an Item coming back.",
-      "Spectral for meaning, Work Sans for interface, JetBrains Mono for what the machine records, and one handwritten Caveat line above the waitlist headline.",
-      "Focus is always a 2px text-heading outline, never rust.",
+      "A near-black canvas (#131211) with tonal surface steps; dark only, emails included. There is no light theme.",
+      "Neutral text, from an off-white (#FCFCFC) down through #9E9E9E and #858585 to #636363, with body copy as #F0F0F0 at 74%; every tier at 4.5:1 or better where it is allowed.",
+      "Translucent white for edges, hovers and the disabled fill, so they sit right on any surface.",
+      "One accent, off-white (#FCFCFC), with two meanings only: the primary action's fill, and an Item coming back. No blue, no amber, no brand hue.",
+      "Resonory Primary for language, Geist Mono for what the machine records, and one handwritten Caveat line above the waitlist headline.",
+      "Focus is always a 2px text-heading outline.",
       "One easing curve (cubic-bezier(0.32, 0.72, 0, 1)) for every state change."
     ],
     "rules": [
       {
-        "name": "The Rust Means Back or Act Rule",
-        "body": "Rust has two meanings: the primary action (one filled button per view) and an Item coming back. It is never a link colour, a focus ring, a label, an icon colour or small text. If a new surface wants rust anywhere else, use Parchment instead. Links are Parchment with an underline.",
+        "name": "The White Means Back or Act Rule",
+        "body": "The off-white accent has two meanings: the primary action (one filled off-white button per view) and an Item coming back. No other control is filled off-white, and nothing else glows. Links are Primary with an underline.",
         "section": "colors"
       },
       {
-        "name": "The One Beige Family Rule",
-        "body": "Text comes in five warm tiers, Parchment to Dust, and nothing else. A new level of emphasis picks one of the five; it does not introduce a new grey or an opacity of white.",
+        "name": "The Neutral Greys Rule",
+        "body": "Text comes in five neutral tiers, Primary to Quaternary, and nothing else. A new level of emphasis picks one of the five; it does not introduce a new grey, a tint or a new opacity of white.",
+        "section": "colors"
+      },
+      {
+        "name": "The No Hue Rule",
+        "body": "The system has no brand hue: no blue, no amber, no rust. Green means success and Red means an error or a destructive action, and neither is used for anything else.",
         "section": "colors"
       },
       {
         "name": "The Errors Are Red Rule",
-        "body": "Errors and destructive actions are Error Red, and red means nothing else. It never competes with Rust, which still means \"act\" or \"came back\".",
+        "body": "Errors and destructive actions are Red, and red means nothing else.",
         "section": "colors"
       },
       {
         "name": "The Borders Are Steps Rule",
-        "body": "Surfaces separate by tonal steps first. The hairline is decoration; anything a User acts on carries the Control Edge, and anything focused carries the Parchment ring.",
+        "body": "Surfaces separate by tonal steps first. The hairline is decoration; anything a User acts on carries the Control Edge, and anything focused carries the Primary ring.",
+        "section": "colors"
+      },
+      {
+        "name": "The Translucent Layers Rule",
+        "body": "Edges, hovers, body copy and the disabled fill are translucent white (the hairline, the Control Edge, the Hover Layer, Body, Unlit), so one value sits right on every surface. Surfaces, the accent and status colours are solid. Emails, which can't render alpha, use each layer's solid value over the canvas.",
         "section": "colors"
       },
       {
         "name": "The Machine Speaks Mono Rule",
-        "body": "Anything the product records about an Item (when, where from, how far read, how many) is JetBrains Mono, at mono-sm on cards and mono elsewhere. Sentences a person reads are never mono.",
+        "body": "Anything the product records about an Item (when, where from, how far read, how many) is Geist Mono, at mono-sm on cards and mono elsewhere. Sentences a person reads are never mono.",
         "section": "typography"
       },
       {
-        "name": "The Colour, Not Slant Rule",
-        "body": "Emphasis inside a headline is colour, not italic: an `em` set upright in Rust, and only inside a display-size headline about saving and bringing back, where Rust text passes the large-text rule.",
+        "name": "The No Slant Rule",
+        "body": "Emphasis inside a headline is never italic. Headlines are upright Resonory Primary at 525.",
         "section": "typography"
       },
       {
@@ -578,39 +589,43 @@
         "section": "typography"
       },
       {
-        "name": "The Only Light Is Rust Rule",
-        "body": "Shadows are black and soft. There are no white glows and no coloured light anywhere except the Rust lit glow on an Item that has come back, and its thread. Focus is an outline, never a glow.",
+        "name": "The Only Light Is the Lit Card Rule",
+        "body": "Shadows are black and soft. There are no glows anywhere except the soft white Lit glow on an Item that has come back, and its thread. Focus is an outline, never a glow.",
         "section": "elevation"
       }
     ],
     "dos": [
-      "**Do** keep Rust (#A8492B) to two jobs: the view's one primary fill (hover and press #863A22, label #FFFFFF), and an Item coming back (the lit card's 1px edge and `0 0 28px rgb(168 73 43 / 0.45)` glow, its thread, its rising dot, the logo's dot).",
-      "**Do** set Rust as text only at 24px and up, on the canvas (#151414): the headline's highlighted verbs and the emails' heading and founder name.",
-      "**Do** focus every interactive element with a 2px solid #E9D8C4 outline at a 2px offset.",
-      "**Do** give every input, checkbox and field a 1px #736D68 Control Edge, and every error a #D36E6E edge and message.",
-      "**Do** separate surfaces by tone first: #151414, #1A1918, #201E1D, #262422.",
-      "**Do** set meta on cards in Taupe (#988E81, `mono-sm` 11/16); keep Dust (#877E74) for fine print on the canvas.",
-      "**Do** set every timestamp, source domain, URL, count and keycap in JetBrains Mono: 11/16 on cards, 13/20 elsewhere.",
+      "**Do** keep the off-white accent (#FCFCFC) to two jobs: the view's one primary fill (hover and press #DEDEDE, label #201F1D), and an Item coming back (the lit card's 1px edge and `0 0 28px rgb(252 252 252 / 0.22)` glow, its thread, its rising dot).",
+      "**Do** focus every interactive element with a 2px solid #FCFCFC outline at a 2px offset.",
+      "**Do** give every input, checkbox and field a 1px Control Edge (#F0F0F0 at 36%), and every error a #F85149 edge and message.",
+      "**Do** separate surfaces by tone first: #131211, #181716, #1D1C1B, #201F1D.",
+      "**Do** draw edges and hovers as translucent white over the surface (hairline white at 6%, Hover Layer white at 12%), and set running text in Body (#F0F0F0 at 74%).",
+      "**Do** set meta on cards in Tertiary (#858585, `mono-sm` 11/16), and switch it to Secondary (#9E9E9E) on surface-strong.",
+      "**Do** set every timestamp, source domain, URL, count and keycap in Geist Mono: 11/16 on cards, 13/20 elsewhere.",
+      "**Do** set headlines in Resonory Primary at 525 with tightened tracking, and card titles and button labels at 550.",
       "**Do** nest rounded elements concentrically: a 14px panel with a 6px inset holds a 10px button.",
       "**Do** use `cubic-bezier(0.32, 0.72, 0, 1)` at 150, 300, 600 or 900ms for every transition; only the wall's drift (44s, `ease-in-out`) and the thread's spark (1.4s, `linear`) differ.",
       "**Do** press buttons to `scale(0.97)` and give every animation a still final state under `prefers-reduced-motion: reduce`.",
       "**Do** lay the Library out as `repeat(auto-fill, minmax(240px, 1fr))` with a 16px gap, on the 640, 1024 and 1440px breakpoints.",
-      "**Do** set the emails' ground with `bgcolor=\"#151414\"` and `color-scheme: dark`, with Georgia and Arial named as fallbacks.",
+      "**Do** set the emails' ground with `bgcolor=\"#131211\"` and `color-scheme: dark`, with every translucent token written as its solid value over the canvas and Helvetica and Arial named as fallbacks.",
       "**Do** use Phosphor icons, regular weight, at 16 or 20px, in `currentColor`."
     ],
     "donts": [
-      "**Don't** use Rust for a link, a focus ring, a label, an icon, a border on a field, or any text under 24px; on a card it is 2.69 to 3.05:1.",
-      "**Don't** set Dust (#877E74) on any card or panel (3.88 to 4.40:1); use Taupe (#988E81).",
-      "**Don't** mark an interactive boundary with the hairline (#282624, 1.03 to 1.22:1); it is decoration.",
-      "**Don't** signal an error in Rust, or use Error Red (#D36E6E) for anything but errors and destructive actions.",
-      "**Don't** put two filled Rust buttons in one view; the second is secondary (#262422 with a #736D68 edge).",
-      "**Don't** introduce a new grey, an opacity of white, or a light theme; text is one of the five beige tiers, and the system is dark only.",
-      "**Don't** set human-facing sentences in mono, or slant a headline's highlighted words (they are upright Rust).",
+      "**Don't** fill any control but the view's one primary action in off-white, or give anything but a lit card a glow.",
+      "**Don't** add a brand hue: no blue, no amber, no rust, no tint on the greys.",
+      "**Don't** set Tertiary (#858585) on surface-strong (4.46:1); use Secondary (#9E9E9E).",
+      "**Don't** set Quaternary (#636363) below 24px or on any card (2.7 to 3.0:1); it is display-size text on the canvas only.",
+      "**Don't** mark an interactive boundary with the hairline (white at 6%, 1.15 to 1.18:1); it is decoration.",
+      "**Don't** use Red (#F85149) for anything but errors and destructive actions, or Green (#00C972) for anything but success.",
+      "**Don't** put two filled off-white buttons in one view; the second is secondary (#201F1D with a Control Edge).",
+      "**Don't** introduce a new grey, a new opacity of white, or a light theme; text is one of the five neutral tiers, and the system is dark only.",
+      "**Don't** set human-facing sentences in mono, or slant a headline's words.",
       "**Don't** place an uppercase `label` (12/16, 0.04em) above a headline as an eyebrow; it is for tags, Item type badges, form labels and table headers.",
-      "**Don't** add white glows, coloured shadows other than the lit glow, or a blurred scrim; the scrim is flat `rgb(0 0 0 / 0.6)`.",
+      "**Don't** add coloured shadows, glows other than the lit glow, or a blurred scrim; the scrim is flat `rgb(0 0 0 / 0.6)`.",
       "**Don't** use photographs on the waitlist wall (its pictures are the sun-over-ridge placeholder), or overlay text and badges on a Library Thumbnail.",
       "**Don't** animate layout properties, or use any easing but the spring outside the two exceptions.",
-      "**Don't** use Caveat anywhere but the one sentence above the waitlist headline."
+      "**Don't** use Caveat anywhere but the one sentence above the waitlist headline.",
+      "**Don't** recolour, tint, outline, glow or redraw the logo, or fill its cut-out: it is one solid colour, #FCFCFC on dark or #131211 on light, from `assets/Resonory-Logo-v2/`."
     ]
   }
 }
