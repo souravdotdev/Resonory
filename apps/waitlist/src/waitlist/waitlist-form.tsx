@@ -87,7 +87,7 @@ export function WaitlistForm({ className }: { className?: string }) {
         <button
           type="submit"
           disabled={joining}
-          className="h-10 shrink-0 cursor-pointer rounded-[10px] bg-accent px-4 text-sm leading-5 font-[550] tracking-[-0.015em] whitespace-nowrap text-on-accent transition-[background-color,transform] duration-200 ease-spring hover:bg-accent-active focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:scale-98 disabled:cursor-default disabled:bg-accent-active"
+          className="h-10 shrink-0 cursor-pointer rounded-[10px] bg-accent px-4 text-sm leading-5 font-[550] tracking-[-0.015em] whitespace-nowrap text-on-accent transition-[background-color,transform] duration-200 ease-spring hover:bg-accent-active focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text-heading active:scale-98 disabled:cursor-default disabled:bg-accent-active"
         >
           {joining ? "Joining…" : "Join the waitlist"}
         </button>

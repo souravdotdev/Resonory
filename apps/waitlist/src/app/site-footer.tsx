@@ -17,7 +17,7 @@ export function SiteFooter({ children }: { children?: React.ReactNode }) {
           <span>&copy; {new Date().getFullYear()} Resonory</span>
           <Link
             href="/privacy"
-            className="inline-flex min-h-11 items-center rounded-sm text-text-secondary underline decoration-text-secondary/50 decoration-1 underline-offset-4 transition-[text-decoration-color] duration-200 ease-spring hover:text-text-secondary hover:decoration-text-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            className="inline-flex min-h-11 items-center rounded-sm text-text-secondary underline decoration-text-secondary/50 decoration-1 underline-offset-4 transition-[text-decoration-color] duration-200 ease-spring hover:text-text-secondary hover:decoration-text-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text-heading"
           >
             Privacy
           </Link>

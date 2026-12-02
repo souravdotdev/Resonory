@@ -11,7 +11,7 @@ export function SiteNav() {
       <Link
         href="/"
         aria-label="Resonory home"
-        className="flex h-11 items-center rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        className="flex h-11 items-center rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text-heading"
       >
         <LogoMark className="block h-[22px] w-auto" />
       </Link>
