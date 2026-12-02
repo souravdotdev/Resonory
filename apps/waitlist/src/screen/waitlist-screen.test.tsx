@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { WaitlistStore } from "@/waitlist/store";
 import { WaitlistScreen } from "./waitlist-screen";
 
 class StubResizeObserver {
@@ -23,271 +22,186 @@ function stubMatchMedia(reducedMotion: boolean) {
   );
 }
 
-/** An in-memory Waitlist store holding `count` Waitlist Entries. */
-function fakeStore(count: number): WaitlistStore {
-  return {
-    async join() {
-      return { created: true };
-    },
-    async markWelcomeEmailed() {},
-    async count() {
-      return count;
-    },
-  };
-}
-
-async function renderScreen(store = fakeStore(0)) {
-  render(await WaitlistScreen({ store }));
-}
-
-const LAYOUT_PROPERTIES = [
-  "offsetParent",
-  "offsetLeft",
-  "offsetTop",
-  "offsetWidth",
-  "offsetHeight",
-];
-
-/**
- * jsdom does no layout, so the card wall would never lay itself out. This
- * gives every element a box: the wall a 1440×900 screen, the parts it keeps
- * clear of small boxes in its top left corner, and the demo (with its
- * extension icon) one 1000px to their right, so its threads can reach the wall
- * without crossing them.
- */
-function layOutAsDesktop() {
-  const saved = LAYOUT_PROPERTIES.map(
-    (name) => [name, Object.getOwnPropertyDescriptor(HTMLElement.prototype, name)!] as const,
-  );
-  const size = (element: HTMLElement, wall: number, other: number) =>
-    element.hasAttribute("data-card-wall") ? wall : other;
-  Object.defineProperties(HTMLElement.prototype, {
-    offsetParent: {
-      configurable: true,
-      get(this: HTMLElement) {
-        return this.parentElement;
-      },
-    },
-    offsetLeft: {
-      configurable: true,
-      get(this: HTMLElement) {
-        return this.hasAttribute("data-wall-demo") ? 1000 : 0;
-      },
-    },
-    offsetTop: { configurable: true, get: () => 0 },
-    offsetWidth: {
-      configurable: true,
-      get(this: HTMLElement) {
-        return size(this, 1440, 100);
-      },
-    },
-    offsetHeight: {
-      configurable: true,
-      get(this: HTMLElement) {
-        return size(this, 900, 40);
-      },
-    },
-  });
-  return () => {
-    for (const [name, descriptor] of saved) {
-      Object.defineProperty(HTMLElement.prototype, name, descriptor);
-    }
-  };
-}
+const fetchMock = vi.fn<typeof fetch>();
 
 beforeEach(() => {
   vi.stubGlobal("ResizeObserver", StubResizeObserver);
   stubMatchMedia(false);
+  fetchMock.mockReset();
+  vi.stubGlobal("fetch", fetchMock);
 });
 
 afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("waitlist screen", () => {
-  it("leads with the headline, its two highlighted verbs, and the personal sub line", async () => {
-    await renderScreen();
+const JOINED = "You’re on the list.";
 
-    const headline = screen.getByRole("heading", {
-      level: 1,
-      name: "You saved it. Resonory brings it back.",
-    });
+/** The hero's form and the closing call to action's form, in page order. */
+function forms() {
+  return screen.getAllByRole("form", { name: "Join the waitlist" });
+}
+
+describe("waitlist screen", () => {
+  it("shows only the logo in the header, linking home", () => {
+    render(<WaitlistScreen />);
+
+    const header = screen.getByRole("banner");
+    const links = within(header).getAllByRole("link");
+    expect(links).toHaveLength(1);
+    expect(links[0]!.getAttribute("href")).toBe("/");
+    expect(links[0]!.getAttribute("aria-label")).toBe("Resonory home");
+  });
+
+  it("leads with the forgotten save, the headline, the paragraph and the privacy line", () => {
+    render(<WaitlistScreen />);
+
     expect(
-      within(headline)
-        .getAllByRole("emphasis")
-        .map((word) => word.textContent),
-    ).toEqual(["saved", "brings"]);
+      screen.getByRole("img", {
+        name: "A forgotten save, A guide to deep, focused work, saved 8 months ago and never opened, comes back",
+      }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("heading", {
+        level: 1,
+        name: "Everything you save online, back when you need it",
+      }),
+    ).toBeTruthy();
     expect(
       screen.getByText(
-        "You saved it because it mattered to you. Resonory makes sure you see it again, right when you’re looking for it.",
+        "Resonory keeps the articles, posts and videos you save, then hands them back while you browse or work on something related. No folders, no searching.",
       ),
     ).toBeTruthy();
-  });
-
-  it("opens with a line about the lost link, read before the headline", async () => {
-    await renderScreen();
-
-    const opening = screen.getByText("Remember that link you were sure you’d need?");
-    const headline = screen.getByRole("heading", { level: 1 });
     expect(
-      opening.compareDocumentPosition(headline) & Node.DOCUMENT_POSITION_FOLLOWING,
+      screen.getByText(
+        (_, element) =>
+          element?.tagName === "P" &&
+          element.textContent ===
+            "Your library is private to you. We never sell your saves or show them to anyone.",
+      ),
     ).toBeTruthy();
-    expect(screen.getByRole("main").contains(opening)).toBe(true);
+    expect(screen.getByRole("main").id).toBe("main");
   });
 
-  it("offers the signup form inside the main content", async () => {
-    await renderScreen();
+  it("offers two email forms, each saying Join the waitlist, and no other fields", () => {
+    render(<WaitlistScreen />);
 
-    const main = screen.getByRole("main");
-    expect(main.id).toBe("main");
-    expect(within(main).getByLabelText("Email")).toBeTruthy();
-    expect(within(main).getByRole("button", { name: "Join the waitlist" })).toBeTruthy();
+    expect(forms()).toHaveLength(2);
+    for (const form of forms()) {
+      expect(within(form).getByLabelText("Email address")).toBeTruthy();
+      expect(within(form).getByRole("button", { name: "Join the waitlist" })).toBeTruthy();
+    }
+    // The honeypot is hidden from people and screen readers.
+    expect(screen.getAllByRole("textbox").map((field) => field.getAttribute("name"))).toEqual([
+      "email",
+      "email",
+    ]);
   });
 
-  it("confirms a signup with the two-email promise", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ ok: true })));
+  it("closes with the call to action and the browsers it works in", () => {
+    render(<WaitlistScreen />);
+
+    const cta = screen.getByRole("region", { name: "Stop losing the things you save" });
+    expect(
+      within(cta).getByText(
+        "Join the waitlist for early access. Two emails, nothing else: a welcome now, and one when your invite is ready.",
+      ),
+    ).toBeTruthy();
+    expect(within(cta).getByText("Works in all Chromium-based browsers.")).toBeTruthy();
+    expect(within(cta).getByRole("form", { name: "Join the waitlist" })).toBeTruthy();
+  });
+
+  it("joining through one form shows both as joined", async () => {
+    fetchMock.mockResolvedValue(Response.json({ ok: true }));
     const user = userEvent.setup();
-    await renderScreen();
+    render(<WaitlistScreen />);
 
-    await user.type(screen.getByLabelText("Email"), "ada@example.com");
-    await user.click(screen.getByRole("button", { name: "Join the waitlist" }));
+    const closing = forms()[1]!;
+    await user.type(within(closing).getByLabelText("Email address"), "ada@example.com");
+    await user.click(within(closing).getByRole("button", { name: "Join the waitlist" }));
 
-    expect((await screen.findByRole("status")).textContent).toBe(
-      "You’re on the list. Check your inbox for a confirmation. We’ll email you again when early access opens.",
+    expect((await screen.findAllByRole("status")).map((status) => status.textContent)).toEqual([
+      JOINED,
+      JOINED,
+    ]);
+    expect(screen.queryByLabelText("Email address")).toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchMock.mock.calls[0]!;
+    expect(url).toBe("/api/waitlist");
+    expect(JSON.parse(String(init?.body))).toEqual({ email: "ada@example.com", company: "" });
+  });
+
+  it("shows an invalid email's error under that field and sends nothing", async () => {
+    const user = userEvent.setup();
+    render(<WaitlistScreen />);
+
+    const hero = forms()[0]!;
+    await user.type(within(hero).getByLabelText("Email address"), "ada@");
+    await user.click(within(hero).getByRole("button", { name: "Join the waitlist" }));
+
+    expect(within(hero).getByRole("alert").textContent).toBe("Enter a valid email address");
+    expect(within(forms()[1]!).queryByRole("alert")).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("shows the server's error and keeps the form", async () => {
+    fetchMock.mockResolvedValue(
+      Response.json(
+        {
+          error: { code: "internal", message: "We could not add you right now. Please try again." },
+        },
+        { status: 500 },
+      ),
     );
-  });
-
-  it("promises early access under the form while fewer than 100 are waiting", async () => {
-    await renderScreen(fakeStore(99));
-
-    expect(screen.getByText("Join the waitlist. Be among the first to use Resonory.")).toBeTruthy();
-  });
-
-  it("promises no founding member price anywhere on the screen", async () => {
-    await renderScreen(fakeStore(100));
-
-    expect(document.body.textContent).not.toMatch(/founding member price/i);
-  });
-
-  it("shows how many people are waiting from 100 up", async () => {
-    await renderScreen(fakeStore(100));
-
-    expect(screen.getByText("100 people are waiting · be among the first")).toBeTruthy();
-  });
-
-  it("moves focus to the email field from the nav's join button", async () => {
     const user = userEvent.setup();
-    await renderScreen();
+    render(<WaitlistScreen />);
 
-    const nav = screen.getByRole("navigation", { name: "Main" });
-    const join = within(nav).getByRole("link", { name: "Join the waitlist" });
-    const email = screen.getByLabelText("Email");
-    expect(join.getAttribute("href")).toBe(`/#${email.id}`);
+    const hero = forms()[0]!;
+    await user.type(within(hero).getByLabelText("Email address"), "ada@example.com");
+    await user.click(within(hero).getByRole("button", { name: "Join the waitlist" }));
 
-    await user.click(join);
-
-    expect(document.activeElement).toBe(email);
+    expect((await within(hero).findByRole("alert")).textContent).toBe(
+      "We could not add you right now. Please try again.",
+    );
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.getAllByLabelText("Email address")).toHaveLength(2);
   });
 
-  it("links to the privacy policy from the footer", async () => {
-    await renderScreen();
+  it("shows no signup count anywhere", () => {
+    render(<WaitlistScreen />);
+
+    expect(document.body.textContent).not.toMatch(/waiting|people|\d+ (have )?joined/i);
+  });
+
+  it("ends with the footer: copyright, the Privacy link and the photo credits", () => {
+    render(<WaitlistScreen />);
 
     const footer = screen.getByRole("contentinfo");
+    expect(within(footer).getByText(/^© \d{4} Resonory$/)).toBeTruthy();
     expect(within(footer).getByRole("link", { name: "Privacy" }).getAttribute("href")).toBe(
       "/privacy",
     );
-    expect(within(footer).getByText(/^© \d{4} Resonory$/)).toBeTruthy();
+    expect(within(footer).getByText(/Wikimedia Commons: Lofoten by Ximonic/)).toBeTruthy();
+    expect(within(footer).getByText(/Unsplash: the other photos\./)).toBeTruthy();
   });
 
-  it("describes the search demo in words", async () => {
-    await renderScreen();
+  it("brings the forgotten save back over time", () => {
+    render(<WaitlistScreen />);
 
-    const demo = screen.getByRole("img", { name: /search/ });
-    expect(demo.getAttribute("aria-label")).toBe(
-      "A browser types a search by itself. When the search is complete, a related save on the wall lights up, and a notice says you saved something like this, with its title, what kind of save it is and when you saved it.",
-    );
+    expect(screen.getByText("Saved 8 months ago · never opened")).toBeTruthy();
+    expect(screen.getByText("Saved 8 months ago · back now")).toBeTruthy();
   });
 
-  describe("over the wall of saved cards", () => {
-    let restoreLayout: () => void;
-
+  describe("under reduced motion", () => {
     beforeEach(() => {
-      restoreLayout = layOutAsDesktop();
+      stubMatchMedia(true);
     });
 
-    afterEach(() => {
-      restoreLayout();
-    });
+    it("shows the forgotten save already back", () => {
+      render(<WaitlistScreen />);
 
-    it("keeps the wall out of the accessibility tree", async () => {
-      await renderScreen();
-
-      const wallCards = screen.getAllByText("How we cut our deploy time in half");
-      for (const card of wallCards) {
-        expect(card.closest('[aria-hidden="true"]')).not.toBeNull();
-        expect(card.closest("[inert]")).not.toBeNull();
-      }
-    });
-
-    it("never moves keyboard focus onto the wall", async () => {
-      const user = userEvent.setup();
-      await renderScreen();
-      const wall = screen
-        .getAllByText("How we cut our deploy time in half")[0]!
-        .closest("[inert]")!;
-
-      const reached = new Set<Element>();
-      for (
-        let i = 0;
-        i < 20 && document.activeElement && !reached.has(document.activeElement);
-        i++
-      ) {
-        if (document.activeElement !== document.body) reached.add(document.activeElement);
-        await user.tab();
-      }
-
-      expect(reached.size).toBeGreaterThan(0);
-      for (const element of reached) expect(wall.contains(element)).toBe(false);
-      expect(wall.querySelectorAll("a, button, input, select, textarea, [tabindex]")).toHaveLength(
-        0,
-      );
-    });
-
-    it("lights no card before the first search is typed", async () => {
-      await renderScreen();
-
-      expect(document.querySelectorAll("[data-wall-card][data-lit]")).toHaveLength(0);
-    });
-
-    describe("under reduced motion", () => {
-      beforeEach(() => {
-        stubMatchMedia(true);
-      });
-
-      it("holds a still frame: the first search typed, its card lit and named in the Cue", async () => {
-        await renderScreen();
-
-        const demo = screen.getByRole("img", { name: /search/ });
-        expect(within(demo).getAllByText("agile retrospective ideas").length).toBeGreaterThan(0);
-
-        const lit = [...document.querySelectorAll<HTMLElement>("[data-wall-card][data-lit]")];
-        expect(lit).toHaveLength(1);
-        expect(lit[0]!.closest('[aria-hidden="true"]')).not.toBeNull();
-
-        expect(within(demo).getByText("You saved something like this")).toBeTruthy();
-        const title = within(demo)
-          .getByText(/^“.+”$/)
-          .textContent!.slice(1, -1);
-        expect(title).toBe("Five retro formats your team won’t dread");
-        expect(within(lit[0]!).getByText(title)).toBeTruthy();
-        expect(within(demo).getByText("X post · saved 3 months ago")).toBeTruthy();
-      });
-
-      it("draws the lit card's thread", async () => {
-        await renderScreen();
-
-        expect(document.querySelectorAll("[data-wall-thread][data-drawn]")).toHaveLength(1);
-      });
+      expect(screen.getByText("Saved 8 months ago · back now")).toBeTruthy();
+      expect(screen.queryByText("Saved 8 months ago · never opened")).toBeNull();
     });
   });
 });
