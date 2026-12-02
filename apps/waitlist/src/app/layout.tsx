@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Analytics } from "@vercel/analytics/next";
-import { GeistMono } from "geist/font/mono";
 import localFont from "next/font/local";
 import "./globals.css";
 
@@ -40,7 +39,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${resonoryPrimary.variable} ${GeistMono.variable}`}>
+    <html lang="en" className={resonoryPrimary.variable}>
       <body className="min-h-dvh bg-bg font-sans text-text antialiased">
         <a
           href="#main"

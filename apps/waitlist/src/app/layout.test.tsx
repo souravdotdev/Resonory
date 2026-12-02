@@ -7,7 +7,6 @@ import { SiteNav } from "./site-nav";
 vi.mock("next/font/local", () => ({
   default: () => ({ variable: "font-resonory-primary" }),
 }));
-vi.mock("geist/font/mono", () => ({ GeistMono: { variable: "font-geist-mono" } }));
 
 describe("site metadata", () => {
   it("titles the page with the headline and makes it indexable", () => {
