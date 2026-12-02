@@ -6,7 +6,6 @@ import type { EmailSender } from "./email-sender";
 import { createLoggingEmailSender } from "./logging-email-sender";
 
 export { createJoinWaitlistHandler } from "./handler";
-export { readProofLine } from "./proof-line";
 export type { EmailMessage, EmailSender } from "./email-sender";
 export type { NewWaitlistEntry, WaitlistStore } from "./store";
 

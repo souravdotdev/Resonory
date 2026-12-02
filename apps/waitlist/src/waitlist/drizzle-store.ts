@@ -1,4 +1,4 @@
-import { and, count, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import { waitlistEntries } from "@resonory/db/schema";
 import type { WaitlistStore } from "./store";
@@ -22,10 +22,6 @@ export function createDrizzleWaitlistStore(getDb: () => PostgresJsDatabase): Wai
         .update(waitlistEntries)
         .set({ welcomeEmailedAt: sql`now()` })
         .where(and(eq(waitlistEntries.email, email), isNull(waitlistEntries.welcomeEmailedAt)));
-    },
-    async count() {
-      const [row] = await getDb().select({ value: count() }).from(waitlistEntries);
-      return row?.value ?? 0;
     },
   };
 }

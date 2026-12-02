@@ -16,9 +16,6 @@ function inMemoryStore() {
     async markWelcomeEmailed(email) {
       welcomeEmailed.push(email);
     },
-    async count() {
-      return entries.length;
-    },
   };
   return { store, entries, welcomeEmailed };
 }
@@ -169,7 +166,6 @@ describe("POST /api/waitlist", () => {
         throw new Error('connect ECONNREFUSED 10.0.0.1:6543 relation "waitlist_entries"');
       },
       markWelcomeEmailed: async () => {},
-      count: async () => 0,
     };
     const { handler, sent } = setUp({ store });
 
