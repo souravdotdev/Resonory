@@ -92,11 +92,22 @@ describe("waitlist screen", () => {
       expect(within(form).getByLabelText("Email address")).toBeTruthy();
       expect(within(form).getByRole("button", { name: "Join the waitlist" })).toBeTruthy();
     }
-    // The honeypot is hidden from people and screen readers.
     expect(screen.getAllByRole("textbox").map((field) => field.getAttribute("name"))).toEqual([
       "email",
       "email",
     ]);
+  });
+
+  it("keeps each form's honeypot out of the accessibility tree and the tab order", () => {
+    render(<WaitlistScreen />);
+
+    for (const form of forms()) {
+      const honeypot = form.querySelector<HTMLInputElement>('input[name="company"]');
+      expect(honeypot).toBeTruthy();
+      expect(within(form).queryByRole("textbox", { name: "Company" })).toBeNull();
+      expect(honeypot!.closest("[aria-hidden='true']")).toBeTruthy();
+      expect(honeypot!.tabIndex).toBe(-1);
+    }
   });
 
   it("introduces the features: what Resonory does with your saves", () => {
