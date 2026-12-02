@@ -17,7 +17,7 @@ export function JoinedCard() {
     >
       <span aria-hidden="true" className="relative shrink-0">
         <svg viewBox={SYMBOL_VIEW_BOX} className="size-9 overflow-visible">
-          <path fill={brandColors.text} d={SYMBOL_BARS_PATH} />
+          <path fill={brandColors.textHeading} d={SYMBOL_BARS_PATH} />
           <g className="animate-dot-rise [transform-box:fill-box] [transform-origin:center]">
             <circle
               cx="24"

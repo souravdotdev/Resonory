@@ -16,7 +16,7 @@ export default function Icon() {
         alignItems: "center",
         justifyContent: "center",
         borderRadius: 14,
-        backgroundColor: brandColors.bg,
+        backgroundColor: brandColors.canvas,
       }}
     >
       <SymbolImage width={44} />

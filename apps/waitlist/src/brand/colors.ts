@@ -1,19 +1,28 @@
 /**
- * The theme colours, for code that can't read the CSS tokens: generated images
- * (OG image, icons), the logo and inline SVG illustrations.
+ * DESIGN.md's colours, for code that can't read the CSS tokens: generated
+ * images (OG image, icons), the logo, the Welcome email and inline SVG
+ * illustrations. Each key is DESIGN.md's token name in camel case.
  *
  * `src/app/globals.css`'s `@theme` stays the source for CSS. The two must
- * agree: change a colour in both places.
+ * agree with DESIGN.md, and `colors.test.ts` holds them to it.
  */
 export const brandColors = {
-  bg: "#141414",
-  card: "#1F1F1F",
-  cardRaised: "#272727",
-  border: "#313131",
-  text: "#FAFAF7",
-  muted: "#9B9B9B",
-  accent: "#D4621A",
-  accentHover: "#E0712B",
-  success: "#3FB26B",
-  error: "#FF6B6B",
+  canvas: "#131211",
+  surfaceSoft: "#181716",
+  surfaceCard: "#1D1C1B",
+  surfaceStrong: "#201F1D",
+  hairline: "#FFFFFF0F",
+  controlBorder: "#F0F0F05C",
+  fillHover: "#FFFFFF1F",
+  textHeading: "#FCFCFC",
+  textBody: "#F0F0F0BD",
+  textSecondary: "#9E9E9E",
+  textMuted: "#858585",
+  textFaint: "#636363",
+  accent: "#FCFCFC",
+  accentActive: "#DEDEDE",
+  accentDisabled: "#FFFFFF0E",
+  onAccent: "#201F1D",
+  success: "#00C972",
+  danger: "#F85149",
 } as const;

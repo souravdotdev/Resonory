@@ -20,8 +20,8 @@ export default async function OpengraphImage() {
         flexDirection: "column",
         justifyContent: "space-between",
         padding: 80,
-        backgroundColor: brandColors.bg,
-        color: brandColors.text,
+        backgroundColor: brandColors.canvas,
+        color: brandColors.textHeading,
         fontFamily: "Geist",
       }}
     >
@@ -36,7 +36,7 @@ export default async function OpengraphImage() {
           fontSize: 84,
           lineHeight: 1.05,
           letterSpacing: -3,
-          backgroundImage: `linear-gradient(to right, #FFFFFF, ${brandColors.muted})`,
+          backgroundImage: `linear-gradient(to right, #FFFFFF, ${brandColors.textSecondary})`,
           backgroundClip: "text",
           color: "transparent",
         }}
@@ -50,13 +50,13 @@ export default async function OpengraphImage() {
             display: "flex",
             padding: "16px 24px",
             borderRadius: 16,
-            backgroundColor: brandColors.text,
-            color: brandColors.bg,
+            backgroundColor: brandColors.textHeading,
+            color: brandColors.canvas,
           }}
         >
           Join the waitlist
         </div>
-        <span style={{ color: brandColors.muted }}>resonory.com</span>
+        <span style={{ color: brandColors.textSecondary }}>resonory.com</span>
       </div>
     </div>,
     { ...size, fonts: [font] },

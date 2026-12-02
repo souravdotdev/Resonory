@@ -15,7 +15,7 @@ export default function AppleIcon() {
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        backgroundColor: brandColors.bg,
+        backgroundColor: brandColors.canvas,
       }}
     >
       <SymbolImage width={112} />

@@ -42,15 +42,15 @@ describe("buildWelcomeEmail", () => {
     expect(text).toContain("Thanks for joining Resonory.\nYou'll be among the first");
   });
 
-  it("sets the heading and the founder's name in the brand orange", () => {
+  it("sets the heading and the founder's name in the off-white accent", () => {
     const { html } = buildWelcomeEmail("ada@example.com");
-    const orange = (text: string) =>
-      new RegExp(`<p [^>]*color:#D4621A;"[^>]*>${text}</p>`, "i").test(html);
+    const accent = (text: string) =>
+      new RegExp(`<p [^>]*color:#FCFCFC;"[^>]*>${text}</p>`, "i").test(html);
 
-    expect(orange("You&#39;re on the List!")).toBe(true);
-    expect(orange("Sourav Sanjay")).toBe(true);
-    // Everything else stays off-white or muted.
-    expect(html.match(/#D4621A/gi)).toHaveLength(2);
+    expect(accent("You&#39;re on the List!")).toBe(true);
+    expect(accent("Sourav Sanjay")).toBe(true);
+    // Nothing else is set in the accent.
+    expect(html.match(/#FCFCFC/gi)).toHaveLength(2);
   });
 
   it("centres the logo and every line of text", () => {
@@ -65,7 +65,7 @@ describe("buildWelcomeEmail", () => {
   it("wears the page's dark look: its colours and Geist first in the font stack", () => {
     const { html } = buildWelcomeEmail("ada@example.com");
 
-    for (const colour of ["#141414", "#1F1F1F", "#D4621A", "#AFAFAD"]) {
+    for (const colour of ["#131211", "#1D1C1B", "#FCFCFC", "#AFAFAD"]) {
       expect(html.toLowerCase()).toContain(colour.toLowerCase());
     }
     expect(html).toContain("font-family:Geist,");

@@ -20,11 +20,11 @@ export function LogoLockup({ className }: { className?: string }) {
       xmlns="http://www.w3.org/2000/svg"
     >
       <g transform={LOCKUP_SYMBOL_TRANSFORM}>
-        <path fill={brandColors.text} d={SYMBOL_BARS_PATH} />
+        <path fill={brandColors.textHeading} d={SYMBOL_BARS_PATH} />
         <path fill={brandColors.accent} d={SYMBOL_DOT_PATH} />
       </g>
       <path
-        fill={brandColors.text}
+        fill={brandColors.textHeading}
         transform={LOCKUP_WORDMARK_TRANSFORM}
         d={LOCKUP_WORDMARK_PATH}
       />
@@ -41,7 +41,7 @@ export function LogoSymbol({ className, label }: { className?: string; label?: s
       xmlns="http://www.w3.org/2000/svg"
       {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}
     >
-      <path fill={brandColors.text} d={SYMBOL_BARS_PATH} />
+      <path fill={brandColors.textHeading} d={SYMBOL_BARS_PATH} />
       <path fill={brandColors.accent} d={SYMBOL_DOT_PATH} />
     </svg>
   );
