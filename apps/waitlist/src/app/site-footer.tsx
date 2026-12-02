@@ -2,10 +2,9 @@ import Link from "next/link";
 
 /**
  * The footer every page shares: a full-width dashed rule, then "© <this year>
- * Resonory" on the left and the Privacy link on the right. `children` (the home page's
- * photo credit line) sits under them.
+ * Resonory" on the left and the Privacy link on the right.
  */
-export function SiteFooter({ children }: { children?: React.ReactNode }) {
+export function SiteFooter() {
   return (
     <footer className="mt-4 text-[13px] leading-5 text-text-muted">
       <div
@@ -22,7 +21,6 @@ export function SiteFooter({ children }: { children?: React.ReactNode }) {
             Privacy
           </Link>
         </div>
-        {children}
       </div>
     </footer>
   );

@@ -275,7 +275,7 @@ describe("waitlist screen", () => {
     expect(document.body.textContent).not.toMatch(/waiting|people|\d+ (have )?joined/i);
   });
 
-  it("ends with the footer: copyright, the Privacy link and the photo credits", () => {
+  it("ends with the footer: the copyright and the Privacy link, and nothing else", () => {
     render(<WaitlistScreen />);
 
     const footer = screen.getByRole("contentinfo");
@@ -283,8 +283,7 @@ describe("waitlist screen", () => {
     expect(within(footer).getByRole("link", { name: "Privacy" }).getAttribute("href")).toBe(
       "/privacy",
     );
-    expect(within(footer).getByText(/Wikimedia Commons: Lofoten by Ximonic/)).toBeTruthy();
-    expect(within(footer).getByText(/Unsplash: the other photos\./)).toBeTruthy();
+    expect(footer.textContent).toBe(`© ${new Date().getFullYear()} ResonoryPrivacy`);
   });
 
   it("brings the forgotten save back over time", () => {

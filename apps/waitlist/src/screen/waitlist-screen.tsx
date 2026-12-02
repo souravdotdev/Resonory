@@ -41,12 +41,7 @@ export function WaitlistScreen() {
 
       <ClosingCta />
 
-      <SiteFooter>
-        <p className="mt-2 text-pretty">
-          Wikimedia Commons: Lofoten by Ximonic (Simo Räsänen), CC BY-SA 3.0; Faroe road by Sanshiro
-          KUBOTA, CC BY 2.0. Unsplash: the other photos.
-        </p>
-      </SiteFooter>
+      <SiteFooter />
     </SignupProvider>
   );
 }
