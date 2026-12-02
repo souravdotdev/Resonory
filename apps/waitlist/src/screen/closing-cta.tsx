@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { WaitlistForm } from "@/waitlist/waitlist-form";
+import { FinePrint, Lead } from "./copy";
 
 /** The pile of saves over the heading, left to right, each overlapping the last. */
 const PILE = [
@@ -36,14 +37,12 @@ export function ClosingCta() {
         >
           Stop losing the things you save
         </h2>
-        <p className="mt-4 max-w-[30em] text-[15px] leading-6 text-pretty text-text-body sm:text-[17px] sm:leading-7">
+        <Lead className="mt-4 max-w-[30em]">
           Join the waitlist for early access. Two emails, nothing else: a welcome now, and one when
           your invite is ready.
-        </p>
+        </Lead>
         <WaitlistForm className="mt-8" />
-        <p className="mt-4 text-[13px] leading-5 text-text-muted">
-          Works in all Chromium-based browsers.
-        </p>
+        <FinePrint>Works in all Chromium-based browsers.</FinePrint>
       </div>
     </section>
   );

@@ -1,3 +1,4 @@
+import { Lead } from "../copy";
 import { CueCard } from "./cue-card";
 import { PrivateCard } from "./private-card";
 import { ReminderCard } from "./reminder-card";
@@ -24,10 +25,10 @@ export function FeaturesSection() {
           >
             What Resonory does with your saves
           </h2>
-          <p className="mt-3 text-[15px] leading-6 text-pretty text-text-body sm:text-[17px] sm:leading-7">
+          <Lead className="mt-3">
             You keep saving the way you do now. Resonory{" "}
             <span className="font-medium text-text-heading">does the remembering</span>.
-          </p>
+          </Lead>
         </div>
 
         <div className="grid auto-rows-[minmax(232px,auto)] grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-6">

@@ -3,6 +3,7 @@ import { SiteNav } from "@/app/site-nav";
 import { SignupProvider } from "@/waitlist/signup";
 import { WaitlistForm } from "@/waitlist/waitlist-form";
 import { ClosingCta } from "./closing-cta";
+import { FinePrint, Lead } from "./copy";
 import { FeaturesSection } from "./features/features-section";
 import { ForgottenSave } from "./forgotten-save";
 
@@ -23,15 +24,15 @@ export function WaitlistScreen() {
             <h1 className="text-[clamp(36px,4.4vw,60px)] leading-[1.06] font-[525] tracking-[-0.01em] text-balance text-text-heading">
               Everything you save online, back when you need it
             </h1>
-            <p className="mt-5 max-w-[30em] text-[15px] leading-6 text-pretty text-text-body sm:text-[17px] sm:leading-7">
+            <Lead className="mt-5 max-w-[30em]">
               Resonory keeps the articles, posts and videos you save, then hands them back while you
               browse or work on something related. No folders, no searching.
-            </p>
+            </Lead>
             <WaitlistForm className="mt-10" />
-            <p className="mt-4 max-w-[28em] text-[13px] leading-5 text-text-muted">
+            <FinePrint className="max-w-[28em]">
               Your library is <span className="font-medium text-text-heading">private to you</span>.
               We never sell your saves or show them to anyone.
-            </p>
+            </FinePrint>
           </div>
         </main>
       </div>
