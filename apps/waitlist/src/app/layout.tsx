@@ -1,9 +1,17 @@
 import type { Metadata } from "next";
 import { Analytics } from "@vercel/analytics/next";
 import { GeistMono } from "geist/font/mono";
-import { GeistSans } from "geist/font/sans";
-import "@fontsource/caveat/latin-500.css";
+import localFont from "next/font/local";
 import "./globals.css";
+
+/** DESIGN.md's sans, self-hosted from the UI package: every line on the page. */
+const resonoryPrimary = localFont({
+  src: "../../../../packages/ui/fonts/Resonory-primary.woff2",
+  weight: "200 800",
+  style: "normal",
+  display: "swap",
+  variable: "--font-resonory-primary",
+});
 
 const title = "Resonory - You saved it. Resonory brings it back.";
 const description =
@@ -31,7 +39,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${GeistSans.variable} ${GeistMono.variable}`}>
+    <html lang="en" className={`${resonoryPrimary.variable} ${GeistMono.variable}`}>
       <body className="min-h-dvh bg-bg font-sans text-text antialiased">
         <a
           href="#main"
