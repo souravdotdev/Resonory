@@ -333,10 +333,6 @@
       "mono-sm": {
         "displayName": "Mono small",
         "purpose": "the meta line on cards (\"example.com · saved in March\")."
-      },
-      "hand": {
-        "displayName": "Hand",
-        "purpose": "the one handwritten sentence above the waitlist headline. Upright, never italic."
       }
     },
     "shadows": [
@@ -527,13 +523,13 @@
   ],
   "narrative": {
     "northStar": "The Pile That Answers Back",
-    "overview": "Resonory is drawn as a quiet, near-black workspace: a pile of the User's own saved Items on a ground so dark it barely reads as a colour, with only the faintest warmth in its surfaces. Text is neutral: an off-white for what matters, then greys stepping down, and body copy set as a translucent off-white, so the screen reads calm and technical rather than glowing. Nothing on the screen is loud except the one thing the product exists to do. When an Item comes back, its card lights up with an off-white edge and a soft white glow, a thread draws to it, and a small dot rises above it. That moment, and the one off-white button that asks the User to act, are the brightest things on any screen; everything else is held in near-blacks and greys so it can land. There is no hue in the system apart from Green for success and Red for errors.\n\nThe system is tonal by construction. Surfaces separate by small steps (canvas, surface-soft, surface-card, surface-strong), and edges, hovers and the disabled fill are translucent white layers laid over whatever surface they sit on. A 1px hairline is a decorative edge only, never the thing that tells a User where to click or type: interactive boundaries carry their own control border. Type is one family for language and one for records. Resonory Primary, a variable sans, carries every sentence and every headline, from the hero to a button label. Geist Mono carries everything the product records about an Item: when, where from, how much was read. One handwritten Caveat line sits above the waitlist headline.\n\nDensity is calm, with air. Motion is slow and springy: one curve, a handful of durations, and a still final state for every animation under reduced motion.",
+    "overview": "Resonory is drawn as a quiet, near-black workspace: a pile of the User's own saved Items on a ground so dark it barely reads as a colour, with only the faintest warmth in its surfaces. Text is neutral: an off-white for what matters, then greys stepping down, and body copy set as a translucent off-white, so the screen reads calm and technical rather than glowing. Nothing on the screen is loud except the one thing the product exists to do. When an Item comes back, its card lights up with an off-white edge and a soft white glow, a thread draws to it, and a small dot rises above it. That moment, and the one off-white button that asks the User to act, are the brightest things on any screen; everything else is held in near-blacks and greys so it can land. There is no hue in the system apart from Green for success and Red for errors.\n\nThe system is tonal by construction. Surfaces separate by small steps (canvas, surface-soft, surface-card, surface-strong), and edges, hovers and the disabled fill are translucent white layers laid over whatever surface they sit on. A 1px hairline is a decorative edge only, never the thing that tells a User where to click or type: interactive boundaries carry their own control border. Type is one family for language and one for records. Resonory Primary, a variable sans, carries every sentence and every headline, from the hero to a button label. Geist Mono carries everything the product records about an Item: when, where from, how much was read. Marketing pages set every line in Resonory Primary.\n\nDensity is calm, with air. Motion is slow and springy: one curve, a handful of durations, and a still final state for every animation under reduced motion.",
     "keyCharacteristics": [
       "A near-black canvas (#131211) with tonal surface steps; dark only, emails included. There is no light theme.",
       "Neutral text, from an off-white (#FCFCFC) down through #9E9E9E and #858585 to #636363, with body copy as #F0F0F0 at 74%; every tier at 4.5:1 or better where it is allowed.",
       "Translucent white for edges, hovers and the disabled fill, so they sit right on any surface.",
       "One accent, off-white (#FCFCFC), with two meanings only: the primary action's fill, and an Item coming back. No blue, no amber, no brand hue.",
-      "Resonory Primary for language, Geist Mono for what the machine records, and one handwritten Caveat line above the waitlist headline.",
+      "Resonory Primary for language and Geist Mono for what the machine records, in the product; marketing pages use Resonory Primary alone.",
       "Focus is always a 2px text-heading outline.",
       "One easing curve (cubic-bezier(0.32, 0.72, 0, 1)) for every state change."
     ],
@@ -550,7 +546,7 @@
       },
       {
         "name": "The No Hue Rule",
-        "body": "The system has no brand hue: no blue, no amber, no rust. Green means success and Red means an error or a destructive action, and neither is used for anything else.",
+        "body": "The system has no brand hue: no blue, no amber, no rust. Green means success and Red means an error or a destructive action, and neither is used for anything else. The one exception is inside the waitlist's feature illustrations: real photographs, browser window controls and illustrated covers keep their own colours, and the interface around them stays neutral.",
         "section": "colors"
       },
       {
@@ -570,7 +566,7 @@
       },
       {
         "name": "The Machine Speaks Mono Rule",
-        "body": "Anything the product records about an Item (when, where from, how far read, how many) is Geist Mono, at mono-sm on cards and mono elsewhere. Sentences a person reads are never mono.",
+        "body": "Anything the product records about an Item (when, where from, how far read, how many) is Geist Mono, at mono-sm on cards and mono elsewhere. Sentences a person reads are never mono. Marketing pages are the exception: the waitlist sets every line, recorded values included, in Resonory Primary, because mono reads as a costume there.",
         "section": "typography"
       },
       {
@@ -584,13 +580,13 @@
         "section": "typography"
       },
       {
-        "name": "The Caveat Once Rule",
-        "body": "Caveat appears exactly once, in the sentence above the waitlist headline. Nowhere else, in no other surface.",
+        "name": "The No Script Rule",
+        "body": "No surface uses a handwritten or script face. The Caveat line that once sat above the waitlist headline is retired; emphasis comes from weight and the off-white tier.",
         "section": "typography"
       },
       {
         "name": "The Only Light Is the Lit Card Rule",
-        "body": "Shadows are black and soft. There are no glows anywhere except the soft white Lit glow on an Item that has come back, and its thread. Focus is an outline, never a glow.",
+        "body": "Shadows are black and soft. There are no glows anywhere except the soft white Lit glow on an Item that has come back, and its thread. Focus is an outline, never a glow. The waitlist does not use the Lit glow at all: a save coming back there is shown by its colour returning, a small lift and the rising dot.",
         "section": "elevation"
       }
     ],
@@ -622,9 +618,10 @@
       "**Don't** set human-facing sentences in mono, or slant a headline's words.",
       "**Don't** place an uppercase `label` (12/16, 0.04em) above a headline as an eyebrow; it is for tags, Item type badges, form labels and table headers.",
       "**Don't** add coloured shadows, glows other than the lit glow, or a blurred scrim; the scrim is flat `rgb(0 0 0 / 0.6)`.",
-      "**Don't** use photographs on the waitlist wall (its pictures are the sun-over-ridge placeholder), or overlay text and badges on a Library Thumbnail.",
+      "**Don't** overlay text and badges on a Library Thumbnail.",
       "**Don't** animate layout properties, or use any easing but the spring outside the two exceptions.",
-      "**Don't** use Caveat anywhere but the one sentence above the waitlist headline.",
+      "**Don't** use Caveat or any other script face; it is retired.",
+      "**Don't** show a waitlist count, avatar row or other social proof before the real Waitlist Entry count reaches 100.",
       "**Don't** recolour, tint, outline, glow or redraw the logo, or fill its cut-out: it is one solid colour, #FCFCFC on dark or #131211 on light, from `assets/Resonory-Logo-v2/`."
     ]
   }
