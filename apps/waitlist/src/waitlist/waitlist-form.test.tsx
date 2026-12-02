@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { SignupProvider } from "./signup";
 import { WaitlistForm } from "./waitlist-form";
 
 const fetchMock = vi.fn<typeof fetch>();
@@ -14,22 +15,19 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+function renderForm() {
+  render(
+    <SignupProvider>
+      <WaitlistForm />
+    </SignupProvider>,
+  );
+}
+
 describe("WaitlistForm", () => {
-  it("shows an inline error for a malformed email and sends nothing", async () => {
+  it("clears the inline error once the visitor types again", async () => {
     const user = userEvent.setup();
-    render(<WaitlistForm />);
-
-    await user.type(screen.getByLabelText("Email"), "ada@");
-    await user.click(screen.getByRole("button", { name: "Join the waitlist" }));
-
-    expect(await screen.findByText("Enter a valid email address")).toBeTruthy();
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
-  it("clears the inline error once the visitor types again, bringing back the note", async () => {
-    const user = userEvent.setup();
-    render(<WaitlistForm note="Join the waitlist. Be among the first to use Resonory." />);
-    const field = screen.getByLabelText("Email");
+    renderForm();
+    const field = screen.getByLabelText("Email address");
 
     await user.type(field, "ada@");
     await user.click(screen.getByRole("button", { name: "Join the waitlist" }));
@@ -40,18 +38,17 @@ describe("WaitlistForm", () => {
 
     expect(screen.queryByRole("alert")).toBeNull();
     expect(field.getAttribute("aria-invalid")).toBeNull();
-    expect(screen.getByText("Join the waitlist. Be among the first to use Resonory.")).toBeTruthy();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("posts the email as JSON, shows the joining state, then the confirmation", async () => {
+  it("posts the email as JSON with its source, shows the joining state, then the joined line", async () => {
     let answer!: (response: Response) => void;
     fetchMock.mockReturnValue(new Promise((resolve) => (answer = resolve)));
     window.history.replaceState(null, "", "/?utm_source=hn");
     const user = userEvent.setup();
-    render(<WaitlistForm />);
+    renderForm();
 
-    await user.type(screen.getByLabelText("Email"), "  Ada@Example.com ");
+    await user.type(screen.getByLabelText("Email address"), "  Ada@Example.com ");
     await user.click(screen.getByRole("button", { name: "Join the waitlist" }));
 
     const button = screen.getByRole("button", { name: "Joining…" });
@@ -69,29 +66,24 @@ describe("WaitlistForm", () => {
 
     answer(Response.json({ ok: true }));
 
-    expect((await screen.findByRole("status")).textContent).toBe(
-      "You’re on the list. Check your inbox for a confirmation. We’ll email you again when early access opens.",
-    );
-    expect(screen.queryByLabelText("Email")).toBeNull();
+    expect((await screen.findByRole("status")).textContent).toBe("You’re on the list.");
+    expect(screen.queryByLabelText("Email address")).toBeNull();
     window.history.replaceState(null, "", "/");
   });
 
-  it("shows the server's error inline and stays usable", async () => {
+  it("stays usable after a server error", async () => {
     fetchMock.mockResolvedValue(
       Response.json(
         {
-          error: {
-            code: "internal",
-            message: "We could not add you right now. Please try again.",
-          },
+          error: { code: "internal", message: "We could not add you right now. Please try again." },
         },
         { status: 500 },
       ),
     );
     const user = userEvent.setup();
-    render(<WaitlistForm />);
+    renderForm();
 
-    await user.type(screen.getByLabelText("Email"), "ada@example.com");
+    await user.type(screen.getByLabelText("Email address"), "ada@example.com");
     await user.click(screen.getByRole("button", { name: "Join the waitlist" }));
 
     expect(
@@ -103,9 +95,7 @@ describe("WaitlistForm", () => {
     fetchMock.mockResolvedValue(Response.json({ ok: true }));
     await user.click(button);
 
-    expect((await screen.findByRole("status")).textContent).toBe(
-      "You’re on the list. Check your inbox for a confirmation. We’ll email you again when early access opens.",
-    );
+    expect((await screen.findByRole("status")).textContent).toBe("You’re on the list.");
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });
