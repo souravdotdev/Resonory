@@ -484,7 +484,7 @@ A small key etched into the interface, purely decorative (`aria-hidden`), set in
 - **Focus:** the shared Primary outline, 2px at a 2px offset, round the whole field (`:focus-within` for the search field, whose drop shadow stays). The edge does not glow. The waitlist's email field is the one exception: on focus its Control Edge brightens to #F0F0F0 at 60% and its fill steps to Raised, with no outline.
 - **Error:** the edge turns Red and a message row below (8px gap) shows a 16px warning icon and the message in `body-sm`, both Red. The field gets `aria-invalid` and is described by the message. The error clears on the next edit.
 - **Disabled:** Muted fill, hairline edge, Tertiary text, no hover.
-- **Success, the waitlist's joined card:** the form is replaced (600ms) by a panel of the same shape on Card: a 24px Green check, the confirmation in `card-title` Primary and the follow-up in `body-sm` Secondary.
+- **Success, the waitlist's joined card:** the form is replaced (600ms, rising 8px on the spring) by a panel of the same shape on Card with a hairline edge: the logo symbol on a 40px Raised tile, an 18px Green check that pops onto the tile's corner just after, then "You're on the list." in `card-title` Primary and "Check your inbox. We'll email you once more when early access opens." in `body-sm` Secondary. No glow: joining is a confirmation, not a save coming back.
 
 ### Tag chips
 

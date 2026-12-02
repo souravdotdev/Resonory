@@ -35,7 +35,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const JOINED = "You’re on the list.";
+const JOINED =
+  "You’re on the list. Check your inbox. We’ll email you once more when early access opens.";
 
 /** The hero's form and the closing call to action's form, in page order. */
 function forms() {
