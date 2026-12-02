@@ -1,11 +1,25 @@
 "use client";
 
 import Image from "next/image";
-import { motion } from "motion/react";
+import { motion, type Transition } from "motion/react";
 import { useReducedMotion } from "@/motion/reduced-motion";
 import { SPRING } from "@/motion/spring";
 
 const RESTING_SHADOW = "0 16px 32px -18px rgba(0, 0, 0, 0.9)";
+
+/**
+ * The canvas's `rs-fs-back`: invisible 48px below and grey, then at half
+ * time in place at half opacity, still grey, then in full colour. The spring
+ * runs once per keyframe segment, as a CSS keyframe's timing function does.
+ * The shadow is only set at the end, so it eases in across the whole rise.
+ */
+const RISE: Transition = {
+  duration: 1.7,
+  delay: 0.3,
+  times: [0, 0.5, 1],
+  ease: [SPRING, SPRING],
+  boxShadow: { duration: 1.7, delay: 0.3, ease: SPRING },
+};
 
 const OLD_META = "Saved 8 months ago · never opened";
 const NEW_META = "Saved 8 months ago · back now";
@@ -35,9 +49,9 @@ export function ForgottenSave() {
         opacity: [0, 0.5, 1],
         y: [48, 0, 0],
         filter: ["grayscale(1)", "grayscale(1)", "grayscale(0)"],
-        boxShadow: ["0 0 0 0 rgba(0, 0, 0, 0)", "0 0 0 0 rgba(0, 0, 0, 0)", RESTING_SHADOW],
+        boxShadow: ["0 0 0 0 rgba(0, 0, 0, 0)", RESTING_SHADOW],
       }}
-      transition={{ duration: 1.7, delay: 0.3, ease: SPRING }}
+      transition={RISE}
       className="relative mb-7 flex items-center gap-3 rounded-xl border border-hairline bg-surface-card py-2 pr-3.5 pl-2 text-left"
     >
       <Image
