@@ -46,7 +46,7 @@ function SaveIllustration() {
   return (
     <div className="flex min-h-[184px] w-full items-center justify-center">
       <div className="relative w-full max-w-[320px]">
-        <div className="overflow-hidden rounded-[14px] border border-hairline bg-[#232120] shadow-[0_24px_48px_-24px_rgb(0_0_0/0.9)]">
+        <div className="overflow-hidden rounded-[14px] border border-hairline bg-[#232120] shadow-illustration-panel">
           {/* Tab strip */}
           <div className="flex h-9 items-end gap-2.5 bg-[#1a1918] px-2.5">
             <WindowDots className="self-center" />

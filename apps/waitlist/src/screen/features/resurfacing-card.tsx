@@ -57,7 +57,7 @@ const fits = story(
 );
 
 const WINDOW_CLASS =
-  "absolute z-[calc(var(--z))] inset-x-0 top-16 box-border flex h-[200px] origin-top flex-col overflow-hidden rounded-[14px] border border-hairline bg-[#232120] shadow-[0_24px_48px_-24px_rgb(0_0_0/0.9)]";
+  "absolute z-[calc(var(--z))] inset-x-0 top-16 box-border flex h-[200px] origin-top flex-col overflow-hidden rounded-[14px] border border-hairline bg-[#232120] shadow-illustration-panel";
 
 const CHIP_BASE_CLASS =
   "rounded-[7px] bg-[#33302d] px-2.5 py-[3px] text-xs leading-4 font-[550] text-text-heading";

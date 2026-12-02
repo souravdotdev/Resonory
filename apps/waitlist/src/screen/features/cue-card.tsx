@@ -78,7 +78,7 @@ const FAVOURITES = [
  */
 function CueIllustration() {
   return (
-    <div className="relative h-[204px] overflow-hidden rounded-xl border border-hairline bg-[#232120] shadow-[0_24px_48px_-24px_rgb(0_0_0/0.9)]">
+    <div className="relative h-[204px] overflow-hidden rounded-xl border border-hairline bg-[#232120] shadow-illustration-panel">
       {/* Toolbar: one row, the address field in the middle */}
       <div className="flex h-[38px] items-center gap-2 border-b border-hairline bg-[#262422] px-2.5">
         <WindowDots />

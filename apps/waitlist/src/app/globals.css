@@ -31,6 +31,9 @@
   --color-success: #00c972;
   --color-danger: #f85149;
 
+  /* The drop shadow under a feature illustration's window or panel (Save, Cue, Resurfacing). */
+  --shadow-illustration-panel: 0 24px 48px -24px rgb(0 0 0 / 0.9);
+
   /* DESIGN.md's one easing curve: every transition and animation uses it. */
   --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
 }
