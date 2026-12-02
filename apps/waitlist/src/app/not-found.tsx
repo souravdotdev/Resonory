@@ -14,17 +14,17 @@ export default function NotFound() {
       <SiteNav />
       <main
         id="main"
-        className="mx-auto flex w-full max-w-6xl flex-1 flex-col items-center justify-center gap-6 px-4 py-12 text-center"
+        className="mx-auto flex w-full max-w-160 flex-1 flex-col items-center justify-center gap-3 px-[clamp(20px,5.56vw,80px)] py-18 text-center sm:px-0"
       >
-        <h1 className="max-w-170 bg-linear-to-r from-text to-muted bg-clip-text pb-1 text-4xl font-semibold tracking-tight text-balance text-transparent">
+        <h1 className="text-[32px]/[38px] font-[525] tracking-[-0.005em] text-balance text-text-heading">
           We could not find that page
         </h1>
-        <p className="max-w-lg text-lg text-pretty text-muted">
+        <p className="max-w-[30em] text-[17px]/7 text-pretty text-text-body">
           The link may be old or mistyped. You can still join the waitlist from the main page.
         </p>
         <Link
           href="/"
-          className="inline-flex h-10 items-center rounded-[10px] bg-text px-4 text-[14.5px] font-medium text-bg transition-[transform,opacity] duration-600 ease-spring hover:opacity-88 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-text active:scale-97"
+          className="mt-7 inline-flex h-10 items-center rounded-[10px] bg-accent px-4 text-sm/5 font-[550] tracking-[-0.015em] text-on-accent transition-[background-color,scale] duration-150 ease-spring hover:bg-accent-active focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text-heading active:scale-97 active:bg-accent-active active:duration-300"
         >
           Back to the main page
         </Link>
