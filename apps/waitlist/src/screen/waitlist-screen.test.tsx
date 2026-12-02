@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { toast } from "sonner";
+import { JOINED_TOAST } from "@/waitlist/waitlist-form";
 import { WaitlistScreen } from "./waitlist-screen";
 
 class StubResizeObserver {
@@ -33,9 +35,10 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  // sonner keeps its toasts in module state, and a new Toaster replays the
+  // active ones: dismiss them so no toast leaks into the next test.
+  toast.dismiss();
 });
-
-const JOINED = "You’re on the list.";
 
 /** The hero's form and the closing call to action's form, in page order. */
 function forms() {
@@ -210,7 +213,7 @@ describe("waitlist screen", () => {
     expect(within(cta).getByRole("form", { name: "Join the waitlist" })).toBeTruthy();
   });
 
-  it("joining through one form shows both as joined", async () => {
+  it("joining through either form shows one joined toast and keeps both forms", async () => {
     fetchMock.mockResolvedValue(Response.json({ ok: true }));
     const user = userEvent.setup();
     render(<WaitlistScreen />);
@@ -219,34 +222,31 @@ describe("waitlist screen", () => {
     await user.type(within(closing).getByLabelText("Email address"), "ada@example.com");
     await user.click(within(closing).getByRole("button", { name: "Join the waitlist" }));
 
-    expect((await screen.findAllByRole("status")).map((status) => status.textContent)).toEqual([
-      JOINED,
-      JOINED,
-    ]);
-    expect(screen.queryByLabelText("Email address")).toBeNull();
+    expect(await screen.findAllByText(JOINED_TOAST)).toHaveLength(1);
+    expect(forms()).toHaveLength(2);
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [url, init] = fetchMock.mock.calls[0]!;
     expect(url).toBe("/api/waitlist");
     expect(JSON.parse(String(init?.body))).toEqual({ email: "ada@example.com", company: "" });
   });
 
-  it("shows an invalid email's error under that field and sends nothing", async () => {
+  it("shows an invalid email as an error toast and marks only that field", async () => {
     const user = userEvent.setup();
     render(<WaitlistScreen />);
 
-    const hero = forms()[0]!;
+    const [hero, closing] = forms() as [HTMLElement, HTMLElement];
     await user.type(within(hero).getByLabelText("Email address"), "ada@");
     await user.click(within(hero).getByRole("button", { name: "Join the waitlist" }));
 
-    const alert = within(hero).getByRole("alert");
-    expect(alert.textContent).toBe("Enter a valid email address");
-    // Plain Red text: no icon beside it.
-    expect(alert.children).toHaveLength(0);
-    expect(within(forms()[1]!).queryByRole("alert")).toBeNull();
+    expect(await screen.findByText("Enter a valid email address")).toBeTruthy();
+    expect(within(hero).getByLabelText("Email address").getAttribute("aria-invalid")).toBe("true");
+    expect(within(closing).getByLabelText("Email address").getAttribute("aria-invalid")).toBeNull();
+    // Errors live in the toast, not under the field.
+    expect(within(hero).queryByRole("alert")).toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("shows the server's error and keeps the form", async () => {
+  it("shows the server's error as a toast and keeps the form", async () => {
     fetchMock.mockResolvedValue(
       Response.json(
         {
@@ -262,10 +262,10 @@ describe("waitlist screen", () => {
     await user.type(within(hero).getByLabelText("Email address"), "ada@example.com");
     await user.click(within(hero).getByRole("button", { name: "Join the waitlist" }));
 
-    expect((await within(hero).findByRole("alert")).textContent).toBe(
-      "We could not add you right now. Please try again.",
-    );
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(
+      await screen.findByText("We could not add you right now. Please try again."),
+    ).toBeTruthy();
+    expect(screen.queryByText(JOINED_TOAST)).toBeNull();
     expect(screen.getAllByLabelText("Email address")).toHaveLength(2);
   });
 

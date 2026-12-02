@@ -549,7 +549,7 @@ When the Library has no Items, or a Tag filter matches none, the grid's place ho
 ### Toast
 
 - **Style** (`toast`): Raised, 12px radius, 10px by 14px padding, the Palette shadow, `body-sm` Body, up to 400px wide. An optional leading 16px icon: a Green check for a confirmation, a Red warning for a failure, whose message is then set in Red too. An optional ghost action sits at the right.
-- **Placement:** bottom centre, 24px from the bottom edge (16px on phones, full width less 32px). Toasts stack 8px apart, newest at the bottom.
+- **Placement:** bottom right, 24px from the bottom and right edges (on phones, 16px from the bottom, full width less 32px). Toasts stack 8px apart, newest at the bottom.
 - **Behaviour:** it rises 8px and fades in over 300ms, stays 4 seconds (a failure stays until dismissed), and fades out over 300ms. It is announced through a `status` live region (`alert` for a failure). Toasts are quiet: one line, no title, never off-white or glowing.
 
 ### Extension popup

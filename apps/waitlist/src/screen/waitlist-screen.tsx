@@ -1,5 +1,6 @@
 import { SiteFooter } from "@/app/site-footer";
 import { SiteNav } from "@/app/site-nav";
+import { Toaster } from "@/components/ui/sonner";
 import { SignupProvider } from "@/waitlist/signup";
 import { WaitlistForm } from "@/waitlist/waitlist-form";
 import { ClosingCta } from "./closing-cta";
@@ -11,7 +12,8 @@ import { ForgottenSave } from "./forgotten-save";
  * The waitlist home page: the logo-only header, the hero (the forgotten save,
  * the headline, the paragraph, a signup form and the privacy line), the
  * features section, the closing call to action with a second signup form,
- * and the footer. Both forms share one signup state.
+ * and the footer. Both forms post through one signup provider, and their
+ * joining, joined and error states show as toasts.
  */
 export function WaitlistScreen() {
   return (
@@ -42,6 +44,7 @@ export function WaitlistScreen() {
       <ClosingCta />
 
       <SiteFooter />
+      <Toaster />
     </SignupProvider>
   );
 }

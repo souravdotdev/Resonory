@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { Toaster } from "@/components/ui/sonner";
+import { toast } from "sonner";
 import { SignupProvider } from "./signup";
-import { WaitlistForm } from "./waitlist-form";
+import { JOINED_TOAST, JOINING_TOAST, WaitlistForm } from "./waitlist-form";
 
 const fetchMock = vi.fn<typeof fetch>();
 
@@ -13,35 +15,39 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  // sonner keeps its toasts in module state, and a new Toaster replays the
+  // active ones: dismiss them so no toast leaks into the next test.
+  toast.dismiss();
 });
 
 function renderForm() {
   render(
     <SignupProvider>
       <WaitlistForm />
+      <Toaster />
     </SignupProvider>,
   );
 }
 
 describe("WaitlistForm", () => {
-  it("clears the inline error once the visitor types again", async () => {
+  it("shows an invalid email as an error toast, and clears it once the visitor types again", async () => {
     const user = userEvent.setup();
     renderForm();
     const field = screen.getByLabelText("Email address");
 
     await user.type(field, "ada@");
     await user.click(screen.getByRole("button", { name: "Join the waitlist" }));
-    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(await screen.findByText("Enter a valid email address")).toBeTruthy();
     expect(field.getAttribute("aria-invalid")).toBe("true");
 
     await user.type(field, "e");
 
-    expect(screen.queryByRole("alert")).toBeNull();
+    await waitFor(() => expect(screen.queryByText("Enter a valid email address")).toBeNull());
     expect(field.getAttribute("aria-invalid")).toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("posts the email as JSON with its source, shows the joining state, then the joined line", async () => {
+  it("posts the email as JSON with its source, shows a joining toast, then the joined toast", async () => {
     let answer!: (response: Response) => void;
     fetchMock.mockReturnValue(new Promise((resolve) => (answer = resolve)));
     window.history.replaceState(null, "", "/?utm_source=hn");
@@ -53,6 +59,7 @@ describe("WaitlistForm", () => {
 
     const button = screen.getByRole("button", { name: "Joining…" });
     expect((button as HTMLButtonElement).disabled).toBe(true);
+    expect(await screen.findByText(JOINING_TOAST)).toBeTruthy();
 
     const [url, init] = fetchMock.mock.calls[0]!;
     expect(url).toBe("/api/waitlist");
@@ -66,12 +73,14 @@ describe("WaitlistForm", () => {
 
     answer(Response.json({ ok: true }));
 
-    expect((await screen.findByRole("status")).textContent).toBe("You’re on the list.");
-    expect(screen.queryByLabelText("Email address")).toBeNull();
+    expect(await screen.findByText(JOINED_TOAST)).toBeTruthy();
+    expect(screen.queryByText(JOINING_TOAST)).toBeNull();
+    // The form stays, emptied, ready for another address.
+    expect((screen.getByLabelText("Email address") as HTMLInputElement).value).toBe("");
     window.history.replaceState(null, "", "/");
   });
 
-  it("stays usable after a server error", async () => {
+  it("stays usable after a server error, shown as an error toast", async () => {
     fetchMock.mockResolvedValue(
       Response.json(
         {
@@ -89,13 +98,14 @@ describe("WaitlistForm", () => {
     expect(
       await screen.findByText("We could not add you right now. Please try again."),
     ).toBeTruthy();
+    expect(screen.queryByText(JOINING_TOAST)).toBeNull();
     const button = screen.getByRole("button", { name: "Join the waitlist" });
     expect((button as HTMLButtonElement).disabled).toBe(false);
 
     fetchMock.mockResolvedValue(Response.json({ ok: true }));
     await user.click(button);
 
-    expect((await screen.findByRole("status")).textContent).toBe("You’re on the list.");
+    expect(await screen.findByText(JOINED_TOAST)).toBeTruthy();
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });

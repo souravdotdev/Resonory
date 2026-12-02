@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext } from "react";
 import { ErrorResponseSchema } from "@resonory/shared/schemas/common";
 import { HONEYPOT_FIELD, SERVER_ERROR_MESSAGE } from "./request";
 
@@ -29,8 +29,6 @@ async function errorMessageFrom(response: Response): Promise<string> {
 }
 
 interface Signup {
-  /** Whether the visitor has joined, through any form on the page. */
-  joined: boolean;
   /**
    * Posts an already validated email (and the honeypot's value) to the
    * waitlist endpoint. Resolves to the error to show, or null once joined.
@@ -41,12 +39,10 @@ interface Signup {
 const SignupContext = createContext<Signup | null>(null);
 
 /**
- * The page's one signup state, shared by every signup form under it, so
- * joining through one form shows them all as joined.
+ * How every signup form under it posts to the waitlist endpoint: one place
+ * for the request, the source and the error message.
  */
 export function SignupProvider({ children }: { children: React.ReactNode }) {
-  const [joined, setJoined] = useState(false);
-
   async function join(email: string, honeypot: string): Promise<string | null> {
     try {
       const response = await fetch("/api/waitlist", {
@@ -58,11 +54,10 @@ export function SignupProvider({ children }: { children: React.ReactNode }) {
     } catch {
       return SERVER_ERROR_MESSAGE;
     }
-    setJoined(true);
     return null;
   }
 
-  return <SignupContext value={{ joined, join }}>{children}</SignupContext>;
+  return <SignupContext value={{ join }}>{children}</SignupContext>;
 }
 
 export function useSignup(): Signup {

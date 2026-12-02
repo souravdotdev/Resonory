@@ -1,24 +1,37 @@
 "use client";
 
 import { useId, useState } from "react";
+import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { HONEYPOT_FIELD, INVALID_EMAIL_MESSAGE, WaitlistEmailSchema } from "./request";
 import { useSignup } from "./signup";
 
+/** The toast while the signup is on its way. */
+export const JOINING_TOAST = "Adding you to the waitlist…";
+/** The toast once the visitor is on the list. */
+export const JOINED_TOAST = "You’re on the list. Check your inbox for your welcome email.";
+
 /**
- * A signup form: the email field with its "Join the waitlist" button, and
- * any error in Red under it. Every form on the page shares one signup state
- * (`SignupProvider`), so once the visitor joins through one, each shows
- * "You're on the list." in place of its field.
+ * A signup form: the email field with its "Join the waitlist" button. Every
+ * state is a toast (the page's `Toaster`): a joining toast while the signup
+ * is sent, then the joined toast, or an error toast in Red that stays until
+ * it is closed or the visitor types again. The field is marked invalid while
+ * its error stands. Once joined, the form stays, emptied. Every form on the
+ * page posts through one `SignupProvider`.
  */
 export function WaitlistForm({ className }: { className?: string }) {
-  const { joined, join } = useSignup();
+  const { join } = useSignup();
   const fieldId = useId();
-  const errorId = useId();
+  const toastId = useId();
   const [email, setEmail] = useState("");
   const [company, setCompany] = useState("");
   const [joining, setJoining] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [invalid, setInvalid] = useState(false);
+
+  function showError(message: string) {
+    setInvalid(true);
+    toast.error(message, { id: toastId, duration: Infinity, closeButton: true });
+  }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -27,28 +40,21 @@ export function WaitlistForm({ className }: { className?: string }) {
     // The same email rule the endpoint enforces, so a typo never leaves the page.
     const parsed = WaitlistEmailSchema.safeParse(email);
     if (!parsed.success) {
-      setError(parsed.error.issues[0]?.message ?? INVALID_EMAIL_MESSAGE);
+      showError(parsed.error.issues[0]?.message ?? INVALID_EMAIL_MESSAGE);
       return;
     }
 
-    setError(null);
+    setInvalid(false);
     setJoining(true);
+    toast.loading(JOINING_TOAST, { id: toastId });
     const failure = await join(parsed.data, company);
     setJoining(false);
-    if (failure) setError(failure);
-  }
-
-  if (joined) {
-    return (
-      <div className={cn("w-full max-w-[480px]", className)}>
-        <p
-          role="status"
-          className="flex h-[54px] items-center justify-center text-[15px] leading-6 font-medium text-text-heading"
-        >
-          You&rsquo;re on the list.
-        </p>
-      </div>
-    );
+    if (failure) {
+      showError(failure);
+      return;
+    }
+    toast.success(JOINED_TOAST, { id: toastId, duration: 4000, closeButton: false });
+    setEmail("");
   }
 
   return (
@@ -77,10 +83,12 @@ export function WaitlistForm({ className }: { className?: string }) {
           onChange={(event) => {
             setEmail(event.target.value);
             // Fixing the address takes the error away; the next submit checks it again.
-            setError(null);
+            if (invalid) {
+              setInvalid(false);
+              toast.dismiss(toastId);
+            }
           }}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={error ? errorId : undefined}
+          aria-invalid={invalid ? true : undefined}
           className="h-10 min-w-0 flex-auto bg-transparent text-[15px] leading-6 text-text-heading caret-text-heading outline-none placeholder:text-text-muted"
         />
         <button
@@ -105,11 +113,6 @@ export function WaitlistForm({ className }: { className?: string }) {
           />
         </label>
       </div>
-      {error && (
-        <p id={errorId} role="alert" className="mt-3 text-[13px] leading-5 text-danger">
-          {error}
-        </p>
-      )}
     </form>
   );
 }
