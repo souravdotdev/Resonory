@@ -3,8 +3,9 @@
 import { useSyncExternalStore } from "react";
 
 /**
- * What the visitor's screen asks of motion. The demo loop reads it to show
- * one still frame instead of animating.
+ * What the visitor's screen asks of motion. The hero's forgotten save, the
+ * feature cards' stories and their blinking carets read it to rest on
+ * their final frame instead of animating.
  */
 const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 
