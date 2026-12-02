@@ -40,10 +40,10 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={resonoryPrimary.variable}>
-      <body className="min-h-dvh bg-bg font-sans text-text antialiased">
+      <body className="min-h-dvh bg-canvas font-sans text-text-heading antialiased">
         <a
           href="#main"
-          className="sr-only rounded-full bg-text px-3 py-2 text-sm font-semibold text-bg focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-text"
+          className="sr-only rounded-full bg-text-heading px-3 py-2 text-sm font-semibold text-canvas focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-text-heading"
         >
           Skip to content
         </a>
