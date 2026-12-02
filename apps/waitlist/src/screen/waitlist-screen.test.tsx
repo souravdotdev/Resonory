@@ -157,6 +157,21 @@ describe("waitlist screen", () => {
     }
   });
 
+  it("rests the Search card on the typed question and both results", () => {
+    render(<WaitlistScreen />);
+
+    const card = screen.getByRole("article", { name: "Search by what it’s about" });
+    for (const text of [
+      "why can’t I remember what I read",
+      "The forgetting curve, revisited",
+      "psyche.co · May",
+      "How memory fades, explained",
+      "youtube.com · Aug",
+    ]) {
+      expect(within(card).getByText(text).closest("[aria-hidden='true']")).toBeTruthy();
+    }
+  });
+
   it("closes with the call to action and the browsers it works in", () => {
     render(<WaitlistScreen />);
 
