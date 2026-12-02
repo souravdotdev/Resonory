@@ -282,5 +282,14 @@ describe("waitlist screen", () => {
       expect(within(reminder).getByText("A beginner’s guide to spring planting")).toBeTruthy();
       expect(within(reminder).getByText("Back today, as you asked")).toBeTruthy();
     });
+
+    it("shows the private library behind its pill", () => {
+      render(<WaitlistScreen />);
+
+      const library = screen.getByRole("article", { name: "Private to you" });
+      expect(within(library).getByText("Only you can see your library")).toBeTruthy();
+      expect(within(library).getByText("A slow week in Lofoten")).toBeTruthy();
+      expect(within(library).getByText("Driving the Faroe Islands")).toBeTruthy();
+    });
   });
 });
