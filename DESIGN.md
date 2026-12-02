@@ -429,7 +429,9 @@ Movement is how depth changes, so it lives here. Everything moves on one curve, 
 
 Two motions run on their own timing, and they are the only exceptions to the spring: the card wall's drift (44s, `ease-in-out`, alternating, a few pixels to and fro) and the spark that runs along a drawn thread (1.4s, `linear`, repeating). A looping skeleton pulse on a Processing card uses the spring at 900ms, alternating.
 
-**Reduced motion.** Under `prefers-reduced-motion: reduce` nothing animates or transitions, and every part shows in its final, still state: the wall in place without drift, a lit card already lit with its thread drawn (no spark) and its dot risen, the Cue in place, skeleton bars at full opacity, panels and dialogs present without a slide or fade. State still changes; it just changes at once. Nothing that carries meaning is conveyed by motion alone.
+**Scroll.** The waitlist site scrolls through Lenis (`apps/waitlist/src/motion/smooth-scroll.tsx`) on the window's own scroll: a wheel or trackpad scroll eases to rest (`lerp` 0.1, a quick start that settles slowly, like the spring) instead of stepping. Touch keeps the device's native scroll. Under reduced motion Lenis is not mounted and the page scrolls natively.
+
+**Reduced motion.** Under `prefers-reduced-motion: reduce` nothing animates or transitions, and every part shows in its final, still state: the wall in place without drift, a lit card already lit with its thread drawn (no spark) and its dot risen, the Cue in place, skeleton bars at full opacity, panels and dialogs present without a slide or fade, and the page scrolls natively without Lenis. State still changes; it just changes at once. Nothing that carries meaning is conveyed by motion alone.
 
 ## Shapes
 

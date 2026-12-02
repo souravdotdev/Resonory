@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Analytics } from "@vercel/analytics/next";
 import localFont from "next/font/local";
+import { SmoothScroll } from "@/motion/smooth-scroll";
 import "./globals.css";
 
 /** DESIGN.md's sans, self-hosted from the UI package: every line on the page. */
@@ -47,6 +48,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         >
           Skip to content
         </a>
+        <SmoothScroll />
         {children}
         {/* Vercel Web Analytics is cookieless, so there is no cookie banner. */}
         <Analytics />
