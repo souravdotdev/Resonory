@@ -3,6 +3,7 @@ import { SiteNav } from "@/app/site-nav";
 import { SignupProvider } from "@/waitlist/signup";
 import { WaitlistForm } from "@/waitlist/waitlist-form";
 import { ClosingCta } from "./closing-cta";
+import { FeaturesSection } from "./features/features-section";
 import { ForgottenSave } from "./forgotten-save";
 
 /**
@@ -35,7 +36,7 @@ export function WaitlistScreen() {
         </main>
       </div>
 
-      {/* The features section (#253) goes here, between the hero and the closing call to action. */}
+      <FeaturesSection />
 
       <ClosingCta />
 

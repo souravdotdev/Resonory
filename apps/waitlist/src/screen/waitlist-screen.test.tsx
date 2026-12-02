@@ -72,8 +72,9 @@ describe("waitlist screen", () => {
         "Resonory keeps the articles, posts and videos you save, then hands them back while you browse or work on something related. No folders, no searching.",
       ),
     ).toBeTruthy();
+    // The Private card says it too, so look in the hero.
     expect(
-      screen.getByText(
+      within(screen.getByRole("main")).getByText(
         (_, element) =>
           element?.tagName === "P" &&
           element.textContent ===
@@ -96,6 +97,64 @@ describe("waitlist screen", () => {
       "email",
       "email",
     ]);
+  });
+
+  it("introduces the features: what Resonory does with your saves", () => {
+    render(<WaitlistScreen />);
+
+    const features = screen.getByRole("region", { name: "What Resonory does with your saves" });
+    expect(
+      within(features).getByText(
+        (_, element) =>
+          element?.tagName === "P" &&
+          element.textContent ===
+            "You keep saving the way you do now. Resonory does the remembering.",
+      ),
+    ).toBeTruthy();
+  });
+
+  it.each([
+    [
+      "Your saves come back on their own",
+      "When something you saved fits what you’re doing now, Resonory brings it back. You don’t have to remember it exists.",
+    ],
+    [
+      "Save any page in one click",
+      "The Chrome extension keeps the page you’re on, even ones behind a login.",
+    ],
+    [
+      "Search by what it’s about",
+      "Find a save by its subject, even when you can’t recall a single word from it.",
+    ],
+    [
+      "A nudge while you browse",
+      "Read or search about a topic, and Resonory notifies you about what you’ve already saved related to it.",
+    ],
+    ["Bring it back on a date", "Pick a moment, and a saved item returns when you said it should."],
+    [
+      "Private to you",
+      "Your library is private to you. We never sell your saves or show them to anyone.",
+    ],
+  ])("shows the feature card %s with its description", (title, description) => {
+    render(<WaitlistScreen />);
+
+    const features = screen.getByRole("region", { name: "What Resonory does with your saves" });
+    const card = within(features).getByRole("article", { name: title });
+    expect(within(card).getByRole("heading", { level: 3, name: title })).toBeTruthy();
+    expect(within(card).getByText(description)).toBeTruthy();
+  });
+
+  it("hides the feature illustrations from assistive tech", () => {
+    render(<WaitlistScreen />);
+
+    const features = screen.getByRole("region", { name: "What Resonory does with your saves" });
+    // The illustrations' words are on the page, but outside the accessibility tree.
+    for (const text of ["Fits your draft", "The tiny cues that run your day", "Saved"]) {
+      expect(within(features).getByText(text).closest("[aria-hidden='true']")).toBeTruthy();
+    }
+    for (const card of within(features).getAllByRole("article")) {
+      expect(within(card).queryByRole("img")).toBeNull();
+    }
   });
 
   it("closes with the call to action and the browsers it works in", () => {
@@ -202,6 +261,16 @@ describe("waitlist screen", () => {
 
       expect(screen.getByText("Saved 8 months ago · back now")).toBeTruthy();
       expect(screen.queryByText("Saved 8 months ago · never opened")).toBeNull();
+    });
+
+    it("shows the feature illustrations on their final frames", () => {
+      render(<WaitlistScreen />);
+
+      const features = screen.getByRole("region", { name: "What Resonory does with your saves" });
+      // Resurfacing: the save is back, fitting the draft.
+      expect(within(features).getByText("Fits your draft")).toBeTruthy();
+      // One-click save: the popup says the page is saved.
+      expect(within(features).getByText("Saved")).toBeTruthy();
     });
   });
 });
