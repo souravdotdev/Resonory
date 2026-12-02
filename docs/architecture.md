@@ -25,16 +25,15 @@ apps/
               src/di/              tokens.ts (WORKER_TOKENS), commonBindings.ts, processingContainer.ts, taggingContainer.ts
   extension/ WXT Chrome MV3 extension: a toolbar click captures the page (and a YouTube video's
               captions) and saves it with POST /items and the User's API key (see docs/extension.md)
-  waitlist/ Next.js one-screen waitlist page and POST /api/waitlist, organised by feature (ADR 0005):
+  waitlist/ Next.js waitlist home page and POST /api/waitlist, organised by feature (ADR 0005):
               src/waitlist/        request schema, WaitlistStore port, Drizzle adapter, handler factory,
                                    EmailSender port with its AutoSend and logging adapters, the Welcome
-                                   email builder, the signup form and its email field id
+                                   email builder, the signup form and the signup state its forms share
               src/app/             the routes (page, privacy page, 404), OG/icon images,
-                                   and the nav and footer of the privacy page and 404
-              src/screen/          the one-screen waitlist page: its composition, nav button, search demo and the demo loop
-              src/screen/wall/     the card wall behind it: its demo Items, the pure layout, Item cards and the client wall
+                                   and the logo-only header and dashed-rule footer every page shares
+              src/screen/          the home page: its composition, the hero's forgotten save and the closing call to action
               src/motion/          the reduced motion preference (reduced-motion.ts)
-              src/brand/           brand colors, the logo paths and SVG components, the font for generated images
+              src/brand/           brand colors, the logo paths, the v2 logo mark, the font for generated images
 
 packages/
   shared/             zod request/response schemas for web <-> api; depends only on zod

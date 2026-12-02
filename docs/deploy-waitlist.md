@@ -76,8 +76,8 @@ A new sending domain starts at 300 emails a day (see [AutoSend notes](#autosend-
 - Paste `https://resonory.com` into a link preview tool (such as [opengraph.xyz](https://www.opengraph.xyz)) and check the title, description and image.
 - Share the link in a chat or on X and check the preview appears.
 - Open `https://resonory.com/does-not-exist` and check it shows the branded 404 with a link back to the main page.
-- Open `https://resonory.com` on a laptop and on a phone and check it fills the screen without scrolling, the search demo types and lights a card on the wall, and the Cue names that card.
-- Join with a real address and check the success card shows and the row appears in Supabase's `waitlist_entries` table.
+- Open `https://resonory.com` on a laptop and on a phone and check the forgotten save rises in above the headline and turns to "back now".
+- Join with a real address and check both forms show "You're on the list." and the row appears in Supabase's `waitlist_entries` table.
 - **Send check (do this last, by hand, with your own address).** Needs steps 6 to 9 done and the domain verified. Join at `https://resonory.com` with an address you own and can read, then check:
   - the email arrives from `hello@resonory.com` with the subject "You're on the Resonory waitlist";
   - it lands in the inbox, not spam (check the spam folder if it isn't there);
