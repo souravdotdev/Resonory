@@ -39,9 +39,6 @@
   color-scheme: dark;
   scrollbar-color: var(--color-fill-hover) var(--color-canvas);
   scroll-padding-top: 6rem;
-  /* beUI theme (beui.dev): the site is dark only, so its dark values sit here. */
-  --primary: var(--color-accent);
-  --border-strong: var(--color-control-border);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -72,19 +69,13 @@ body {
 }
 
 /*
- * The shadcn token names beUI's Card reads (bg-background, bg-card,
- * border-border, text-foreground, border-primary...), mapped onto DESIGN.md's
- * tokens: the canvas, the card surface, the hairline edge, Primary and
- * Secondary text and the off-white accent.
+ * The shadcn token names beUI's Card reads (bg-card, text-card-foreground,
+ * text-foreground, text-muted-foreground), mapped onto DESIGN.md's tokens:
+ * the card surface, Primary text and Secondary text.
  */
 @theme inline {
-  --color-background: var(--color-canvas);
   --color-foreground: var(--color-text-heading);
   --color-card: var(--color-surface-card);
   --color-card-foreground: var(--color-text-heading);
   --color-muted-foreground: var(--color-text-secondary);
-  --color-border: var(--color-hairline);
-  --color-border-strong: var(--border-strong);
-  --color-primary: var(--color-accent);
-  --color-primary-foreground: var(--color-on-accent);
 }

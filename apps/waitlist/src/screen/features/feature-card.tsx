@@ -86,7 +86,6 @@ export function FeatureCard({ layout, title, description, illustration }: Featur
     <Card
       role="article"
       aria-labelledby={titleId}
-      variant="muted"
       onPointerEnter={enter}
       onPointerLeave={() => setHovered(false)}
       className={cn(
