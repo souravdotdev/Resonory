@@ -47,7 +47,6 @@ export default async function OpengraphImage() {
         fontFamily: "Resonory Primary",
       }}
     >
-      {/* eslint-disable-next-line @next/next/no-img-element -- ImageResponse draws a plain <img>. */}
       <img
         src={lockupSrc}
         alt=""
