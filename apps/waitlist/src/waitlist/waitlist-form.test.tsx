@@ -4,9 +4,6 @@ import userEvent from "@testing-library/user-event";
 import { SignupProvider } from "./signup";
 import { WaitlistForm } from "./waitlist-form";
 
-const JOINED =
-  "You’re on the list. Check your inbox. We’ll email you once more when early access opens.";
-
 const fetchMock = vi.fn<typeof fetch>();
 
 beforeEach(() => {
@@ -69,7 +66,7 @@ describe("WaitlistForm", () => {
 
     answer(Response.json({ ok: true }));
 
-    expect((await screen.findByRole("status")).textContent).toBe(JOINED);
+    expect((await screen.findByRole("status")).textContent).toBe("You’re on the list.");
     expect(screen.queryByLabelText("Email address")).toBeNull();
     window.history.replaceState(null, "", "/");
   });
@@ -98,7 +95,7 @@ describe("WaitlistForm", () => {
     fetchMock.mockResolvedValue(Response.json({ ok: true }));
     await user.click(button);
 
-    expect((await screen.findByRole("status")).textContent).toBe(JOINED);
+    expect((await screen.findByRole("status")).textContent).toBe("You’re on the list.");
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });

@@ -2,15 +2,14 @@
 
 import { useId, useState } from "react";
 import { cn } from "@/lib/utils";
-import { JoinedCard } from "./joined-card";
 import { HONEYPOT_FIELD, INVALID_EMAIL_MESSAGE, WaitlistEmailSchema } from "./request";
 import { useSignup } from "./signup";
 
 /**
  * A signup form: the email field with its "Join the waitlist" button, and
  * any error in Red under it. Every form on the page shares one signup state
- * (`SignupProvider`), so once the visitor joins through one, each shows the
- * joined card ("You're on the list.") in place of its field.
+ * (`SignupProvider`), so once the visitor joins through one, each shows
+ * "You're on the list." in place of its field.
  */
 export function WaitlistForm({ className }: { className?: string }) {
   const { joined, join } = useSignup();
@@ -40,7 +39,16 @@ export function WaitlistForm({ className }: { className?: string }) {
   }
 
   if (joined) {
-    return <JoinedCard className={cn("max-w-[480px]", className)} />;
+    return (
+      <div className={cn("w-full max-w-[480px]", className)}>
+        <p
+          role="status"
+          className="flex h-[54px] items-center justify-center text-[15px] leading-6 font-medium text-text-heading"
+        >
+          You&rsquo;re on the list.
+        </p>
+      </div>
+    );
   }
 
   return (
