@@ -3,8 +3,8 @@
 import Image from "next/image";
 import { motion } from "motion/react";
 import { useReducedMotion } from "@/motion/reduced-motion";
+import { SPRING } from "@/motion/spring";
 
-const SPRING = [0.32, 0.72, 0, 1] as const;
 const RESTING_SHADOW = "0 16px 32px -18px rgba(0, 0, 0, 0.9)";
 
 const OLD_META = "Saved 8 months ago · never opened";

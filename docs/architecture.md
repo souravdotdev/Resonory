@@ -36,7 +36,7 @@ apps/
                                    one file per card (its copy and illustration); story.ts holds the
                                    rest/play variants every illustration loops on hover
               src/components/      beUI's Card (motion/card.tsx), which frames the feature cards
-              src/motion/          the reduced motion preference (reduced-motion.ts)
+              src/motion/          the reduced motion preference (reduced-motion.ts) and the one spring curve (spring.ts)
               src/lib/             cn()
               src/brand/           brand colours (DESIGN.md's tokens for non-CSS code), the v2 logo mark,
                                    the static font for generated images

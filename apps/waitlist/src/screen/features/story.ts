@@ -1,4 +1,5 @@
 import type { TargetAndTransition, Transition, Variants } from "motion/react";
+import { SPRING } from "@/motion/spring";
 
 /**
  * How a feature card's illustration tells its story. The card sets one of
@@ -16,9 +17,6 @@ import type { TargetAndTransition, Transition, Variants } from "motion/react";
  */
 export const REST = "rest";
 export const PLAY = "play";
-
-/** DESIGN.md's one easing curve. */
-export const SPRING = [0.32, 0.72, 0, 1] as const;
 
 /** Returning to the final frame when the pointer leaves mid-story. */
 export const SETTLE: Transition = { duration: 0.5, ease: SPRING };
