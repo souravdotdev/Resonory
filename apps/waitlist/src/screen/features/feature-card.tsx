@@ -5,6 +5,7 @@ import { type PointerEvent, type ReactNode, useId, useState } from "react";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/motion/card";
 import { cn } from "@/lib/utils";
 import { useReducedMotion } from "@/motion/reduced-motion";
+import { rise } from "@/motion/reveal";
 import { PLAY, REST } from "./story";
 
 /**
@@ -17,6 +18,12 @@ import { PLAY, REST } from "./story";
  * - `small`: the illustration over the text, pinned to the card's foot; a
  *   third of the grid from 1024px.
  */
+/** The card, able to take the grid's reveal from `FeaturesSection`. */
+const MotionCard = motion.create(Card);
+
+/** How far a card rises as the grid scrolls into view. */
+const CARD_RISE = rise(24);
+
 export type FeatureCardLayout = "large" | "wide" | "small";
 
 const CARD_CLASS: Record<FeatureCardLayout, string> = {
@@ -59,7 +66,8 @@ export interface FeatureCardProps {
  * One feature on the bento grid, on beUI's Card: Card surface, hairline
  * edge, 12px radius, 24px padding. It lifts 2px and steps to Raised on
  * hover, and its illustration loops its story while hovered. Under reduced
- * motion the illustration stays on its final frame.
+ * motion the illustration stays on its final frame. It rises into place with
+ * the rest of the grid (`FeaturesSection`) as the grid scrolls into view.
  */
 export function FeatureCard({ layout, title, description, illustration }: FeatureCardProps) {
   const titleId = useId();
@@ -83,7 +91,8 @@ export function FeatureCard({ layout, title, description, illustration }: Featur
   );
 
   return (
-    <Card
+    <MotionCard
+      variants={CARD_RISE}
       role="article"
       aria-labelledby={titleId}
       onPointerEnter={enter}
@@ -111,6 +120,6 @@ export function FeatureCard({ layout, title, description, illustration }: Featur
         </CardDescription>
       </CardHeader>
       {layout === "wide" && art}
-    </Card>
+    </MotionCard>
   );
 }

@@ -2,11 +2,9 @@ import { SiteFooter } from "@/app/site-footer";
 import { SiteNav } from "@/app/site-nav";
 import { Toaster } from "@/components/ui/sonner";
 import { SignupProvider } from "@/waitlist/signup";
-import { WaitlistForm } from "@/waitlist/waitlist-form";
 import { ClosingCta } from "./closing-cta";
-import { FinePrint, Lead } from "./copy";
 import { FeaturesSection } from "./features/features-section";
-import { ForgottenSave } from "./forgotten-save";
+import { Hero } from "./hero";
 
 /**
  * The waitlist home page: the logo-only header, the hero (the forgotten save,
@@ -21,21 +19,7 @@ export function WaitlistScreen() {
       <div className="flex flex-col bg-[radial-gradient(60%_50%_at_50%_46%,var(--color-surface-soft)_0%,var(--color-canvas)_100%)]">
         <SiteNav />
         <main id="main" className="flex grow items-center justify-center px-5 pt-[72px] pb-12">
-          <div className="flex w-full max-w-[640px] flex-col items-center text-center">
-            <ForgottenSave />
-            <h1 className="text-[clamp(36px,4.4vw,60px)] leading-[1.06] font-[525] tracking-[-0.01em] text-balance text-text-heading">
-              Everything you save online, back when you need it
-            </h1>
-            <Lead className="mt-5 max-w-[30em]">
-              Resonory keeps the articles, posts and videos you save, then hands them back while you
-              browse or work on something related. No folders, no searching.
-            </Lead>
-            <WaitlistForm className="mt-10" />
-            <FinePrint className="max-w-[28em]">
-              Your library is <span className="font-medium text-text-heading">private to you</span>.
-              We never sell your saves or show them to anyone.
-            </FinePrint>
-          </div>
+          <Hero />
         </main>
       </div>
 

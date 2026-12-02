@@ -11,6 +11,16 @@ class StubResizeObserver {
   disconnect() {}
 }
 
+/** Nothing ever scrolls into view in jsdom: the sections stay unrevealed. */
+class StubIntersectionObserver {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+  takeRecords() {
+    return [];
+  }
+}
+
 function stubMatchMedia(reducedMotion: boolean) {
   vi.stubGlobal(
     "matchMedia",
@@ -28,6 +38,7 @@ const fetchMock = vi.fn<typeof fetch>();
 
 beforeEach(() => {
   vi.stubGlobal("ResizeObserver", StubResizeObserver);
+  vi.stubGlobal("IntersectionObserver", StubIntersectionObserver);
   stubMatchMedia(false);
   fetchMock.mockReset();
   vi.stubGlobal("fetch", fetchMock);
@@ -286,6 +297,20 @@ describe("waitlist screen", () => {
     expect(footer.textContent).toBe(`© ${new Date().getFullYear()} ResonoryPrivacy`);
   });
 
+  it("starts the hero on load and the sections below it hidden until they scroll into view", () => {
+    render(<WaitlistScreen />);
+
+    expect(
+      screen.getByRole("heading", { name: "What Resonory does with your saves" }).style.opacity,
+    ).toBe("0");
+    expect(screen.getByRole("article", { name: "Private to you" }).style.opacity).toBe("0");
+    expect(
+      screen.getByRole("heading", { name: "Stop losing the things you save" }).style.opacity,
+    ).toBe("0");
+    // The hero rises in on load instead, from the same hidden start.
+    expect(screen.getByRole("heading", { level: 1 }).style.opacity).toBe("0");
+  });
+
   it("brings the forgotten save back over time", () => {
     render(<WaitlistScreen />);
 
@@ -296,6 +321,20 @@ describe("waitlist screen", () => {
   describe("under reduced motion", () => {
     beforeEach(() => {
       stubMatchMedia(true);
+    });
+
+    it("shows the hero and every section in place, without waiting to load or scroll", () => {
+      render(<WaitlistScreen />);
+
+      for (const element of [
+        screen.getByRole("heading", { level: 1 }),
+        screen.getByRole("heading", { name: "What Resonory does with your saves" }),
+        screen.getByRole("article", { name: "Private to you" }),
+        screen.getByRole("heading", { name: "Stop losing the things you save" }),
+      ]) {
+        expect(element.style.opacity).not.toBe("0");
+        expect(element.style.transform).toMatch(/^(none)?$/);
+      }
     });
 
     it("shows the forgotten save already back", () => {
