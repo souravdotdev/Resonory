@@ -13,9 +13,10 @@ const resonoryPrimary = localFont({
   variable: "--font-resonory-primary",
 });
 
-const title = "Resonory - You saved it. Resonory brings it back.";
+const title = "Resonory · Everything you save online, back when you need it";
+/** The hero paragraph, word for word, so a share says what the page says. */
 const description =
-  "Save any link in one paste. When you search or work on that topic again, Resonory shows you what you already saved. Join the waitlist for early access.";
+  "Resonory keeps the articles, posts and videos you save, then hands them back while you browse or work on something related. No folders, no searching.";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://resonory.com"),
