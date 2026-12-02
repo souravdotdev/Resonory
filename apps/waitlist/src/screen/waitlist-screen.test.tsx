@@ -172,6 +172,20 @@ describe("waitlist screen", () => {
     }
   });
 
+  it("rests the Cue card on the search, the article and the Cue", () => {
+    render(<WaitlistScreen />);
+
+    const card = screen.getByRole("article", { name: "A nudge while you browse" });
+    for (const text of [
+      "does sleep help memory",
+      "Does sleep help you remember?",
+      "You saved this 4 months ago",
+      "Why we dream, and what it fixes",
+    ]) {
+      expect(within(card).getByText(text).closest("[aria-hidden='true']")).toBeTruthy();
+    }
+  });
+
   it("closes with the call to action and the browsers it works in", () => {
     render(<WaitlistScreen />);
 
