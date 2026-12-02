@@ -621,7 +621,7 @@
       "**Don't** overlay text and badges on a Library Thumbnail.",
       "**Don't** animate layout properties, or use any easing but the spring outside the two exceptions.",
       "**Don't** use Caveat or any other script face; it is retired.",
-      "**Don't** show a waitlist count, avatar row or other social proof before the real Waitlist Entry count reaches 100.",
+      "**Don't** show a waitlist count, avatar row or other social proof: the waitlist shows no signup count at any size.",
       "**Don't** recolour, tint, outline, glow or redraw the logo, or fill its cut-out: it is one solid colour, #FCFCFC on dark or #131211 on light, from `assets/Resonory-Logo-v2/`."
     ]
   }
