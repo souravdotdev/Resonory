@@ -301,5 +301,24 @@ describe("waitlist screen", () => {
       // One-click save: the popup says the page is saved.
       expect(within(features).getByText("Saved")).toBeTruthy();
     });
+
+    it("shows the save due on the picked date already back", () => {
+      render(<WaitlistScreen />);
+
+      const reminder = screen.getByRole("article", { name: "Bring it back on a date" });
+      expect(within(reminder).getByText("January")).toBeTruthy();
+      expect(within(reminder).getByText("Thursday, January 14")).toBeTruthy();
+      expect(within(reminder).getByText("A beginner’s guide to spring planting")).toBeTruthy();
+      expect(within(reminder).getByText("Back today, as you asked")).toBeTruthy();
+    });
+
+    it("shows the private library behind its pill", () => {
+      render(<WaitlistScreen />);
+
+      const library = screen.getByRole("article", { name: "Private to you" });
+      expect(within(library).getByText("Only you can see your library")).toBeTruthy();
+      expect(within(library).getByText("A slow week in Lofoten")).toBeTruthy();
+      expect(within(library).getByText("Driving the Faroe Islands")).toBeTruthy();
+    });
   });
 });
