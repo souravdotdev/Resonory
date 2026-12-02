@@ -14,77 +14,82 @@ const contactEmail = "hello@resonory.com";
 const removalHref = `mailto:${contactEmail}?subject=${encodeURIComponent("Remove me from the waitlist")}`;
 
 const linkClass =
-  "rounded-sm text-text underline decoration-border underline-offset-4 transition-colors duration-700 ease-spring hover:decoration-text focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-text";
+  "rounded-sm text-text-heading underline decoration-control-border underline-offset-4 transition-colors duration-150 ease-spring hover:decoration-text-heading focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text-heading";
+
+/** DESIGN.md's `heading` (20/26 at 525) and `body` (15/24 at 400, Body tier). */
+const headingClass = "text-xl/[26px] font-[525] text-text-heading";
+const bodyClass = "text-[15px]/6 text-pretty text-text-body";
 
 export default function PrivacyPage() {
   return (
     <div className="flex min-h-dvh flex-col">
       <SiteNav />
-      <main id="main" className="mx-auto w-full max-w-2xl flex-1 px-4 py-12">
+      <main
+        id="main"
+        className="mx-auto w-full max-w-160 flex-1 px-[clamp(20px,5.56vw,80px)] pt-18 pb-24 sm:px-0"
+      >
         <article className="flex flex-col gap-8">
           <header className="flex flex-col gap-3">
-            <h1 className="bg-linear-to-r from-text to-muted bg-clip-text pb-1 text-4xl font-semibold tracking-tight text-balance text-transparent">
+            <h1 className="text-[32px]/[38px] font-[525] tracking-[-0.005em] text-balance text-text-heading">
               Privacy
             </h1>
-            <p className="text-sm text-muted">Last updated October 28, 2026</p>
+            <p className="text-[13px]/5 text-text-muted">Last updated October 28, 2026</p>
           </header>
 
           <section aria-labelledby="stored" className="flex flex-col gap-3">
-            <h2 id="stored" className="text-xl font-semibold text-text">
+            <h2 id="stored" className={headingClass}>
               What we store
             </h2>
-            <p className="text-base text-pretty text-muted">
-              When you join the waitlist, we keep three things:
-            </p>
-            <ul className="flex list-disc flex-col gap-2 pl-6 text-base text-pretty text-muted">
+            <p className={bodyClass}>When you join the waitlist, we keep three things:</p>
+            <ul className={`flex list-disc flex-col gap-2 pl-6 ${bodyClass}`}>
               <li>
-                <span className="text-text">Your email address</span>, so we can tell you when early
-                access opens.
+                <span className="text-text-heading">Your email address</span>, so we can tell you
+                when early access opens.
               </li>
               <li>
-                <span className="text-text">Where you came from</span>, such as the site that linked
-                you here, so we know which places people hear about Resonory.
+                <span className="text-text-heading">Where you came from</span>, such as the site
+                that linked you here, so we know which places people hear about Resonory.
               </li>
               <li>
-                <span className="text-text">When you joined</span>, as a record of when you asked to
-                be on the list.
+                <span className="text-text-heading">When you joined</span>, as a record of when you
+                asked to be on the list.
               </li>
             </ul>
-            <p className="text-base text-pretty text-muted">
+            <p className={bodyClass}>
               That is all. We don&rsquo;t ask for your name, and we don&rsquo;t sell or share the
               list with anyone.
             </p>
           </section>
 
           <section aria-labelledby="email" className="flex flex-col gap-3">
-            <h2 id="email" className="text-xl font-semibold text-text">
+            <h2 id="email" className={headingClass}>
               When we email you
             </h2>
-            <p className="text-base text-pretty text-muted">
+            <p className={bodyClass}>
               We email you twice, and nothing else: a confirmation when you join, and one when early
               access opens. Joining the waitlist is free.
             </p>
-            <p className="text-base text-pretty text-muted">
+            <p className={bodyClass}>
               AutoSend, our email provider, sends both emails, so it handles your address to deliver
               them.
             </p>
           </section>
 
           <section aria-labelledby="visits" className="flex flex-col gap-3">
-            <h2 id="visits" className="text-xl font-semibold text-text">
+            <h2 id="visits" className={headingClass}>
               Visits to this page
             </h2>
-            <p className="text-base text-pretty text-muted">
+            <p className={bodyClass}>
               We count visits with Vercel Web Analytics. It sets no cookies and doesn&rsquo;t
               connect a visit to your email.
             </p>
           </section>
 
           <section aria-labelledby="removal" className="flex flex-col gap-3">
-            <h2 id="removal" className="text-xl font-semibold text-text">
+            <h2 id="removal" className={headingClass}>
               Leaving the list
             </h2>
-            <p className="text-base text-pretty text-muted">
+            <p className={bodyClass}>
               Email{" "}
               <a href={removalHref} className={linkClass}>
                 {contactEmail}
@@ -96,7 +101,7 @@ export default function PrivacyPage() {
 
           <Link
             href="/"
-            className="w-max rounded-lg border border-border bg-card px-3 py-2 text-base font-semibold text-text transition-all duration-700 ease-spring hover:bg-card-raised active:scale-98 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text"
+            className="inline-flex h-10 w-max items-center rounded-[10px] border border-control-border bg-surface-strong px-4 text-sm/5 font-[550] tracking-[-0.015em] text-text-heading transition-[border-color,scale] duration-150 ease-spring hover:border-text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text-heading active:scale-97 active:duration-300"
           >
             Back to the main page
           </Link>
