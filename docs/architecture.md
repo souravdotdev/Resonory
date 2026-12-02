@@ -35,8 +35,11 @@ apps/
               src/screen/features/ the features section: the bento grid, FeatureCard (on beUI's Card) and
                                    one file per card (its copy and illustration); story.ts holds the
                                    rest/play variants every illustration loops on hover
+              src/components/      beUI's Card (motion/card.tsx), which frames the feature cards
               src/motion/          the reduced motion preference (reduced-motion.ts)
-              src/brand/           brand colors, the logo paths, the v2 logo mark, the font for generated images
+              src/lib/             cn() and the Card's press spring
+              src/brand/           brand colours (DESIGN.md's tokens for non-CSS code), the v2 logo mark,
+                                   the static font for generated images
 
 packages/
   shared/             zod request/response schemas for web <-> api; depends only on zod
