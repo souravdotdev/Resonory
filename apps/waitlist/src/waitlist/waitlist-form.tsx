@@ -1,7 +1,6 @@
 "use client";
 
 import { useId, useState } from "react";
-import { CircleAlert } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { HONEYPOT_FIELD, INVALID_EMAIL_MESSAGE, WaitlistEmailSchema } from "./request";
 import { useSignup } from "./signup";
@@ -107,12 +106,7 @@ export function WaitlistForm({ className }: { className?: string }) {
         </label>
       </div>
       {error && (
-        <p
-          id={errorId}
-          role="alert"
-          className="mt-3 flex items-center justify-center gap-2 text-[13px] leading-5 text-danger"
-        >
-          <CircleAlert aria-hidden="true" size={16} className="shrink-0" />
+        <p id={errorId} role="alert" className="mt-3 text-[13px] leading-5 text-danger">
           {error}
         </p>
       )}

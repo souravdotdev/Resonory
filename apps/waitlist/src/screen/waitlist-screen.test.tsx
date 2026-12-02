@@ -227,7 +227,10 @@ describe("waitlist screen", () => {
     await user.type(within(hero).getByLabelText("Email address"), "ada@");
     await user.click(within(hero).getByRole("button", { name: "Join the waitlist" }));
 
-    expect(within(hero).getByRole("alert").textContent).toBe("Enter a valid email address");
+    const alert = within(hero).getByRole("alert");
+    expect(alert.textContent).toBe("Enter a valid email address");
+    // Plain Red text: no icon beside it.
+    expect(alert.children).toHaveLength(0);
     expect(within(forms()[1]!).queryByRole("alert")).toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
   });
