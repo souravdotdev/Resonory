@@ -32,6 +32,9 @@ apps/
               src/app/             the routes (page, privacy page, 404), OG/icon images,
                                    and the logo-only header and dashed-rule footer every page shares
               src/screen/          the home page: its composition, the hero's forgotten save and the closing call to action
+              src/screen/features/ the features section: the bento grid, FeatureCard (on beUI's Card) and
+                                   one file per card (its copy and illustration); story.ts holds the
+                                   rest/play variants every illustration loops on hover
               src/motion/          the reduced motion preference (reduced-motion.ts)
               src/brand/           brand colors, the logo paths, the v2 logo mark, the font for generated images
 
