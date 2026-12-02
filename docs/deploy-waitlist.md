@@ -91,7 +91,7 @@ A new sending domain starts at 300 emails a day (see [AutoSend notes](#autosend-
 
 - **Security headers**, set in `apps/waitlist/next.config.ts` and matching `apps/web`'s: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, a `Permissions-Policy` denying camera, microphone and geolocation, and HSTS (see [Security](./security.md#appsweb-response-headers)).
 - **Metadata**: title, description, Open Graph and Twitter tags, `robots.txt` and `sitemap.xml`; the page is indexable.
-- **Generated images**: the Open Graph image (`src/app/opengraph-image.tsx`) and the favicon and home screen icon (`src/app/icon.tsx`, `src/app/apple-icon.tsx`), drawn from the logo paths in `src/brand/logo.ts` (copied from `assets/Resonory-Logo/` without their background). The nav and footer draw the same paths through `src/brand/logo-svg.tsx`.
+- **Icons and share image**: the favicon and home screen icon are the v2 kit's ready-made files (`src/app/favicon.ico`, `src/app/icon.svg`, `src/app/apple-icon.png`, copied from `assets/Resonory-Logo-v2/05-Favicon/`). The Open Graph image (`src/app/opengraph-image.tsx`) is generated at build time from the kit's horizontal lockup (read from `assets/Resonory-Logo-v2/`, so the build needs the whole repo) and a static Resonory Primary TTF in `src/brand/fonts/`. The nav and footer still draw the older logo from `src/brand/logo.ts` through `src/brand/logo-svg.tsx`.
 
 ## AutoSend notes
 
