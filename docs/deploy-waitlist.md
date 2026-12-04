@@ -1,6 +1,6 @@
 # Deploying the waitlist page
 
-`apps/waitlist` is the one-screen waitlist at `resonory.com`: the page and its `POST /api/waitlist` endpoint, deployed together as one Vercel project on the free tier. It is independent of `apps/web`, `apps/api` and `apps/worker`; it only uses `@resonory/db`'s schema and the shared config packages. It also emails each new signup a Welcome email through AutoSend. This is the checklist for setting it up on Vercel by hand.
+`apps/waitlist` is the waitlist page at `resonory.com`: the page and its `POST /api/waitlist` endpoint, deployed together as one Vercel project on the free tier. It is independent of `apps/web`, `apps/api` and `apps/worker`; it only uses `@resonory/db`'s schema and the shared config packages. It also emails each new signup a Welcome email through AutoSend. This is the checklist for setting it up on Vercel by hand.
 
 ![Waitlist signup](./diagrams/waitlist-signup.excalidraw.svg)
 
@@ -76,8 +76,8 @@ A new sending domain starts at 300 emails a day (see [AutoSend notes](#autosend-
 - Paste `https://resonory.com` into a link preview tool (such as [opengraph.xyz](https://www.opengraph.xyz)) and check the title, description and image.
 - Share the link in a chat or on X and check the preview appears.
 - Open `https://resonory.com/does-not-exist` and check it shows the branded 404 with a link back to the main page.
-- Open `https://resonory.com` on a laptop and on a phone and check it fills the screen without scrolling, the search demo types and lights a card on the wall, and the Cue names that card.
-- Join with a real address and check the success card shows and the row appears in Supabase's `waitlist_entries` table.
+- Open `https://resonory.com` on a laptop and on a phone and check the forgotten save rises in above the headline and turns to "back now".
+- Join with a real address and check both forms show "You're on the list." and the row appears in Supabase's `waitlist_entries` table.
 - **Send check (do this last, by hand, with your own address).** Needs steps 6 to 9 done and the domain verified. Join at `https://resonory.com` with an address you own and can read, then check:
   - the email arrives from `hello@resonory.com` with the subject "You're on the Resonory waitlist";
   - it lands in the inbox, not spam (check the spam folder if it isn't there);
@@ -91,7 +91,7 @@ A new sending domain starts at 300 emails a day (see [AutoSend notes](#autosend-
 
 - **Security headers**, set in `apps/waitlist/next.config.ts` and matching `apps/web`'s: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, a `Permissions-Policy` denying camera, microphone and geolocation, and HSTS (see [Security](./security.md#appsweb-response-headers)).
 - **Metadata**: title, description, Open Graph and Twitter tags, `robots.txt` and `sitemap.xml`; the page is indexable.
-- **Generated images**: the Open Graph image (`src/app/opengraph-image.tsx`) and the favicon and home screen icon (`src/app/icon.tsx`, `src/app/apple-icon.tsx`), drawn from the logo paths in `src/brand/logo.ts` (copied from `assets/Resonory-Logo/` without their background). The nav and footer draw the same paths through `src/brand/logo-svg.tsx`.
+- **Icons and share image**: the favicon and home screen icon are the v2 kit's ready-made files (`src/app/favicon.ico`, `src/app/icon.svg`, `src/app/apple-icon.png`, copied from `assets/Resonory-Logo-v2/05-Favicon/`). The Open Graph image (`src/app/opengraph-image.tsx`) is generated at build time from the kit's horizontal lockup (read from `assets/Resonory-Logo-v2/`, so the build needs the whole repo) and a static Resonory Primary TTF in `src/brand/fonts/`. The header and the feature cards draw the v2 symbol inline (`src/brand/logo-mark.tsx`), and the Welcome email shows the v2 horizontal lockup from `public/brand/email-logo.png`.
 
 ## AutoSend notes
 

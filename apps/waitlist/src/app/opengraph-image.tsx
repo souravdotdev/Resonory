@@ -1,15 +1,37 @@
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { brandColors } from "@/brand/colors";
-import { loadGeistSemibold } from "@/brand/image-font";
-import { SymbolImage } from "@/brand/symbol-image";
+import { loadResonoryPrimaryDisplay } from "@/brand/image-font";
 
-export const alt = "You saved it. Resonory brings it back. Join the waitlist at resonory.com.";
+export const alt =
+  "Resonory: Everything you save online, back when you need it. Join the waitlist at resonory.com.";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-/** The link preview for social shares and chats, carrying the logo's mark. */
+/** The v2 kit's horizontal lockup, off-white on a transparent ground, read at build time. */
+const LOCKUP_SVG =
+  "../../assets/Resonory-Logo-v2/02-Horizontal-Lockup/SVG/resonory-horizontal_light_transparent.svg";
+/**
+ * The file's viewBox (892.15 by 110) stops at the baseline, which cuts off the
+ * "y" descender (it reaches 138.11), so the frame is extended to hold it.
+ */
+const LOCKUP_VIEW_BOX = "0 0 892.15 138.11";
+const LOCKUP_ASPECT = 892.15 / 138.11;
+/** The mark's height (110 units) is 44px, so the frame is 44 × 138.11 / 110 tall. */
+const LOCKUP_HEIGHT = Math.round((44 * 138.11) / 110);
+
+/** The link preview for social shares and chats: the v2 lockup over the hero headline. */
 export default async function OpengraphImage() {
-  const font = await loadGeistSemibold();
+  const [font, lockup] = await Promise.all([
+    loadResonoryPrimaryDisplay(),
+    readFile(join(process.cwd(), LOCKUP_SVG)),
+  ]);
+  const lockupSvg = lockup
+    .toString("utf8")
+    .replace(/viewBox="[^"]*"/, `viewBox="${LOCKUP_VIEW_BOX}"`)
+    .replace(/ width="[^"]*" height="[^"]*"/, "");
+  const lockupSrc = `data:image/svg+xml;base64,${Buffer.from(lockupSvg).toString("base64")}`;
 
   return new ImageResponse(
     <div
@@ -20,43 +42,32 @@ export default async function OpengraphImage() {
         flexDirection: "column",
         justifyContent: "space-between",
         padding: 80,
-        backgroundColor: brandColors.bg,
-        color: brandColors.text,
-        fontFamily: "Geist",
+        backgroundColor: brandColors.canvas,
+        color: brandColors.textHeading,
+        fontFamily: "Resonory Primary",
       }}
     >
-      <div style={{ display: "flex", alignItems: "center", gap: 16, fontSize: 36 }}>
-        <SymbolImage width={56} />
-        Resonory
-      </div>
-      <div
-        style={{
-          display: "flex",
-          flexDirection: "column",
-          fontSize: 84,
-          lineHeight: 1.05,
-          letterSpacing: -3,
-          backgroundImage: `linear-gradient(to right, #FFFFFF, ${brandColors.muted})`,
-          backgroundClip: "text",
-          color: "transparent",
-        }}
-      >
-        <span>You saved it.</span>
-        <span>Resonory brings it back.</span>
-      </div>
-      <div style={{ display: "flex", alignItems: "center", gap: 24, fontSize: 32 }}>
+      <img
+        src={lockupSrc}
+        alt=""
+        width={Math.round(LOCKUP_HEIGHT * LOCKUP_ASPECT)}
+        height={LOCKUP_HEIGHT}
+      />
+      <div style={{ display: "flex", flexDirection: "column", gap: 32 }}>
         <div
           style={{
             display: "flex",
-            padding: "16px 24px",
-            borderRadius: 16,
-            backgroundColor: brandColors.text,
-            color: brandColors.bg,
+            maxWidth: 960,
+            fontSize: 80,
+            lineHeight: 1.06,
+            letterSpacing: -0.8,
           }}
         >
-          Join the waitlist
+          Everything you save online, back when you need it
         </div>
-        <span style={{ color: brandColors.muted }}>resonory.com</span>
+        <div style={{ display: "flex", fontSize: 30, color: brandColors.textSecondary }}>
+          Join the waitlist at resonory.com
+        </div>
       </div>
     </div>,
     { ...size, fonts: [font] },

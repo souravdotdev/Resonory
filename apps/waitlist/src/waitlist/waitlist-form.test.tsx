@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { WaitlistForm } from "./waitlist-form";
+import { Toaster } from "@/components/ui/sonner";
+import { toast } from "sonner";
+import { SignupProvider } from "./signup";
+import { JOINED_TOAST, JOINING_TOAST, WaitlistForm } from "./waitlist-form";
 
 const fetchMock = vi.fn<typeof fetch>();
 
@@ -12,50 +15,64 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  // sonner keeps its toasts in module state, and a new Toaster replays the
+  // active ones: dismiss them so no toast leaks into the next test.
+  toast.dismiss();
 });
 
+/** The text a screen reader hears describing the field, or null. */
+function descriptionOf(field: HTMLElement): string | null {
+  const id = field.getAttribute("aria-describedby");
+  return id ? (document.getElementById(id)?.textContent ?? null) : null;
+}
+
+/** The toasts on screen, by their text. */
+function toastTexts(): string[] {
+  return [...document.querySelectorAll("[data-sonner-toast]")].map((t) => t.textContent ?? "");
+}
+
+function renderForm() {
+  render(
+    <SignupProvider>
+      <WaitlistForm />
+      <Toaster />
+    </SignupProvider>,
+  );
+}
+
 describe("WaitlistForm", () => {
-  it("shows an inline error for a malformed email and sends nothing", async () => {
+  it("shows an invalid email as an error toast and as the field's description, and clears both once the visitor types again", async () => {
     const user = userEvent.setup();
-    render(<WaitlistForm />);
-
-    await user.type(screen.getByLabelText("Email"), "ada@");
-    await user.click(screen.getByRole("button", { name: "Join the waitlist" }));
-
-    expect(await screen.findByText("Enter a valid email address")).toBeTruthy();
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
-  it("clears the inline error once the visitor types again, bringing back the note", async () => {
-    const user = userEvent.setup();
-    render(<WaitlistForm note="Join the waitlist. Be among the first to use Resonory." />);
-    const field = screen.getByLabelText("Email");
+    renderForm();
+    const field = screen.getByLabelText("Email address");
 
     await user.type(field, "ada@");
     await user.click(screen.getByRole("button", { name: "Join the waitlist" }));
-    expect(await screen.findByRole("alert")).toBeTruthy();
+    await waitFor(() => expect(toastTexts()).toContain("Enter a valid email address"));
     expect(field.getAttribute("aria-invalid")).toBe("true");
+    expect(descriptionOf(field)).toBe("Enter a valid email address");
 
     await user.type(field, "e");
 
-    expect(screen.queryByRole("alert")).toBeNull();
+    await waitFor(() => expect(toastTexts()).toEqual([]));
     expect(field.getAttribute("aria-invalid")).toBeNull();
-    expect(screen.getByText("Join the waitlist. Be among the first to use Resonory.")).toBeTruthy();
+    expect(descriptionOf(field)).toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("posts the email as JSON, shows the joining state, then the confirmation", async () => {
+  it("posts the email as JSON with its source, shows a joining toast, then the joined toast", async () => {
     let answer!: (response: Response) => void;
     fetchMock.mockReturnValue(new Promise((resolve) => (answer = resolve)));
     window.history.replaceState(null, "", "/?utm_source=hn");
     const user = userEvent.setup();
-    render(<WaitlistForm />);
+    renderForm();
 
-    await user.type(screen.getByLabelText("Email"), "  Ada@Example.com ");
+    await user.type(screen.getByLabelText("Email address"), "  Ada@Example.com ");
     await user.click(screen.getByRole("button", { name: "Join the waitlist" }));
 
     const button = screen.getByRole("button", { name: "Joining…" });
     expect((button as HTMLButtonElement).disabled).toBe(true);
+    expect(await screen.findByText(JOINING_TOAST)).toBeTruthy();
 
     const [url, init] = fetchMock.mock.calls[0]!;
     expect(url).toBe("/api/waitlist");
@@ -69,43 +86,39 @@ describe("WaitlistForm", () => {
 
     answer(Response.json({ ok: true }));
 
-    expect((await screen.findByRole("status")).textContent).toBe(
-      "You’re on the list. Check your inbox for a confirmation. We’ll email you again when early access opens.",
-    );
-    expect(screen.queryByLabelText("Email")).toBeNull();
+    expect(await screen.findByText(JOINED_TOAST)).toBeTruthy();
+    expect(screen.queryByText(JOINING_TOAST)).toBeNull();
+    // The form stays, emptied, ready for another address.
+    expect((screen.getByLabelText("Email address") as HTMLInputElement).value).toBe("");
     window.history.replaceState(null, "", "/");
   });
 
-  it("shows the server's error inline and stays usable", async () => {
+  it("stays usable after a server error, shown as an error toast", async () => {
     fetchMock.mockResolvedValue(
       Response.json(
         {
-          error: {
-            code: "internal",
-            message: "We could not add you right now. Please try again.",
-          },
+          error: { code: "internal", message: "We could not add you right now. Please try again." },
         },
         { status: 500 },
       ),
     );
     const user = userEvent.setup();
-    render(<WaitlistForm />);
+    renderForm();
 
-    await user.type(screen.getByLabelText("Email"), "ada@example.com");
+    await user.type(screen.getByLabelText("Email address"), "ada@example.com");
     await user.click(screen.getByRole("button", { name: "Join the waitlist" }));
 
-    expect(
-      await screen.findByText("We could not add you right now. Please try again."),
-    ).toBeTruthy();
+    const message = "We could not add you right now. Please try again.";
+    await waitFor(() => expect(toastTexts()).toContain(message));
+    expect(descriptionOf(screen.getByLabelText("Email address"))).toBe(message);
+    expect(screen.queryByText(JOINING_TOAST)).toBeNull();
     const button = screen.getByRole("button", { name: "Join the waitlist" });
     expect((button as HTMLButtonElement).disabled).toBe(false);
 
     fetchMock.mockResolvedValue(Response.json({ ok: true }));
     await user.click(button);
 
-    expect((await screen.findByRole("status")).textContent).toBe(
-      "You’re on the list. Check your inbox for a confirmation. We’ll email you again when early access opens.",
-    );
+    expect(await screen.findByText(JOINED_TOAST)).toBeTruthy();
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });

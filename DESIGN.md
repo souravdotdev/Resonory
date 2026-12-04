@@ -75,11 +75,6 @@ typography:
     fontSize: "11px"
     fontWeight: 400
     lineHeight: "16px"
-  hand:
-    fontFamily: "'Caveat', 'Resonory Primary', cursive"
-    fontSize: "28px"
-    fontWeight: 500
-    lineHeight: 1.15
 rounded:
   keycap: "6px"
   tile: "8px"
@@ -249,7 +244,7 @@ components:
 
 Resonory is drawn as a quiet, near-black workspace: a pile of the User's own saved Items on a ground so dark it barely reads as a colour, with only the faintest warmth in its surfaces. Text is neutral: an off-white for what matters, then greys stepping down, and body copy set as a translucent off-white, so the screen reads calm and technical rather than glowing. Nothing on the screen is loud except the one thing the product exists to do. When an Item comes back, its card lights up with an off-white edge and a soft white glow, a thread draws to it, and a small dot rises above it. That moment, and the one off-white button that asks the User to act, are the brightest things on any screen; everything else is held in near-blacks and greys so it can land. There is no hue in the system apart from Green for success and Red for errors.
 
-The system is tonal by construction. Surfaces separate by small steps (canvas, surface-soft, surface-card, surface-strong), and edges, hovers and the disabled fill are translucent white layers laid over whatever surface they sit on. A 1px hairline is a decorative edge only, never the thing that tells a User where to click or type: interactive boundaries carry their own control border. Type is one family for language and one for records. Resonory Primary, a variable sans, carries every sentence and every headline, from the hero to a button label. Geist Mono carries everything the product records about an Item: when, where from, how much was read. One handwritten Caveat line sits above the waitlist headline.
+The system is tonal by construction. Surfaces separate by small steps (canvas, surface-soft, surface-card, surface-strong), and edges, hovers and the disabled fill are translucent white layers laid over whatever surface they sit on. A 1px hairline is a decorative edge only, never the thing that tells a User where to click or type: interactive boundaries carry their own control border. Type is one family for language and one for records. Resonory Primary, a variable sans, carries every sentence and every headline, from the hero to a button label. Geist Mono carries everything the product records about an Item: when, where from, how much was read. Marketing pages set every line in Resonory Primary.
 
 Density is calm, with air. Motion is slow and springy: one curve, a handful of durations, and a still final state for every animation under reduced motion.
 
@@ -259,7 +254,7 @@ Density is calm, with air. Motion is slow and springy: one curve, a handful of d
 - Neutral text, from an off-white (#FCFCFC) down through #9E9E9E and #858585 to #636363, with body copy as #F0F0F0 at 74%; every tier at 4.5:1 or better where it is allowed.
 - Translucent white for edges, hovers and the disabled fill, so they sit right on any surface.
 - One accent, off-white (#FCFCFC), with two meanings only: the primary action's fill, and an Item coming back. No blue, no amber, no brand hue.
-- Resonory Primary for language, Geist Mono for what the machine records, and one handwritten Caveat line above the waitlist headline.
+- Resonory Primary for language and Geist Mono for what the machine records, in the product; marketing pages use Resonory Primary alone.
 - Focus is always a 2px text-heading outline.
 - One easing curve (cubic-bezier(0.32, 0.72, 0, 1)) for every state change.
 
@@ -321,7 +316,7 @@ These are the pairs the token-contract test (`packages/ui/src/design-tokens.test
 
 **The Neutral Greys Rule.** Text comes in five neutral tiers, Primary to Quaternary, and nothing else. A new level of emphasis picks one of the five; it does not introduce a new grey, a tint or a new opacity of white.
 
-**The No Hue Rule.** The system has no brand hue: no blue, no amber, no rust. Green means success and Red means an error or a destructive action, and neither is used for anything else.
+**The No Hue Rule.** The system has no brand hue: no blue, no amber, no rust. Green means success and Red means an error or a destructive action, and neither is used for anything else. The one exception is inside the waitlist's feature illustrations: real photographs, browser window controls and illustrated covers keep their own colours, and the interface around them stays neutral.
 
 **The Errors Are Red Rule.** Errors and destructive actions are Red, and red means nothing else.
 
@@ -333,7 +328,6 @@ These are the pairs the token-contract test (`packages/ui/src/design-tokens.test
 
 **Sans:** Resonory Primary (with ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif), self-hosted under the founder's licence from `packages/ui/fonts/Resonory-primary.woff2`
 **Mono:** Geist Mono (with ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace)
-**Hand:** Caveat, one line only
 
 **Character:** The family is chosen by what the words are. Resonory Primary, a variable sans (weights 200 to 800), sets every sentence a person reads: headlines at a medium 525 with slightly tightened tracking, the interface and running text at 400, card titles and button labels at 550. Geist Mono sets what the product records about an Item: its source domain, its URL, when it was saved, how far it was read. If it is a timestamp, a domain, a count or a key, it is mono.
 
@@ -349,17 +343,16 @@ These are the pairs the token-contract test (`packages/ui/src/design-tokens.test
 - **Label** (label, Resonory Primary 500, 12/16, 0.04em, uppercase): tags, Item type badges, form labels and table headers. Nothing else.
 - **Mono** (mono, Geist Mono 400, 13/20): source domains, URLs and timestamps in running layouts.
 - **Mono small** (mono-sm, Geist Mono 400, 11/16): the meta line on cards ("example.com · saved in March").
-- **Hand** (hand, Caveat 500, 22px on phones up to 28px from 640px, line-height 1.15): the one handwritten sentence above the waitlist headline. Upright, never italic.
 
 ### Named Rules
 
-**The Machine Speaks Mono Rule.** Anything the product records about an Item (when, where from, how far read, how many) is Geist Mono, at mono-sm on cards and mono elsewhere. Sentences a person reads are never mono.
+**The Machine Speaks Mono Rule.** Anything the product records about an Item (when, where from, how far read, how many) is Geist Mono, at mono-sm on cards and mono elsewhere. Sentences a person reads are never mono. Marketing pages are the exception: the waitlist sets every line, recorded values included, in Resonory Primary, because mono reads as a costume there.
 
 **The No Slant Rule.** Emphasis inside a headline is never italic. Headlines are upright Resonory Primary at 525.
 
 **The Label Is Not an Eyebrow Rule.** The uppercase label style is for tags, Item type badges, form labels and table headers only. It is never placed above a headline as a kicker or eyebrow; headings stand unboxed.
 
-**The Caveat Once Rule.** Caveat appears exactly once, in the sentence above the waitlist headline. Nowhere else, in no other surface.
+**The No Script Rule.** No surface uses a handwritten or script face. The Caveat line that once sat above the waitlist headline is retired; emphasis comes from weight and the off-white tier.
 
 ## Layout
 
@@ -376,11 +369,16 @@ Base text is 15px on phones and 16px from 640px on the marketing pages; the app 
 
 ### Waitlist and marketing pages
 
-The waitlist is a single screen that fills one dynamic viewport (`min-height: 100dvh`) and only grows, so the page scrolls, when the viewport is too short for the form. The card wall is absolutely positioned behind everything and laid out to keep clear of the nav, the copy column, the demo and the footer: 48px of air round the copy and the demo, 20px round the nav and footer, and about a third of the cards left out so the content never sits in a crowd. The copy therefore always sits on the canvas, never over a card.
+The waitlist is a scrolling page in four parts on the canvas: a header, the hero, the features section and a closing call to action, then the footer. Content is centred, capped at 1280px, with side gutters of clamp(20px, 5.56vw, 80px). The design lives on the Resonory Waitlist canvas in Claude Design.
 
-From 1024px the main area is a two-column grid: the copy column up to 640px and a fixed 488px demo column, vertically centred, an 8px gap, 88px top and bottom padding, 32px right padding and a left gutter of clamp(32px, 5.56vw, 80px), growing past 1440px to half the extra width, so the pair stays where the 1440px frame puts it. The copy column is a size container, so the `display-xl` headline scales with its width (8.4cqi). Below 1024px the layout stacks in one centred column, 520px at most: 20px side gutters, 80px top padding to clear the nav (64px on a screen under 600px tall), the copy, then the demo 24px below, as wide as the form and reduced to its search bar. Room is kept under the demo for the cards it finds (264px on a phone, 220px from 640px) and given up first on a short screen.
+- **Header:** the logo symbol alone (no wordmark), 22px tall, on the left, 24px from the top. Nothing on the right.
+- **Hero:** one centred column, 640px at most, as tall as its content (it no longer fills the viewport), 72px top and 48px bottom padding. Top to bottom: a single forgotten-save card (an Item card: a 44px photo, a `card-title` and a meta line, "Saved 8 months ago · never opened"), 28px of space, the `display-xl` headline, the `body-lead` paragraph (30em at most), 40px, the email field (480px at most), and 16px below it the privacy line in `body-sm` Tertiary with "private to you" in Primary at 500. There is no signup count or avatar row.
+- **Features:** a section heading (`display`, centred) and a one-line intro, 48px above a bento grid of six feature cards: from 1024px, six columns with rows of at least 232px and 16px gaps, the Resurfacing card three columns wide and two rows tall, One-click save and Search by meaning three columns each beside it, then the Cue, Reminder and Private cards two columns each. From 640px it is two columns (the large card spanning both), and one column on phones.
+- **Closing call to action:** a centred 560px column: a small pile of four overlapping 56px save photos, the heading "Stop losing the things you save" (`display` at clamp(32px, 3.4vw, 44px)), the two-email promise, a second email field with the same "Join the waitlist" button, and "Works in all Chromium-based browsers." in `body-sm` Tertiary 16px below.
+- **Rhythm:** the gap between sections is the same throughout: about 192px of air between the hero and the features, and between the features and the call to action. No divider separates them.
+- **Footer:** a full-width dashed rule (10px dashes, 10px gaps, white at 16%) above one row: "© 2026 Resonory" in `body-sm` Tertiary on the left and the Privacy link on the right.
 
-From 640px the wall is a wall of columns centred on the screen, with the promised cards in a row under the demo; below 640px it is four phone cards in two columns under the demo, as wide as it. The nav pill floats at the top (12px inset on phones, 20px from 640px), centred at up to 720px; the footer pill floats 8 to 14px from the bottom, sized to its content. The secondary pages (privacy, 404) are a single 640px reading column under a sticky nav pill.
+The secondary pages (privacy, 404) are a single 640px reading column under the same header.
 
 ### Web app: the Library
 
@@ -418,7 +416,7 @@ Only things that float get a shadow: the floating palettes (the nav pill, the to
 
 ### Named Rules
 
-**The Only Light Is the Lit Card Rule.** Shadows are black and soft. There are no glows anywhere except the soft white Lit glow on an Item that has come back, and its thread. Focus is an outline, never a glow.
+**The Only Light Is the Lit Card Rule.** Shadows are black and soft. There are no glows anywhere except the soft white Lit glow on an Item that has come back, and its thread. Focus is an outline, never a glow. The waitlist does not use the Lit glow at all: a save coming back there is shown by its colour returning, a small lift and the rising dot.
 
 ### Motion
 
@@ -427,11 +425,15 @@ Movement is how depth changes, so it lives here. Everything moves on one curve, 
 - **150ms:** hover and colour changes: a button's fill, a chip's text, an edge brightening.
 - **300ms:** small state changes: the 0.97 press scale and its release, a chip being selected, a toast or a dialog fading and scaling in from 0.98.
 - **600ms:** surfaces arriving: the detail panel sliding in from the right (from below as a sheet), the Cue's fade, the joined card replacing the waitlist form.
-- **900ms:** Resurfacing: a card lighting up, its thread drawing in, its dot rising, the Cue moving into place, the wall fading in, and the staggered rise of the waitlist's parts on load. Rest is slow on purpose; this is the moment the product exists for.
+- **900ms:** Resurfacing: a card lighting up, its thread drawing in, its dot rising, the Cue moving into place, and the waitlist's forgotten save rising in on load. Rest is slow on purpose; this is the moment the product exists for.
 
 Two motions run on their own timing, and they are the only exceptions to the spring: the card wall's drift (44s, `ease-in-out`, alternating, a few pixels to and fro) and the spark that runs along a drawn thread (1.4s, `linear`, repeating). A looping skeleton pulse on a Processing card uses the spring at 900ms, alternating.
 
-**Reduced motion.** Under `prefers-reduced-motion: reduce` nothing animates or transitions, and every part shows in its final, still state: the wall in place without drift, a lit card already lit with its thread drawn (no spark) and its dot risen, the Cue in place, skeleton bars at full opacity, panels and dialogs present without a slide or fade. State still changes; it just changes at once. Nothing that carries meaning is conveyed by motion alone.
+**Scroll.** The waitlist site scrolls through Lenis (`apps/waitlist/src/motion/smooth-scroll.tsx`) on the window's own scroll: a wheel or trackpad scroll eases to rest (`lerp` 0.1, a quick start that settles slowly, like the spring) instead of stepping. Touch keeps the device's native scroll. Under reduced motion Lenis is not mounted and the page scrolls natively.
+
+**Scroll reveal.** Each part of the waitlist page arrives once: the hero on load, as a CSS keyframe (`hero-rise` in `apps/waitlist/src/app/globals.css`) so its words and form are in the server's HTML visible and show without JavaScript; everything below it as a fifth of it scrolls into view (`apps/waitlist/src/motion/reveal.ts`): surfaces arriving, 600ms on the spring, transform and opacity only, parts 60ms apart in reading order. The features heading and intro rise 16px; then the six feature cards rise 24px, one after another. In the closing call to action the four saves drop onto the pile from 12px above (scale 0.96 to 1, 80ms apart), the picture of the pile being built, then the heading, the promise, the form and the fine print rise 16px beneath them. In the hero the headline, the paragraph, the form and the privacy line rise 16px one after another, starting 100ms after load, so the words are readable while the forgotten save is still rising in grey on its own slower timing; the save coming back stays the moment the hero lands on. The nav and the footer never move.
+
+**Reduced motion.** Under `prefers-reduced-motion: reduce` nothing animates or transitions, and every part shows in its final, still state: the wall in place without drift, a lit card already lit with its thread drawn (no spark) and its dot risen, the Cue in place, skeleton bars at full opacity, panels and dialogs present without a slide or fade, the page scrolls natively without Lenis, and the hero and every section below it are already in place. State still changes; it just changes at once. Nothing that carries meaning is conveyed by motion alone.
 
 ## Shapes
 
@@ -450,7 +452,7 @@ The same radius holds at every breakpoint.
 
 ### Imagery
 
-- **On the waitlist wall,** Item cards never carry photographs. Their picture is a flat, seeded "sun over a ridge" placeholder: a sun disc in Primary at 20% and a ridge in Primary at 9% over surface-strong, with the ground below the ridge in canvas at 45%. It is a stand-in that says "a picture was here" without a real one.
+- **On the waitlist,** saves carry real photographs (licensed stock until the product has its own), cropped with `object-fit: cover` and rounded to the Tile radius. Each photo matches its save's title and is readable at the size it is shown. The page carries no photo credit line. Feature illustrations may use real third-party site icons, never drawn look-alikes.
 - **In the Library,** Item cards show the Item's real Thumbnail, cropped with `object-fit: cover` to a 16:9 frame that runs edge to edge across the top of the card and shares its 12px top corners. An Item without a Thumbnail shows no picture area and no placeholder: its card is text only, and the grid's rows absorb the difference. Thumbnails are never overlaid with text or badges.
 
 ## Components
@@ -461,10 +463,10 @@ Every component below is built from the frontmatter tokens; the token names in b
 
 Quiet, solid and tactile. Every button is 40px tall (36px inside a pill), labelled in `card-title` (Resonory Primary 550, 14/20), with a 10px radius (a pill inside a pill), and a 20px icon where it has one, 8px from the label.
 
-- **Primary** (`button-primary`): Off-white fill, On White label. The one filled off-white button per view: the action the view exists for (Save in the Library, Join on the waitlist form, the email's call to action). It may carry a trailing ↵ keycap.
+- **Primary** (`button-primary`): Off-white fill, On White label. The one filled off-white button per view: the action the view exists for (Save in the Library, "Join the waitlist" on each waitlist form, the email's call to action). It may carry a trailing ↵ keycap.
 - **Primary, hover and press** (`button-primary-active`): the fill steps to Pressed White on hover (150ms) and stays there while pressed.
 - **Primary, disabled** (`button-primary-disabled`): Unlit fill, Secondary label, no hover, no press scale, a default cursor. A busy button ("Saving…", "Joining…") takes the disabled look, swaps its label and drops its keycap.
-- **Secondary** (`button-secondary`): Raised fill, Primary label, a 1px Control Edge. Hover brightens the edge to Tertiary (#858585). Used for every action that is not the view's primary, including the waitlist nav's "Join the waitlist" pill, so the form's submit stays the page's one off-white fill.
+- **Secondary** (`button-secondary`): Raised fill, Primary label, a 1px Control Edge. Hover brightens the edge to Tertiary (#858585). Used for every action that is not the view's primary.
 - **Ghost** (`button-ghost`): no fill, no edge, Body label, 12px side padding. Hover lays the Hover Layer over it and lifts the label to Primary. For low-weight actions: Cancel, "Open Library", inline actions in a toast.
 - **Danger** (`button-danger`): Raised fill, Red label and a 1px Red edge, so it reads as destructive on any surface. Hover steps the fill down to Card, where Red still holds 5.1:1; the label and edge stay Red. Used only to confirm a destructive action (Delete in the delete-confirm dialog), never for the action that opens that dialog, which is a ghost or icon button.
 - **Icon** (`button-icon`): a 36px square, 10px radius, no fill, a 20px icon in Secondary. Hover lays the Hover Layer over it and lifts the icon to Primary. It always has an `aria-label`, and a tooltip on hover from 640px.
@@ -481,12 +483,12 @@ A small key etched into the interface, purely decorative (`aria-hidden`), set in
 ### Inputs and fields
 
 - **Text input** (`text-input`): Card fill, a 1px Control Edge, 10px radius, 40px tall, 12px side padding, `body` text in Body, placeholder in Tertiary. Its label sits 8px above it in `label` style, Secondary; help text sits 8px below in `body-sm`, Tertiary.
-- **Search field, the waitlist email field** (`input-search`): Card fill, a 1px Control Edge, 14px radius, the Field rest shadow, `body` text in Primary, padding 6px on the button's side and 16px on the text's. A 20px envelope icon in Tertiary leads from 640px; the primary button docks inside on the right with a 10px radius. Capped at 520px.
+- **Search field, the waitlist email field** (`input-search`): Card fill, a 1px Control Edge, 14px radius, `body` text in Primary, padding 6px on the button's side and 16px on the text's, with the primary button docked inside on the right at a 10px radius. The waitlist's field has no leading icon and is capped at 480px.
 - **Hover:** the edge brightens to Tertiary (#858585) (150ms).
-- **Focus:** the shared Primary outline, 2px at a 2px offset, round the whole field (`:focus-within` for the search field, whose drop shadow stays). The edge does not glow.
+- **Focus:** the shared Primary outline, 2px at a 2px offset, round the whole field (`:focus-within` for the search field, whose drop shadow stays). The edge does not glow. The waitlist's email field is the one exception: on focus its Control Edge brightens to #F0F0F0 at 60% and its fill steps to Raised, with no outline.
 - **Error:** the edge turns Red and a message row below (8px gap) shows a 16px warning icon and the message in `body-sm`, both Red. The field gets `aria-invalid` and is described by the message. The error clears on the next edit.
 - **Disabled:** Muted fill, hairline edge, Tertiary text, no hover.
-- **Success, the waitlist's joined card:** the form is replaced (600ms) by a panel of the same shape on Card: a 24px Green check, the confirmation in `card-title` Primary and the follow-up in `body-sm` Secondary. The proof line under the form (how many have joined) is `mono` in Tertiary.
+- **Success, the waitlist's joined card:** the form is replaced (600ms) by a panel of the same shape on Card: a 24px Green check, the confirmation in `card-title` Primary and the follow-up in `body-sm` Secondary.
 
 ### Tag chips
 
@@ -502,23 +504,32 @@ A small key etched into the interface, purely decorative (`aria-hidden`), set in
 
 ### Item card (signature)
 
-The unit of the Library and of the waitlist wall, and the brand's main material.
+The unit of the Library and of the waitlist's illustrations, and the brand's main material.
 
 - **Library** (`item-card`): Card fill, 12px radius, a 1px hairline edge. The Thumbnail, when there is one, runs edge to edge across the top in a 16:9 frame; below it, 12px padding holds a row with the type badge and the source domain (`mono-sm`, Tertiary, truncated), the title in `card-title` Primary clamped to three whole lines (never cut mid-word; an Item without a title shows its Source URL in `mono-sm`), and the meta line in `mono-sm` Tertiary ("saved in March"), 8px apart. The whole card is one link that opens the detail panel. Hover steps the fill to Raised and lifts the meta from Tertiary to Secondary (150ms); focus is the shared Primary outline round the card; library cards do not scale on press.
 - **Processing** (`item-card-processing`): the same shape and fill, with the source domain in `mono-sm` Tertiary, then skeleton bars in Raised (3px radius, 8px tall, at 100%, 100% and 60% width, 6px apart) where the title and meta will be, and a 16:9 skeleton block where a Thumbnail may be. The bars pulse between 60% and 100% opacity at 900ms on the spring, alternating. It is announced as "Processing" to assistive tech. When processing ends, the real content fades in over 300ms in the same footprint.
 - **Failed:** a Ready card's layout with no Thumbnail, the meta line replaced by "Couldn't read this page" in `body-sm` Red, and a ghost "Retry" button.
-- **Wall** (the waitlist): the same material at wall sizes, drawn in card styles (how a card is drawn, not its Item type): post (avatar, author, time, title, mono counts with small stroked icons), video (a placeholder Thumbnail with a duration and a watched-progress bar), article and link (favicon, domain in mono, title, reading progress), PDF (a Primary page glyph with skeleton lines) and Instagram (a tall placeholder with carousel dots). Each ends in a `mono-sm` meta line in Tertiary ("saved in March", "stopped at 6:40"). At rest each card sits at its own low opacity, as decoration hidden from assistive tech. Scanned, it brightens and lifts 2px. Some cards are stacked, drawn with the Pile edges shadow.
-- **Lit** (an Item that came back, on the wall or in the Library): the card goes fully opaque, gains the Lit glow (a 1px off-white edge and the soft 28px white glow), rises 4 to 6px and scales to 1.035, and a 6px off-white dot rises into its top-right corner. On the wall a 1.5px off-white thread draws to it from the demo, and a spark runs along the thread. Every change is opacity or transform, over 900ms on the spring. Lit is the only state that glows, and it never changes the card's text colours.
+- **Waitlist** (marketing illustrations): Raised fill, 12px radius, no edge, a soft dark drop shadow, 8 to 12px padding: a real photo, a `card-title`-weight title (12 to 14px) and a meta line in Resonory Primary, Secondary ("psyche.co · May"). No type badge, no description line, no mono.
+- **Lit** (an Item that came back, in the Library): the card goes fully opaque, gains the Lit glow (a 1px off-white edge and the soft 28px white glow), rises 4 to 6px and scales to 1.035, and a 6px off-white dot rises into its top-right corner. Every change is opacity or transform, over 900ms on the spring. Lit is the only state that glows, and it never changes the card's text colours.
 
 ### Navigation
 
-- **Waitlist nav** (`nav-pill`): a single floating pill, Card at 90% with a 14px backdrop blur and a hairline edge, 48px tall on phones and 50px from 640px, padded 6px on the button's side and 16px on the logo's. It holds the logo lockup (20 to 22px tall) on the left and the "Join the waitlist" secondary pill button (36px, with a circular ↵ keycap from 640px) on the right, which moves focus straight to the email field. The logo link fades to 88% on hover. On the secondary pages it is sticky at the top with the Palette shadow.
+- **Waitlist header:** the logo symbol alone, 22px tall, in a 44px-tall link on the left. No pill, no button, nothing on the right. The secondary pages use the same header.
 - **App top bar** (`app-topbar`): the canvas, 56px tall, `body-sm` Primary, laid out as in Layout. It has no fill change or shadow of its own; a hairline appears under it once the Library scrolls.
-- **Footer** (the waitlist): a content-sized pill on the canvas with a hairline edge, floating at the bottom centre: an underlined "Privacy" link in Primary (underline at 35%, full on hover) and the copyright in `mono-sm`, Tertiary.
+- **Footer** (the waitlist): a full-width row under a dashed rule (10px dashes and gaps, white at 16%): "© 2026 Resonory" in `body-sm` Tertiary on the left, and on the right a "Privacy" link in Secondary with a 1px underline 4px below the text in Secondary at 50%, solid on hover.
 
-### Browser demo (waitlist)
+### Feature cards (waitlist)
 
-A stylised browser window (tab strip, toolbar, address pill, page) built entirely from the system's surfaces, hairlines and mono meta, on the Window shadow, with the Resonory symbol as its extension button. The traffic-light dots are the only colours outside the system, and they belong to this depiction of a browser alone.
+Six cards on Card (#1D1C1B) with a hairline edge, 12px radius and 24px padding: an illustration, then a `heading` title and a `body` description in Secondary. A card lifts 2px and steps to Raised on hover, and its illustration plays one short story; every card shows its finished state at rest, so a screenshot or a touch screen never sees an empty card.
+
+- **Your saves come back on their own** (large): three stacked app windows. Hover eases your draft back and brings a saved article forward, with a "Fits your draft" tag.
+- **Save any page in one click:** a browser with tabs and the Resonory extension button. Hover clicks it and a small popup says "Saved".
+- **Search by what it's about:** a search field holding a question and two result cards whose titles share none of its words. Hover deletes and retypes the question; the results fade out and ease back in.
+- **A nudge while you browse:** a browser that searches and opens an article; the Cue arrives from the top-right corner ("You saved this 4 months ago").
+- **Bring it back on a date:** an open date picker. Hover picks the 14th (Raised fill, Control Edge) and the save due that day rises in.
+- **Private to you:** six translucent saves behind a "Only you can see your library" pill. Hover fades them further behind the lock.
+
+Window controls (red, yellow, green) and photographs are the only colours, as the No Hue Rule allows. Text in these illustrations is Resonory Primary only, in sentence case.
 
 ### Cue (signature)
 
@@ -542,7 +553,7 @@ When the Library has no Items, or a Tag filter matches none, the grid's place ho
 ### Toast
 
 - **Style** (`toast`): Raised, 12px radius, 10px by 14px padding, the Palette shadow, `body-sm` Body, up to 400px wide. An optional leading 16px icon: a Green check for a confirmation, a Red warning for a failure, whose message is then set in Red too. An optional ghost action sits at the right.
-- **Placement:** bottom centre, 24px from the bottom edge (16px on phones, full width less 32px). Toasts stack 8px apart, newest at the bottom.
+- **Placement:** bottom right, 24px from the bottom and right edges (on phones, 16px from the bottom, full width less 32px). Toasts stack 8px apart, newest at the bottom.
 - **Behaviour:** it rises 8px and fades in over 300ms, stays 4 seconds (a failure stays until dismissed), and fades out over 300ms. It is announced through a `status` live region (`alert` for a failure). Toasts are quiet: one line, no title, never off-white or glowing.
 
 ### Extension popup
@@ -569,7 +580,7 @@ The Welcome email, the early-access email and the Rediscover digest are dark lik
 - **Signature:** the founder's name in Primary at 24px, weight 700, 32px below the body, and the role ("Founder, Resonory") 4px below in 13px Arial, Tertiary (#858585).
 - **Rediscover digest Items:** each Item a row on Card (#1D1C1B, 12px radius, 16px padding, 12px apart): its title as a Primary link in 15px Arial 600, its source and saved date in 12px mono, Tertiary. A 120px-wide Thumbnail sits at the left of the row where the Item has one.
 - **Fine print** (why the User gets the email, how to stop it): 12px Arial in Tertiary, on the canvas below the column's content.
-- The logo lockup is a PNG at 152 by 29px with `alt="Resonory"`, the email's one image apart from digest Thumbnails.
+- The logo is the v2 horizontal lockup as a PNG (`apps/waitlist/public/brand/email-logo.png`, exported at 3x), shown 152px wide and 19px tall to keep the lockup's ratio, with `alt="Resonory"`: the email's one image apart from digest Thumbnails.
 
 ### Logo
 
@@ -586,11 +597,11 @@ The mark is "a note and its echo": two identical pills, the second offset down a
 
 ### Icons
 
-- **Library:** Phosphor (`@phosphor-icons/react`, already used by the waitlist), regular weight only. No other icon set, and no filled, bold or duotone weights, so icons share one stroke.
+- **Library:** Phosphor (`@phosphor-icons/react`), regular weight only, in the product. No filled, bold or duotone weights, so icons share one stroke. No app installs it yet. The waitlist's illustrations take the few interface icons they need (search, lock, arrows, the check) from `lucide-react`, the waitlist's only icon package.
 - **Sizes:** 16px beside `body-sm`, `label` and `mono` text (form messages, chips, toasts); 20px in buttons, icon buttons, the top bar and the popup's state lines. Nothing in between.
 - **Colour:** `currentColor`, taking the colour of the text it sits with: Secondary in icon buttons, Primary on hover, On White on a primary button, Green or Red in a status line. An icon never glows: it is never the resurfacing signal.
 - **Labelling:** a decorative icon beside text is `aria-hidden`; an icon alone in a button carries the button's `aria-label`.
-- **Exceptions:** the wall's small stroked count icons and the Resonory symbol are drawn as inline SVG, because they depict the product rather than act in it.
+- **Exceptions:** the Resonory symbol and the waitlist illustrations' icons are drawn as inline SVG, because they depict the product rather than act in it.
 
 ## Do's and Don'ts
 
@@ -624,18 +635,19 @@ The mark is "a note and its echo": two identical pills, the second offset down a
 - **Don't** set human-facing sentences in mono, or slant a headline's words.
 - **Don't** place an uppercase `label` (12/16, 0.04em) above a headline as an eyebrow; it is for tags, Item type badges, form labels and table headers.
 - **Don't** add coloured shadows, glows other than the lit glow, or a blurred scrim; the scrim is flat `rgb(0 0 0 / 0.6)`.
-- **Don't** use photographs on the waitlist wall (its pictures are the sun-over-ridge placeholder), or overlay text and badges on a Library Thumbnail.
+- **Don't** overlay text and badges on a Library Thumbnail.
 - **Don't** animate layout properties, or use any easing but the spring outside the two exceptions.
-- **Don't** use Caveat anywhere but the one sentence above the waitlist headline.
+- **Don't** use Caveat or any other script face; it is retired.
+- **Don't** show a waitlist count, avatar row or other social proof: the waitlist shows no signup count at any size.
 - **Don't** recolour, tint, outline, glow or redraw the logo, or fill its cut-out: it is one solid colour, #FCFCFC on dark or #131211 on light, from `assets/Resonory-Logo-v2/`.
 
 ### Known gaps
 
 DESIGN.md is ahead of the code. These are known follow-ups, not mistakes to copy:
 
-- **The palette and fonts moved** (December 2026) from the warm Rust and beige system with Spectral, Work Sans and JetBrains Mono to the neutral, off-white system and Resonory Primary and Geist Mono above. No app has moved yet: the waitlist, the web app, the UI package, the extension and the emails all still carry older values, and each moves in its own pass.
-- **The font files** are in the repo, in `packages/ui/fonts/`: `Resonory-primary.woff2` (Resonory Primary, licensed by the founder, variable 200 to 800), `Geist-mono.woff2` and `caveat.ttf`. No app loads them yet: each surface needs an `@font-face` for them (family names `Resonory Primary`, `Geist Mono` and `Caveat`, matching the stacks above) when it moves, and `caveat.ttf` should be converted to WOFF2 first. Until then every surface falls back to the system fonts in the stacks.
-- **The waitlist page** will be redesigned from scratch soon, so it will not be migrated piece by piece. Its theme stylesheet (`apps/waitlist/src/app/globals.css`'s `@theme`, mirrored in `apps/waitlist/src/brand/colors.ts`) and its Welcome email (`apps/waitlist/src/waitlist/welcome-email.ts`, whose colours are named as a frozen old palette) stay as they are until then. How the hero headline marks its key words is settled in that redesign.
-- **The logo** has been redesigned (`assets/Resonory-Logo-v2/`), but no app uses it yet. The old files stay in place until each surface moves: the old kit in `assets/Resonory-Logo/`, the waitlist's drawn logo and icons (`apps/waitlist/src/brand/logo.ts`, `apps/waitlist/src/app/icon.tsx` and `apple-icon.tsx`), the extension's `resonory-logo.png` and `resonory-logo-extended.png` and its toolbar icons, and the emails' `email-logo.png`. The emails' lockup PNG should be re-exported from the horizontal lockup at the size the Emails section gives.
+- **The palette and fonts moved** (December 2026) from the warm Rust and beige system with Spectral, Work Sans and JetBrains Mono to the neutral, off-white system and Resonory Primary and Geist Mono above. The waitlist app (page, share image and Welcome email) has moved; the web app, the UI package and the extension still carry older values, and each moves in its own pass.
+- **The font files** are in the repo, in `packages/ui/fonts/`: `Resonory-primary.woff2` (Resonory Primary, licensed by the founder, variable 200 to 800), `Geist-mono.woff2` and `caveat.ttf`. The waitlist loads Resonory Primary through `next/font/local` in `apps/waitlist/src/app/layout.tsx` and sets nothing else. Its share image needs a static TTF (`ImageResponse` reads neither WOFF2 nor variable fonts), so `apps/waitlist/src/brand/fonts/resonory-primary-display-525.ttf` is an instance of Resonory Primary at the headline setting (opsz 48, weight 525), cut from the WOFF2 with fontTools; its name table still carries the source file's naming, so the licence for shipping that cut should be confirmed. Every other surface needs an `@font-face` for them (family names `Resonory Primary`, `Geist Mono` and `Caveat`, matching the stacks above) when it moves, and `caveat.ttf` should be converted to WOFF2 first. Until then every surface falls back to the system fonts in the stacks.
+- **The waitlist** (`apps/waitlist`) is built to the layout, feature cards and rules above. Its theme stylesheet (`apps/waitlist/src/app/globals.css`'s `@theme`) declares the tokens above by their frontmatter names, mirrored in `apps/waitlist/src/brand/colors.ts` and held to this file by `colors.test.ts`. beUI's Card (`apps/waitlist/components.json`, `src/components/motion/card.tsx`) frames the feature cards, with its shadcn token names mapped onto these tokens in `globals.css`. At 390px the Private card's tile titles wrap past their tiles, as on the canvas. Two of its photos (the Lofoten fjord and the Faroe road, from Wikimedia Commons under CC BY-SA 3.0 and CC BY 2.0) ask for a visible credit, which the page no longer shows; replacing them with photos that need none, or crediting them elsewhere, is still open.
+- **The logo** has been redesigned (`assets/Resonory-Logo-v2/`). The waitlist uses it everywhere: the symbol in the header and the feature cards (inline SVG, `apps/waitlist/src/brand/logo-mark.tsx`), the favicon and Apple touch icon (the kit's `05-Favicon` files, as `apps/waitlist/src/app/favicon.ico`, `icon.svg` and `apple-icon.png`), the share image (the horizontal lockup, read from the kit at build time) and the Welcome email's `email-logo.png`. The kit's horizontal and stacked SVGs set their viewBox at the wordmark's baseline, so the "y" descender (down to 138.11 in the horizontal file's 110-unit frame) is clipped wherever they render as an image; the share image widens the frame, and the files should be re-exported with it. The old files stay in place until each other surface moves: the old kit in `assets/Resonory-Logo/` and the extension's `resonory-logo.png` and `resonory-logo-extended.png` and its toolbar icons.
 - **The UI package** (`packages/ui`: `Button` and `Card`) still has unstyled light-theme placeholders (#ccc and #e5e5e5 borders, 6px and 8px radii), and the web app (`apps/web`) has no Library shell yet: a 720px list on system fonts with `color-scheme: light dark`.
 - **The extension** (`apps/extension/lib/apiKeyForm.css`, `apps/extension/lib/badge.ts`) still uses old colours, a 280px popup and green (#16A34A) and red (#DC2626) badges with white text. Today the popup only shows the signed-out API key form, and a save's only feedback is the toolbar badge; the saving, saved, already saved and error popup states above are the target, and "already saved" also needs the API to recognise a repeat save.

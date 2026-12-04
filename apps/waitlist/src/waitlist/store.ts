@@ -18,6 +18,4 @@ export interface WaitlistStore {
    * Keeps the first time if one is already recorded.
    */
   markWelcomeEmailed(email: string): Promise<void>;
-  /** The number of Waitlist Entries. */
-  count(): Promise<number>;
 }

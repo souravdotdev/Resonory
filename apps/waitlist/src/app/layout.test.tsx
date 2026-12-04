@@ -4,19 +4,26 @@ import RootLayout, { metadata } from "./layout";
 import { SiteNav } from "./site-nav";
 
 // next/font only works inside the Next compiler.
-vi.mock("geist/font/sans", () => ({ GeistSans: { variable: "font-geist-sans" } }));
-vi.mock("geist/font/mono", () => ({ GeistMono: { variable: "font-geist-mono" } }));
+vi.mock("next/font/local", () => ({
+  default: () => ({ variable: "font-resonory-primary" }),
+}));
 
 describe("site metadata", () => {
   it("titles the page with the headline and makes it indexable", () => {
-    expect(metadata.title).toBe("Resonory - You saved it. Resonory brings it back.");
+    expect(metadata.title).toBe("Resonory · Everything you save online, back when you need it");
     expect(String(metadata.metadataBase)).toBe("https://resonory.com/");
     expect(metadata.robots).toEqual({ index: true, follow: true });
   });
 
+  it("describes Resonory with the hero paragraph", () => {
+    expect(metadata.description).toBe(
+      "Resonory keeps the articles, posts and videos you save, then hands them back while you browse or work on something related. No folders, no searching.",
+    );
+  });
+
   it("gives social previews the same title and description", () => {
     expect(metadata.openGraph).toMatchObject({
-      title: "Resonory - You saved it. Resonory brings it back.",
+      title: "Resonory · Everything you save online, back when you need it",
       description: metadata.description,
       url: "/",
       siteName: "Resonory",
@@ -24,7 +31,7 @@ describe("site metadata", () => {
     });
     expect(metadata.twitter).toMatchObject({
       card: "summary_large_image",
-      title: "Resonory - You saved it. Resonory brings it back.",
+      title: "Resonory · Everything you save online, back when you need it",
       description: metadata.description,
     });
   });

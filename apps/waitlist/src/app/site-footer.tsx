@@ -1,26 +1,25 @@
 import Link from "next/link";
-import { LogoLockup } from "@/brand/logo-svg";
 
 /**
- * The footer of the pages other than the waitlist screen (privacy, 404): the
- * logo, the Privacy link and the © line across a full-width bar.
- *
- * Not shared with the waitlist screen's footer: that one is a floating pill
- * without the logo, so one component would change a look.
+ * The footer every page shares: a full-width dashed rule, then "© <this year>
+ * Resonory" on the left and the Privacy link on the right.
  */
 export function SiteFooter() {
   return (
-    <footer className="border-t border-hairline px-4 py-8">
-      <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-4 text-sm text-muted">
-        <LogoLockup className="h-5 w-auto" />
-        <div className="flex items-center gap-6">
+    <footer className="mt-4 text-[13px] leading-5 text-text-muted">
+      <div
+        role="presentation"
+        className="h-px bg-[repeating-linear-gradient(90deg,rgb(255_255_255/0.16)_0_10px,transparent_10px_20px)]"
+      />
+      <div className="px-[clamp(20px,5.56vw,80px)] pt-5 pb-6">
+        <div className="flex items-center justify-between gap-4">
+          <span>&copy; {new Date().getFullYear()} Resonory</span>
           <Link
             href="/privacy"
-            className="rounded-sm transition-colors duration-700 ease-spring hover:text-text focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-text"
+            className="inline-flex min-h-11 items-center rounded-sm text-text-secondary underline decoration-text-secondary/50 decoration-1 underline-offset-4 transition-[text-decoration-color] duration-200 ease-spring hover:text-text-secondary hover:decoration-text-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text-heading"
           >
             Privacy
           </Link>
-          <p className="font-mono text-xs">&copy; {new Date().getFullYear()} Resonory</p>
         </div>
       </div>
     </footer>
