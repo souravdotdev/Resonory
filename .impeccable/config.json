@@ -1,16 +1,3 @@
 {
-  "buildPath": "code",
-  "detector": {
-    "ignoreRules": [],
-    "ignoreFiles": [],
-    "ignoreValues": [
-      {
-        "rule": "broken-image",
-        "value": "*",
-        "files": ["apps/waitlist/src/waitlist/welcome-email.test.ts"],
-        "createdAt": "2026-12-02T11:44:55.307Z",
-        "reason": "Claude: the flagged '<img' strings are regex assertions in a unit test, not rendered markup"
-      }
-    ]
-  }
+  "buildPath": "code"
 }
