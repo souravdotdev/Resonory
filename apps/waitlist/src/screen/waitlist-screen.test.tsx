@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { renderToString } from "react-dom/server";
 import { toast } from "sonner";
 import { JOINED_TOAST } from "@/waitlist/waitlist-form";
 import { WaitlistScreen } from "./waitlist-screen";
@@ -51,12 +52,12 @@ afterEach(() => {
   toast.dismiss();
 });
 
-/** The hero's form and the closing call to action's form, in page order. */
 /** The toasts on screen, by their text. */
 function toastTexts(): string[] {
   return [...document.querySelectorAll("[data-sonner-toast]")].map((t) => t.textContent ?? "");
 }
 
+/** The hero's form and the closing call to action's form, in page order. */
 function forms() {
   return screen.getAllByRole("form", { name: "Join the waitlist" });
 }
@@ -308,7 +309,7 @@ describe("waitlist screen", () => {
     expect(footer.textContent).toBe(`© ${new Date().getFullYear()} ResonoryPrivacy`);
   });
 
-  it("starts the hero on load and the sections below it hidden until they scroll into view", () => {
+  it("hides the sections below the hero until they scroll into view", () => {
     render(<WaitlistScreen />);
 
     expect(
@@ -318,8 +319,24 @@ describe("waitlist screen", () => {
     expect(
       screen.getByRole("heading", { name: "Stop losing the things you save" }).style.opacity,
     ).toBe("0");
-    // The hero rises in on load instead, from the same hidden start.
-    expect(screen.getByRole("heading", { level: 1 }).style.opacity).toBe("0");
+  });
+
+  it("server-renders the hero's words and form visible, so they show without JavaScript", () => {
+    const html = renderToString(<WaitlistScreen />);
+    const hero = new DOMParser()
+      .parseFromString(html, "text/html")
+      .querySelector("h1")!.parentElement!;
+
+    expect(hero.querySelector("h1")?.textContent).toBe(
+      "Everything you save online, back when you need it",
+    );
+    expect(hero.querySelector("form")).toBeTruthy();
+    // Only the forgotten save (role="img") is drawn by motion; the words and
+    // the form rise in CSS and carry no inline hidden state.
+    for (const part of hero.children) {
+      if (part.getAttribute("role") === "img") continue;
+      expect(part.getAttribute("style") ?? "").not.toMatch(/opacity|transform/);
+    }
   });
 
   it("brings the forgotten save back over time", () => {
