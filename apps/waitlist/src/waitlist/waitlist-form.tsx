@@ -15,21 +15,23 @@ export const JOINED_TOAST = "You’re on the list. Check your inbox for your wel
  * A signup form: the email field with its "Join the waitlist" button. Every
  * state is a toast (the page's `Toaster`): a joining toast while the signup
  * is sent, then the joined toast, or an error toast in Red that stays until
- * it is closed or the visitor types again. The field is marked invalid while
- * its error stands. Once joined, the form stays, emptied. Every form on the
+ * it is closed or the visitor types again. While its error stands the field
+ * is marked invalid and described by the same message, kept sr-only, so a
+ * screen reader on the field hears why. Once joined, the form stays, emptied. Every form on the
  * page posts through one `SignupProvider`.
  */
 export function WaitlistForm({ className }: { className?: string }) {
   const { join } = useSignup();
   const fieldId = useId();
   const toastId = useId();
+  const errorId = useId();
   const [email, setEmail] = useState("");
   const [company, setCompany] = useState("");
   const [joining, setJoining] = useState(false);
-  const [invalid, setInvalid] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   function showError(message: string) {
-    setInvalid(true);
+    setError(message);
     toast.error(message, { id: toastId, duration: Infinity, closeButton: true });
   }
 
@@ -44,7 +46,7 @@ export function WaitlistForm({ className }: { className?: string }) {
       return;
     }
 
-    setInvalid(false);
+    setError(null);
     setJoining(true);
     toast.loading(JOINING_TOAST, { id: toastId });
     const failure = await join(parsed.data, company);
@@ -83,12 +85,13 @@ export function WaitlistForm({ className }: { className?: string }) {
           onChange={(event) => {
             setEmail(event.target.value);
             // Fixing the address takes the error away; the next submit checks it again.
-            if (invalid) {
-              setInvalid(false);
+            if (error) {
+              setError(null);
               toast.dismiss(toastId);
             }
           }}
-          aria-invalid={invalid ? true : undefined}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? errorId : undefined}
           className="h-10 min-w-0 flex-auto bg-transparent text-[15px] leading-6 text-text-heading caret-text-heading outline-none placeholder:text-text-muted"
         />
         <button
@@ -99,6 +102,12 @@ export function WaitlistForm({ className }: { className?: string }) {
           {joining ? "Joining…" : "Join the waitlist"}
         </button>
       </div>
+      {/* The toast shows the error; this ties it to the field for screen readers. */}
+      {error && (
+        <p id={errorId} className="sr-only">
+          {error}
+        </p>
+      )}
       {/* Honeypot: hidden from people and screen readers, never focusable. */}
       <div aria-hidden="true" className="sr-only">
         <label>

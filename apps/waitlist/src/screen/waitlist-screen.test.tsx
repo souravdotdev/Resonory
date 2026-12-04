@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
 import { JOINED_TOAST } from "@/waitlist/waitlist-form";
@@ -52,6 +52,11 @@ afterEach(() => {
 });
 
 /** The hero's form and the closing call to action's form, in page order. */
+/** The toasts on screen, by their text. */
+function toastTexts(): string[] {
+  return [...document.querySelectorAll("[data-sonner-toast]")].map((t) => t.textContent ?? "");
+}
+
 function forms() {
   return screen.getAllByRole("form", { name: "Join the waitlist" });
 }
@@ -249,10 +254,16 @@ describe("waitlist screen", () => {
     await user.type(within(hero).getByLabelText("Email address"), "ada@");
     await user.click(within(hero).getByRole("button", { name: "Join the waitlist" }));
 
-    expect(await screen.findByText("Enter a valid email address")).toBeTruthy();
-    expect(within(hero).getByLabelText("Email address").getAttribute("aria-invalid")).toBe("true");
-    expect(within(closing).getByLabelText("Email address").getAttribute("aria-invalid")).toBeNull();
-    // Errors live in the toast, not under the field.
+    await waitFor(() => expect(toastTexts()).toContain("Enter a valid email address"));
+    const heroField = within(hero).getByLabelText("Email address");
+    const closingField = within(closing).getByLabelText("Email address");
+    expect(heroField.getAttribute("aria-invalid")).toBe("true");
+    expect(closingField.getAttribute("aria-invalid")).toBeNull();
+    // The error shows in the toast; the field is only described by it, for screen readers.
+    expect(document.getElementById(heroField.getAttribute("aria-describedby")!)?.className).toBe(
+      "sr-only",
+    );
+    expect(closingField.getAttribute("aria-describedby")).toBeNull();
     expect(within(hero).queryByRole("alert")).toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
   });
@@ -273,9 +284,9 @@ describe("waitlist screen", () => {
     await user.type(within(hero).getByLabelText("Email address"), "ada@example.com");
     await user.click(within(hero).getByRole("button", { name: "Join the waitlist" }));
 
-    expect(
-      await screen.findByText("We could not add you right now. Please try again."),
-    ).toBeTruthy();
+    await waitFor(() =>
+      expect(toastTexts()).toContain("We could not add you right now. Please try again."),
+    );
     expect(screen.queryByText(JOINED_TOAST)).toBeNull();
     expect(screen.getAllByLabelText("Email address")).toHaveLength(2);
   });

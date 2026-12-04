@@ -20,6 +20,17 @@ afterEach(() => {
   toast.dismiss();
 });
 
+/** The text a screen reader hears describing the field, or null. */
+function descriptionOf(field: HTMLElement): string | null {
+  const id = field.getAttribute("aria-describedby");
+  return id ? (document.getElementById(id)?.textContent ?? null) : null;
+}
+
+/** The toasts on screen, by their text. */
+function toastTexts(): string[] {
+  return [...document.querySelectorAll("[data-sonner-toast]")].map((t) => t.textContent ?? "");
+}
+
 function renderForm() {
   render(
     <SignupProvider>
@@ -30,20 +41,22 @@ function renderForm() {
 }
 
 describe("WaitlistForm", () => {
-  it("shows an invalid email as an error toast, and clears it once the visitor types again", async () => {
+  it("shows an invalid email as an error toast and as the field's description, and clears both once the visitor types again", async () => {
     const user = userEvent.setup();
     renderForm();
     const field = screen.getByLabelText("Email address");
 
     await user.type(field, "ada@");
     await user.click(screen.getByRole("button", { name: "Join the waitlist" }));
-    expect(await screen.findByText("Enter a valid email address")).toBeTruthy();
+    await waitFor(() => expect(toastTexts()).toContain("Enter a valid email address"));
     expect(field.getAttribute("aria-invalid")).toBe("true");
+    expect(descriptionOf(field)).toBe("Enter a valid email address");
 
     await user.type(field, "e");
 
-    await waitFor(() => expect(screen.queryByText("Enter a valid email address")).toBeNull());
+    await waitFor(() => expect(toastTexts()).toEqual([]));
     expect(field.getAttribute("aria-invalid")).toBeNull();
+    expect(descriptionOf(field)).toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -95,9 +108,9 @@ describe("WaitlistForm", () => {
     await user.type(screen.getByLabelText("Email address"), "ada@example.com");
     await user.click(screen.getByRole("button", { name: "Join the waitlist" }));
 
-    expect(
-      await screen.findByText("We could not add you right now. Please try again."),
-    ).toBeTruthy();
+    const message = "We could not add you right now. Please try again.";
+    await waitFor(() => expect(toastTexts()).toContain(message));
+    expect(descriptionOf(screen.getByLabelText("Email address"))).toBe(message);
     expect(screen.queryByText(JOINING_TOAST)).toBeNull();
     const button = screen.getByRole("button", { name: "Join the waitlist" });
     expect((button as HTMLButtonElement).disabled).toBe(false);
