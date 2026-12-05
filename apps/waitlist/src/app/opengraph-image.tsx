@@ -12,10 +12,11 @@ export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
 /**
- * The hero's Item photo as a PNG: `ImageResponse` can't read the page's
- * `public/photos/hero-deep-work.webp`, so `brand/images/` keeps a copy.
+ * The hero's Item photo as a JPEG: `ImageResponse` can't read the page's
+ * `public/photos/hero-deep-work.webp`, so `brand/images/` keeps a 112px copy:
+ * twice its 56px slot, small enough to inline in every render.
  */
-const ITEM_PHOTO = "src/brand/images/hero-deep-work.png";
+const ITEM_PHOTO = "src/brand/images/hero-deep-work.jpg";
 
 /** The v2 logo's symbol, the same path `LogoMark` draws in the header. */
 const LOGO_MARK_PATH =
@@ -35,7 +36,7 @@ export default async function OpengraphImage() {
     loadResonoryImageFonts(),
     readFile(join(process.cwd(), ITEM_PHOTO)),
   ]);
-  const photoSrc = `data:image/png;base64,${photo.toString("base64")}`;
+  const photoSrc = `data:image/jpeg;base64,${photo.toString("base64")}`;
 
   return new ImageResponse(
     <div
