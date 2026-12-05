@@ -16,7 +16,7 @@ jobs:
     # Only the integration tests use it: each creates and drops its own database here.
     services:
       postgres:
-        image: postgres:16-alpine
+        image: postgres:17-alpine
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
@@ -61,7 +61,13 @@ jobs:
       - name: Lint, type-check, test, build
         run: pnpm exec turbo run lint check-types test build
 
-      - name: Integration tests (Postgres)
+      # Not a service container: those can't override the image command, and
+      # SeaweedFS needs one. `run` starts SeaweedFS from docker-compose.yml,
+      # waits for it to be healthy, then creates the `thumbnails` bucket.
+      - name: Start SeaweedFS and create the Thumbnail bucket
+        run: docker compose run --rm seaweedfs-init
+
+      - name: Integration tests (Postgres, SeaweedFS)
         run: pnpm test:integration
         env:
           TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
