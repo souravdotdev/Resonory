@@ -27,7 +27,7 @@ This starts:
 
 - **Postgres 17** on `localhost:5433` (db `resonory`, user/pass `postgres`/`postgres`)
 - **Redis 7** on `localhost:6380`, started with `maxmemory-policy noeviction`: BullMQ needs its keys never evicted, or queued Processing jobs can silently disappear
-- **SeaweedFS** with its S3 API on `localhost:8334`. Its dev-only credentials (access key `resonory-dev`, secret `resonory-dev-secret`) are checked in at `infra/seaweedfs/s3.json`; they're not secrets and work only against this local server
+- **SeaweedFS** with its S3 API on `localhost:8334`. Its dev-only credentials (access key `resonory-dev`, secret `resonory-dev-secret`) are checked in at `infra/seaweedfs/s3.json`; they're not secrets and work only against this local server. To look through the stored Thumbnails, open SeaweedFS's file browser at [localhost:8889/buckets/thumbnails/](http://localhost:8889/buckets/thumbnails/). It doesn't ask for the S3 keys, so it's bound to `127.0.0.1` and only reachable from your machine
 - **`seaweedfs-init`**, a one-shot service that creates the private `thumbnails` bucket once SeaweedFS is healthy, then exits. It leaves an existing bucket alone, so running `docker compose up -d` again is always safe
 
 Postgres, Redis and SeaweedFS each keep their data in a volume, so it survives restarts. Stop them with `docker compose down`; add `-v` to also drop the volumes, which resets the database, the queue and every stored Thumbnail together.
