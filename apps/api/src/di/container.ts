@@ -19,7 +19,7 @@ import type { IThumbnailUrlProvider } from "@/domain/providers/IThumbnailUrlProv
 import type { IItemRepository } from "@/domain/repositories/IItemRepository";
 import type { ITagRepository } from "@/domain/repositories/ITagRepository";
 import type { IUserRepository } from "@/domain/repositories/IUserRepository";
-import { env, type Env } from "@/env";
+import { env, type Env, type S3StorageEnv } from "@/env";
 import {
   BetterAuthSessionProvider,
   type SessionApi,
@@ -78,23 +78,17 @@ export function createContainer(): Container {
   if (s3Storage) {
     container
       .bind<S3Client>(TOKENS.ThumbnailS3Client)
-      .toDynamicValue(
-        () =>
-          new S3Client({
-            endpoint: s3Storage.endpoint,
-            region: s3Storage.region,
-            credentials: {
-              accessKeyId: s3Storage.accessKeyId,
-              secretAccessKey: s3Storage.secretAccessKey,
-            },
-            forcePathStyle: s3Storage.forcePathStyle,
-            // The SDK's default adds CRC32 checksums to every request, which not every
-            // S3-compatible store accepts; only send and check them where S3 requires one.
-            requestChecksumCalculation: "WHEN_REQUIRED",
-            responseChecksumValidation: "WHEN_REQUIRED",
-          }),
-      )
+      .toDynamicValue(() => thumbnailS3Client(s3Storage, s3Storage.endpoint))
       .inSingletonScope();
+    // Links are signed for the browser, so at the public endpoint when it differs.
+    if (s3Storage.publicEndpoint === s3Storage.endpoint) {
+      container.bind<S3Client>(TOKENS.ThumbnailSigningS3Client).toService(TOKENS.ThumbnailS3Client);
+    } else {
+      container
+        .bind<S3Client>(TOKENS.ThumbnailSigningS3Client)
+        .toDynamicValue(() => thumbnailS3Client(s3Storage, s3Storage.publicEndpoint))
+        .inSingletonScope();
+    }
     container.bind<string>(TOKENS.ThumbnailBucket).toConstantValue(s3Storage.bucket);
     container
       .bind<IThumbnailUrlProvider>(TOKENS.ThumbnailUrlProvider)
@@ -156,4 +150,21 @@ export function createContainer(): Container {
   container.bind(TOKENS.TagsController).to(TagsController).inSingletonScope();
 
   return container;
+}
+
+/** An S3 client for the Thumbnail bucket, at `endpoint` (the api's own, or the public one for signing). */
+function thumbnailS3Client(s3Storage: S3StorageEnv, endpoint: string): S3Client {
+  return new S3Client({
+    endpoint,
+    region: s3Storage.region,
+    credentials: {
+      accessKeyId: s3Storage.accessKeyId,
+      secretAccessKey: s3Storage.secretAccessKey,
+    },
+    forcePathStyle: s3Storage.forcePathStyle,
+    // The SDK's default adds CRC32 checksums to every request, which not every
+    // S3-compatible store accepts; only send and check them where S3 requires one.
+    requestChecksumCalculation: "WHEN_REQUIRED",
+    responseChecksumValidation: "WHEN_REQUIRED",
+  });
 }

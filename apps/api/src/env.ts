@@ -84,6 +84,9 @@ const fields = z.object({
   S3_FORCE_PATH_STYLE: unsetWhenEmpty(
     z.enum(["true", "false"]).transform((value) => value === "true"),
   ),
+  // Where browsers reach the bucket, for signing Thumbnail links, when that isn't S3_ENDPOINT
+  // (e.g. the api talks to the bucket over a private network address). Defaults to S3_ENDPOINT.
+  S3_PUBLIC_ENDPOINT: unsetWhenEmpty(httpUrl),
   // Unset (the default) trusts no proxy: right when clients reach the API directly.
   // Set it behind a load balancer, or every client shares the proxy's IP (and its rate limits).
   TRUST_PROXY: trustProxy,
@@ -97,17 +100,24 @@ export interface S3StorageEnv {
   secretAccessKey: string;
   bucket: string;
   forcePathStyle: boolean;
+  /** Where browsers reach the bucket: signed Thumbnail links point here. */
+  publicEndpoint: string;
 }
 
-// The S3 settings Thumbnail storage can't work without; S3_REGION and
-// S3_FORCE_PATH_STYLE have defaults.
+// The S3 settings Thumbnail storage can't work without; S3_REGION,
+// S3_FORCE_PATH_STYLE and S3_PUBLIC_ENDPOINT have defaults.
 const REQUIRED_S3_SETTINGS = [
   "S3_ENDPOINT",
   "S3_ACCESS_KEY_ID",
   "S3_SECRET_ACCESS_KEY",
   "S3_BUCKET",
 ] as const;
-const S3_SETTINGS = [...REQUIRED_S3_SETTINGS, "S3_REGION", "S3_FORCE_PATH_STYLE"] as const;
+const S3_SETTINGS = [
+  ...REQUIRED_S3_SETTINGS,
+  "S3_REGION",
+  "S3_FORCE_PATH_STYLE",
+  "S3_PUBLIC_ENDPOINT",
+] as const;
 
 const schema = fields
   .superRefine((value, context) => {
@@ -130,6 +140,7 @@ const schema = fields
       S3_SECRET_ACCESS_KEY,
       S3_BUCKET,
       S3_FORCE_PATH_STYLE,
+      S3_PUBLIC_ENDPOINT,
       ...rest
     }) => {
       // The refinement above has refused a partial configuration, so with the
@@ -143,6 +154,7 @@ const schema = fields
               secretAccessKey: S3_SECRET_ACCESS_KEY,
               bucket: S3_BUCKET,
               forcePathStyle: S3_FORCE_PATH_STYLE ?? false,
+              publicEndpoint: S3_PUBLIC_ENDPOINT ?? S3_ENDPOINT,
             }
           : null;
       return { ...rest, s3Storage };

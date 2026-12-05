@@ -112,6 +112,30 @@ describe("the production container", () => {
     SLOW_CONTAINER_TEST_TIMEOUT,
   );
 
+  // The api may reach the bucket at an address browsers can't (a private network one);
+  // links are signed for the public address, while deletion stays on the api's own.
+  it(
+    "signs Thumbnail links at the public endpoint and deletes through the api's own",
+    async () => {
+      const { container, tokens } = await productionContainer({
+        S3_ENDPOINT: "http://bucket.internal:8333",
+        S3_PUBLIC_ENDPOINT: "https://bucket.example.com",
+      });
+      const provider = container.get<{ resolve(key: string): Promise<string | null> }>(
+        tokens.ThumbnailUrlProvider,
+      );
+      const storeClient = container.get<S3Client>(tokens.ThumbnailS3Client);
+
+      const url = await provider.resolve("user-1/item-1.webp");
+
+      expect(url?.startsWith("https://bucket.example.com/thumbnails/user-1/item-1.webp?")).toBe(
+        true,
+      );
+      expect((await storeClient.config.endpoint?.())?.hostname).toBe("bucket.internal");
+    },
+    SLOW_CONTAINER_TEST_TIMEOUT,
+  );
+
   it(
     "deletes Thumbnail objects with S3 when it's configured",
     async () => {
@@ -173,6 +197,7 @@ describe("the production container", () => {
       expect(container.isBound(tokens.ThumbnailUrlProvider)).toBe(false);
       expect(container.isBound(tokens.ThumbnailStore)).toBe(false);
       expect(container.isBound(tokens.ThumbnailS3Client)).toBe(false);
+      expect(container.isBound(tokens.ThumbnailSigningS3Client)).toBe(false);
       expect(container.isBound(tokens.ThumbnailBucket)).toBe(false);
     },
     SLOW_CONTAINER_TEST_TIMEOUT,

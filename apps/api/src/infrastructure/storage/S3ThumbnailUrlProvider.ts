@@ -20,7 +20,7 @@ const SIGNED_URL_EXPIRY = 60 * 60;
 @injectable()
 export class S3ThumbnailUrlProvider implements IThumbnailUrlProvider {
   constructor(
-    @inject(TOKENS.ThumbnailS3Client) private readonly client: S3Client,
+    @inject(TOKENS.ThumbnailSigningS3Client) private readonly client: S3Client,
     @inject(TOKENS.ThumbnailBucket) private readonly bucket: string,
   ) {}
 

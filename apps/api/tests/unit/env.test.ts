@@ -19,7 +19,7 @@ const s3Env = {
   S3_BUCKET: "thumbnails",
   S3_FORCE_PATH_STYLE: "true",
 };
-const S3_SETTINGS = Object.keys(s3Env);
+const S3_SETTINGS = [...Object.keys(s3Env), "S3_PUBLIC_ENDPOINT"];
 
 // env.ts validates process.env once, at import time, so each test stubs the
 // environment and then imports a fresh copy of the module.
@@ -123,8 +123,27 @@ describe("api env", () => {
       secretAccessKey: "resonory-dev-secret",
       bucket: "thumbnails",
       forcePathStyle: true,
+      publicEndpoint: "http://localhost:8334",
     });
   });
+
+  // Thumbnail links are signed for the browser, which may not reach the endpoint the
+  // api talks to (a private network address, say).
+  it("signs Thumbnail links at S3_PUBLIC_ENDPOINT when it's set", async () => {
+    const env = await loadEnv({ ...s3Env, S3_PUBLIC_ENDPOINT: "https://bucket.example.com" });
+
+    expect(env.s3Storage?.endpoint).toBe("http://localhost:8334");
+    expect(env.s3Storage?.publicEndpoint).toBe("https://bucket.example.com");
+  });
+
+  it.each(["bucket.example.com", "ftp://bucket.example.com"])(
+    "refuses a public S3 endpoint that isn't an http(s) URL (%s)",
+    async (endpoint) => {
+      await expect(loadEnv({ ...s3Env, S3_PUBLIC_ENDPOINT: endpoint })).rejects.toThrow(
+        "S3_PUBLIC_ENDPOINT",
+      );
+    },
+  );
 
   it("defaults the S3 region to us-east-1 and path-style addressing to off", async () => {
     const env = await loadEnv({ ...s3Env, S3_REGION: undefined, S3_FORCE_PATH_STYLE: undefined });
@@ -174,12 +193,11 @@ describe("api env", () => {
     await expect(loadEnv({ ...s3Env, S3_BUCKET: "" })).rejects.toThrow("S3_BUCKET");
   });
 
-  it.each([["S3_REGION"], ["S3_FORCE_PATH_STYLE"]])(
-    "refuses to start with only %s set",
-    async (name) => {
-      await expect(loadEnv({ [name]: s3Env[name as keyof typeof s3Env] })).rejects.toThrow(
-        "S3_ENDPOINT",
-      );
-    },
-  );
+  it.each([
+    ["S3_REGION", s3Env.S3_REGION],
+    ["S3_FORCE_PATH_STYLE", s3Env.S3_FORCE_PATH_STYLE],
+    ["S3_PUBLIC_ENDPOINT", "https://bucket.example.com"],
+  ])("refuses to start with only %s set", async (name, value) => {
+    await expect(loadEnv({ [name]: value })).rejects.toThrow("S3_ENDPOINT");
+  });
 });

@@ -29,6 +29,11 @@ export const TOKENS = {
   QueueProvider: Symbol("IQueueProvider"),
   /** The S3 client for the Thumbnail bucket (`S3Client`); bound only when S3 storage is configured. */
   ThumbnailS3Client: Symbol("ThumbnailS3Client"),
+  /**
+   * The S3 client Thumbnail links are signed with (`S3Client`), at the endpoint browsers
+   * reach; the Thumbnail S3 client itself when that's the same. Bound only when S3 storage is configured.
+   */
+  ThumbnailSigningS3Client: Symbol("ThumbnailSigningS3Client"),
   /** The bucket Thumbnails are kept in, by name (`string`); bound only when S3 storage is configured. */
   ThumbnailBucket: Symbol("ThumbnailBucket"),
   /** Signs links to Thumbnails (`IThumbnailUrlProvider`); bound only when S3 storage is configured. */
