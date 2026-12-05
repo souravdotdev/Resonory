@@ -86,9 +86,9 @@ That's fine for anything bundler-based — but plain `node` cannot execute raw T
 
 **Dependency injection** (`apps/api`, `apps/worker`): InversifyJS + `reflect-metadata`, one container in the API (`src/di/container.ts`) and one per worker process in the worker (`src/di/processingContainer.ts`, `src/di/taggingContainer.ts`) — see [Clean Architecture](./clean-architecture.md)
 
-**Database** (schema and migrations in `packages/db`, queries in `apps/api`'s infrastructure layer): Drizzle ORM, drizzle-kit (migrations/studio CLI), `postgres` (postgres.js driver), PostgreSQL 16 (Docker)
+**Database** (schema and migrations in `packages/db`, queries in `apps/api`'s infrastructure layer): Drizzle ORM, drizzle-kit (migrations/studio CLI), `postgres` (postgres.js driver), PostgreSQL 17 (Docker)
 
-**Redis** (connection in `packages/db`): ioredis, Redis 7 (Docker); today it backs the API's rate-limit store
+**Redis** (connection in `packages/db`): ioredis, Redis 7 (Docker, `maxmemory-policy noeviction`, see [Queue](./queue.md#redis-must-never-evict-keys)); today it backs the API's rate-limit store
 
 **Logging** (`packages/logger`): Pino, `pino-pretty` (dev only) — see [Logging](./logging.md)
 
@@ -96,7 +96,9 @@ That's fine for anything bundler-based — but plain `node` cannot execute raw T
 
 **Formatting**: Prettier 3
 
-**Local infra**: Docker Compose (Postgres + Redis)
+**Thumbnail storage** (`apps/api`, `apps/worker`): a private S3-compatible bucket, reached through the AWS SDK's S3 client (`@aws-sdk/client-s3`, plus `@aws-sdk/s3-request-presigner` in the API to sign links) and configured by the `S3_*` settings: SeaweedFS locally, a Railway Bucket in production ([Items ADR 0002](./contexts/items/adr/0002-thumbnails-are-resized-by-the-worker-and-kept-in-private-supabase-storage.md), [Environment Variables](./environment-variables.md#thumbnail-storage-s3-settings))
+
+**Local infra**: Docker Compose (Postgres 17, Redis 7, and SeaweedFS with its S3 API and a one-shot `seaweedfs-init` that creates the `thumbnails` bucket; see [Getting Started](./getting-started.md#local-services))
 
 See [Code Quality](./code-quality.md) for how lint/format/type-check are wired together, and [Getting Started](./getting-started.md) for running everything locally.
 
