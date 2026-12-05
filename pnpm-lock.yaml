@@ -333,9 +333,6 @@ importers:
       '@resonory/shared':
         specifier: workspace:*
         version: link:../../packages/shared
-      '@supabase/storage-js':
-        specifier: ^2.118.0
-        version: 2.118.0
       bullmq:
         specifier: ^6.3.15
         version: 6.3.15(ioredis@6.0.0)

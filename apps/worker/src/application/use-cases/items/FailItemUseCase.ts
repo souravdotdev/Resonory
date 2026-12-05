@@ -22,7 +22,7 @@ import { thumbnailKeyOf } from "@/domain/rules/thumbnailKey";
 export class FailItemUseCase {
   constructor(
     @inject(WORKER_TOKENS.ItemRepository) private readonly items: IItemRepository,
-    // Unbound without Supabase Storage configured: then there's no object to delete.
+    // Unbound without the S3 bucket configured: then there's no object to delete.
     @inject(WORKER_TOKENS.ThumbnailStore)
     @optional()
     private readonly thumbnails: IThumbnailStore | null = null,
