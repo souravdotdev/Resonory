@@ -96,7 +96,7 @@ That's fine for anything bundler-based — but plain `node` cannot execute raw T
 
 **Formatting**: Prettier 3
 
-**Thumbnail storage** (`apps/api`, `apps/worker`): a private S3-compatible bucket, reached through the AWS SDK's S3 client (`@aws-sdk/client-s3`, plus `@aws-sdk/s3-request-presigner` in the API to sign links) and configured by the `S3_*` settings: SeaweedFS locally, a Railway Bucket in production ([Items ADR 0002](./contexts/items/adr/0002-thumbnails-are-resized-by-the-worker-and-kept-in-private-supabase-storage.md), [Environment Variables](./environment-variables.md#thumbnail-storage-s3-settings))
+**Thumbnail storage** (`apps/api`, `apps/worker`): a private S3-compatible bucket, reached through the AWS SDK's S3 client (`@aws-sdk/client-s3`, plus `@aws-sdk/s3-request-presigner` in the API to sign links) and configured by the `S3_*` settings: SeaweedFS locally, a Railway Bucket in production ([Items ADR 0008](./contexts/items/adr/0008-thumbnails-are-kept-in-a-private-s3-compatible-bucket.md), [Environment Variables](./environment-variables.md#thumbnail-storage-s3-settings))
 
 **Local infra**: Docker Compose (Postgres 17, Redis 7, and SeaweedFS with its S3 API and a one-shot `seaweedfs-init` that creates the `thumbnails` bucket; see [Getting Started](./getting-started.md#local-services))
 
