@@ -1,4 +1,5 @@
 import "reflect-metadata";
+import type { S3Client } from "@aws-sdk/client-s3";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { TOKENS } from "@/di/tokens";
 
@@ -144,6 +145,20 @@ describe("the production container", () => {
 
       const credential = new URL(url!).searchParams.get("X-Amz-Credential");
       expect(credential).toMatch(/^resonory-dev\/\d{8}\/eu-west-1\/s3\/aws4_request$/);
+    },
+    SLOW_CONTAINER_TEST_TIMEOUT,
+  );
+
+  // The AWS SDK's default sends CRC32 checksums on every request, which not every
+  // S3-compatible store accepts; WHEN_REQUIRED sends them only where S3 demands one.
+  it(
+    "computes and checks S3 checksums only when an operation requires one",
+    async () => {
+      const { container, tokens } = await productionContainer();
+      const client = container.get<S3Client>(tokens.ThumbnailS3Client);
+
+      expect(await client.config.requestChecksumCalculation()).toBe("WHEN_REQUIRED");
+      expect(await client.config.responseChecksumValidation()).toBe("WHEN_REQUIRED");
     },
     SLOW_CONTAINER_TEST_TIMEOUT,
   );

@@ -88,6 +88,10 @@ export function createContainer(): Container {
               secretAccessKey: s3Storage.secretAccessKey,
             },
             forcePathStyle: s3Storage.forcePathStyle,
+            // The SDK's default adds CRC32 checksums to every request, which not every
+            // S3-compatible store accepts; only send and check them where S3 requires one.
+            requestChecksumCalculation: "WHEN_REQUIRED",
+            responseChecksumValidation: "WHEN_REQUIRED",
           }),
       )
       .inSingletonScope();
