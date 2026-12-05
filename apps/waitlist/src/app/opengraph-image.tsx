@@ -7,7 +7,7 @@ import { FORGOTTEN_SAVE_NEW_META, FORGOTTEN_SAVE_TITLE } from "@/screen/hero-cop
 import { SHARE_HEADLINE_LINES } from "./share-image-copy";
 
 export const alt =
-  "Resonory: Everything you save online, back when you need it. A forgotten save, A guide to deep, focused work, comes back above a waitlist signup.";
+  'Resonory: Everything you save online, back when you need it. A forgotten save, "A guide to deep, focused work", comes back above a waitlist signup at resonory.com.';
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
