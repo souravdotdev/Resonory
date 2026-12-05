@@ -101,6 +101,13 @@ The local values are the Compose SeaweedFS's, with its checked-in dev-only keys 
 - **Checked at startup.** An `S3_ENDPOINT` or `S3_PUBLIC_ENDPOINT` that isn't an http(s) URL, or an `S3_FORCE_PATH_STYLE` other than `true` or `false`, refuses to start.
 - **The bucket must already exist.** Compose creates it locally (`seaweedfs-init`); in production it's created once by hand. Neither app ever creates it ([Items ADR 0008](./contexts/items/adr/0008-thumbnails-are-kept-in-a-private-s3-compatible-bucket.md)).
 
+**Before deploying the API, check one real signed link.** The unit and integration tests sign against SeaweedFS (path-style), not the production bucket. With the production `S3_*` settings, run the API, sign one Thumbnail link (`GET /items` for a User with a Thumbnail), and open it in a browser:
+
+1. It loads the image: the settings are right.
+2. It fails to resolve, or answers 404 or `NoSuchBucket`: the URL style is wrong for the host. `S3_FORCE_PATH_STYLE` defaults to `false` (`<bucket>.<endpoint host>`), which suits Railway's virtual-hosted URLs; set it to `true` if the host wants `<endpoint>/<bucket>/<key>`.
+3. It answers 403 `SignatureDoesNotMatch`: the link was signed for a host other than the one in it. With `S3_PUBLIC_ENDPOINT` set, it must be the exact host browsers use for the bucket.
+4. It can't connect: the link points at an address browsers can't reach, so set `S3_PUBLIC_ENDPOINT` to the bucket's public endpoint.
+
 **The secret key belongs only on the server.** It can read and delete every Thumbnail in the bucket, so in a real deploy it goes only in server-side `.env` files and the deploy's secret store: never in `apps/web`, never behind a `NEXT_PUBLIC_` prefix, never in a client bundle, a log or a commit (see [Security](./security.md#thumbnail-storage)). The local dev keys are the exception: they work only against the local SeaweedFS, so they're checked in.
 
 `TEST_S3_ENDPOINT`, `TEST_S3_REGION`, `TEST_S3_ACCESS_KEY_ID`, `TEST_S3_SECRET_ACCESS_KEY`, `TEST_S3_BUCKET` and `TEST_S3_FORCE_PATH_STYLE` aren't read from `.env`: they're optional shell variables for `pnpm test:integration`, the S3 server the storage integration tests run against. Unset, each defaults to the Compose SeaweedFS value above. See [Testing](./testing.md#storage-integration-tests).
