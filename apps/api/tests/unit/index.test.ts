@@ -19,8 +19,10 @@ const validEnv = {
   WEB_ORIGIN: "http://localhost:3000",
   EXTENSION_ORIGIN: "chrome-extension://abcdefghijklmnopabcdefghijklmnop",
   DATABASE_URL: "postgres://postgres:postgres@localhost:5433/resonory",
-  SUPABASE_URL: "https://project.supabase.co",
-  SUPABASE_SERVICE_ROLE_KEY: "service-role-key",
+  S3_ENDPOINT: "http://localhost:8334",
+  S3_ACCESS_KEY_ID: "resonory-dev",
+  S3_SECRET_ACCESS_KEY: "resonory-dev-secret",
+  S3_BUCKET: "thumbnails",
 };
 
 afterEach(() => {

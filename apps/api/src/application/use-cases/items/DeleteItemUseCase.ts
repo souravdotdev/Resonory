@@ -16,8 +16,8 @@ export type DeleteItemInput = ItemRef;
  * already deleted, is a `NotFoundError`, so nothing reveals whose an Item is.
  *
  * The row goes first, then the Item's Thumbnail object at its fixed key,
- * whatever the row's `thumbnail_key` said. With no Thumbnail store (Supabase
- * Storage isn't configured), that step is skipped. A Storage failure never
+ * whatever the row's `thumbnail_key` said. With no Thumbnail store (Thumbnail
+ * storage isn't configured), that step is skipped. A Storage failure never
  * stops Item deletion: it's logged with the User, Item and key instead.
  */
 @injectable()

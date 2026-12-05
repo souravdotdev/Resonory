@@ -17,6 +17,8 @@ const env: Env = {
   GOOGLE_CLIENT_SECRET: "google-client-secret",
   WEB_ORIGIN: "https://allowed.example.com",
   EXTENSION_ORIGIN: "chrome-extension://abcdefghijklmnopabcdefghijklmnop",
+  // No Thumbnail storage.
+  s3Storage: null,
 };
 
 // A minimal container: just what buildApp needs to come up (no auth/items

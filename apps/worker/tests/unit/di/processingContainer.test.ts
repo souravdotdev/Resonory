@@ -1,4 +1,6 @@
 import "reflect-metadata";
+import type { S3Client } from "@aws-sdk/client-s3";
+import { Container } from "inversify";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { WORKER_TOKENS } from "@/di/tokens";
 import { createRecordingLogger } from "../testLogger";
@@ -23,10 +25,22 @@ async function productionContainer() {
   return { container: createProcessingContainer(), tokens };
 }
 
-// The Thumbnail store is bound only with Supabase Storage configured.
-function stubSupabaseStorage() {
-  vi.stubEnv("SUPABASE_URL", "https://project.supabase.co");
-  vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "service-role-key");
+// The Thumbnail store is bound only with the S3 bucket configured: here, the local SeaweedFS's settings.
+const S3_SETTINGS = {
+  S3_ENDPOINT: "http://localhost:8334",
+  S3_ACCESS_KEY_ID: "resonory-dev",
+  S3_SECRET_ACCESS_KEY: "resonory-dev-secret",
+  S3_BUCKET: "thumbnails",
+  S3_FORCE_PATH_STYLE: "true",
+};
+
+function stubS3Storage() {
+  for (const [name, value] of Object.entries(S3_SETTINGS)) vi.stubEnv(name, value);
+}
+
+// A developer's shell may export S3_* settings, so a test wanting none empties them all.
+function stubNoS3Storage() {
+  for (const name of [...Object.keys(S3_SETTINGS), "S3_REGION"]) vi.stubEnv(name, "");
 }
 
 // Each test imports the whole container graph afresh, openai's SDK included. That
@@ -48,7 +62,7 @@ describe("the processing worker's production container", () => {
       (name) => !(TAGGING_ONLY as readonly string[]).includes(name),
     ),
   )("resolves WORKER_TOKENS.%s", async (name) => {
-    stubSupabaseStorage();
+    stubS3Storage();
     const { container, tokens } = await productionContainer();
 
     expect(container.get(tokens[name])).toBeDefined();
@@ -62,66 +76,81 @@ describe("the processing worker's production container", () => {
     expect(container.isBound(tokens.TagItemUseCase)).toBe(false);
   });
 
-  it("keeps Thumbnails in Supabase Storage when it is configured", async () => {
-    stubSupabaseStorage();
+  it("keeps Thumbnails in the S3 bucket when it is configured", async () => {
+    stubS3Storage();
     const { container, tokens } = await productionContainer();
-    const { SupabaseThumbnailStore } =
-      await import("@/infrastructure/storage/SupabaseThumbnailStore");
+    const { S3ThumbnailStore } = await import("@/infrastructure/storage/S3ThumbnailStore");
 
-    expect(container.get(tokens.ThumbnailStore)).toBeInstanceOf(SupabaseThumbnailStore);
+    expect(container.get(tokens.ThumbnailStore)).toBeInstanceOf(S3ThumbnailStore);
+    expect(container.get(tokens.ThumbnailBucket)).toBe("thumbnails");
+    expect(container.isBound(tokens.ThumbnailS3Client)).toBe(true);
   });
 
-  it.each([
-    ["SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"],
-    ["SUPABASE_SERVICE_ROLE_KEY", "SUPABASE_URL"],
-  ])("starts without Thumbnails when %s is missing", async (missing, set) => {
-    vi.stubEnv(missing, "");
-    vi.stubEnv(set, set === "SUPABASE_URL" ? "https://project.supabase.co" : "service-role-key");
+  // The AWS SDK's default adds CRC32 checksums to every upload, which not every
+  // S3-compatible store accepts; WHEN_REQUIRED sends them only where S3 demands one.
+  it("computes and checks S3 checksums only when an operation requires one", async () => {
+    stubS3Storage();
+    const { container, tokens } = await productionContainer();
+    const client = container.get<S3Client>(tokens.ThumbnailS3Client);
+
+    expect(await client.config.requestChecksumCalculation()).toBe("WHEN_REQUIRED");
+    expect(await client.config.responseChecksumValidation()).toBe("WHEN_REQUIRED");
+  });
+
+  it("starts without Thumbnails when no S3 setting is given", async () => {
+    stubNoS3Storage();
     const { container, tokens } = await productionContainer();
 
     // ProcessItemUseCase then gets no store, and downloads no image.
     expect(container.isBound(tokens.ThumbnailStore)).toBe(false);
+    expect(container.isBound(tokens.ThumbnailS3Client)).toBe(false);
     expect(container.get(tokens.ProcessItemUseCase)).toBeDefined();
   });
 
-  // As in the API: a URL that is set must be an http(s) one, even without the key.
-  it.each([
-    ["project.supabase.co", "service-role-key"],
-    ["ftp://project.supabase.co", "service-role-key"],
-    ["ftp://project.supabase.co", ""],
-  ])("refuses to start when SUPABASE_URL is %s", async (url, key) => {
-    vi.stubEnv("SUPABASE_URL", url);
-    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", key);
+  it("refuses to start when only some S3 settings are given", async () => {
+    stubS3Storage();
+    vi.stubEnv("S3_SECRET_ACCESS_KEY", "");
 
-    await expect(productionContainer()).rejects.toThrow("SUPABASE_URL");
+    await expect(productionContainer()).rejects.toThrow("S3_SECRET_ACCESS_KEY");
+  });
+
+  it("refuses to start when S3_ENDPOINT isn't an http(s) URL", async () => {
+    stubS3Storage();
+    vi.stubEnv("S3_ENDPOINT", "ftp://localhost:8334");
+
+    await expect(productionContainer()).rejects.toThrow("S3_ENDPOINT");
   });
 });
 
-describe("thumbnailStore", () => {
-  it.each([
-    ["SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"],
-    ["SUPABASE_SERVICE_ROLE_KEY", "SUPABASE_URL"],
-  ])(
-    "warns, with no Item id bound, that Thumbnails are off when %s is missing",
-    async (missing, set) => {
-      vi.stubEnv(missing, "");
-      vi.stubEnv(set, set === "SUPABASE_URL" ? "https://project.supabase.co" : "service-role-key");
-      vi.stubEnv("DATABASE_URL", "postgres://postgres:postgres@localhost:5433/resonory");
-      vi.resetModules();
-      const { thumbnailStore } = await import("@/di/processingContainer");
-      const logger = createRecordingLogger();
+describe("bindThumbnailStore", () => {
+  it("warns, with no Item id bound, that Thumbnails are off when no S3 setting is given", async () => {
+    stubNoS3Storage();
+    vi.stubEnv("DATABASE_URL", "postgres://postgres:postgres@localhost:5433/resonory");
+    vi.resetModules();
+    const { bindThumbnailStore } = await import("@/di/processingContainer");
+    const logger = createRecordingLogger();
 
-      const store = thumbnailStore(logger);
+    bindThumbnailStore(new Container(), logger);
 
-      expect(store).toBeNull();
-      expect(logger.logs).toEqual([
-        {
-          level: "warn",
-          bindings: {},
-          fields: {},
-          msg: "Supabase Storage isn't configured; Items get no Thumbnails",
-        },
-      ]);
-    },
-  );
+    expect(logger.logs).toEqual([
+      {
+        level: "warn",
+        bindings: {},
+        fields: {},
+        msg: "S3 storage isn't configured; Items get no Thumbnails",
+      },
+    ]);
+  });
+
+  it("warns of nothing when the S3 bucket is configured", async () => {
+    stubS3Storage();
+    vi.stubEnv("DATABASE_URL", "postgres://postgres:postgres@localhost:5433/resonory");
+    vi.resetModules();
+    const { bindThumbnailStore } = await import("@/di/processingContainer");
+    const logger = createRecordingLogger();
+
+    bindThumbnailStore(new Container(), logger);
+
+    expect(logger.logs).toEqual([]);
+  });
 });

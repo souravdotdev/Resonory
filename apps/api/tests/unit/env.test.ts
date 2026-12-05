@@ -10,6 +10,17 @@ const validEnv = {
   EXTENSION_ORIGIN: "chrome-extension://abcdefghijklmnopabcdefghijklmnop",
 };
 
+// Every Thumbnail storage setting, as the local SeaweedFS in docker-compose.yml takes them.
+const s3Env = {
+  S3_ENDPOINT: "http://localhost:8334",
+  S3_REGION: "eu-west-1",
+  S3_ACCESS_KEY_ID: "resonory-dev",
+  S3_SECRET_ACCESS_KEY: "resonory-dev-secret",
+  S3_BUCKET: "thumbnails",
+  S3_FORCE_PATH_STYLE: "true",
+};
+const S3_SETTINGS = [...Object.keys(s3Env), "S3_PUBLIC_ENDPOINT"];
+
 // env.ts validates process.env once, at import time, so each test stubs the
 // environment and then imports a fresh copy of the module.
 function loadEnv(overrides: Record<string, string | undefined> = {}) {
@@ -22,8 +33,7 @@ function loadEnv(overrides: Record<string, string | undefined> = {}) {
 
 beforeEach(() => {
   vi.stubEnv("AUTH_COOKIE_DOMAIN", undefined);
-  vi.stubEnv("SUPABASE_URL", undefined);
-  vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", undefined);
+  for (const name of S3_SETTINGS) vi.stubEnv(name, undefined);
   vi.stubEnv("TRUST_PROXY", undefined);
 });
 
@@ -100,42 +110,94 @@ describe("api env", () => {
   it("leaves Thumbnail storage unconfigured by default", async () => {
     const env = await loadEnv();
 
-    expect(env.SUPABASE_URL).toBeUndefined();
-    expect(env.SUPABASE_SERVICE_ROLE_KEY).toBeUndefined();
+    expect(env.s3Storage).toBeNull();
   });
 
-  it("accepts a Supabase Storage configuration", async () => {
-    const env = await loadEnv({
-      SUPABASE_URL: "https://project.supabase.co",
-      SUPABASE_SERVICE_ROLE_KEY: "service-role-key",
+  it("accepts a complete S3 configuration", async () => {
+    const env = await loadEnv(s3Env);
+
+    expect(env.s3Storage).toEqual({
+      endpoint: "http://localhost:8334",
+      region: "eu-west-1",
+      accessKeyId: "resonory-dev",
+      secretAccessKey: "resonory-dev-secret",
+      bucket: "thumbnails",
+      forcePathStyle: true,
+      publicEndpoint: "http://localhost:8334",
     });
-
-    expect(env.SUPABASE_URL).toBe("https://project.supabase.co");
-    expect(env.SUPABASE_SERVICE_ROLE_KEY).toBe("service-role-key");
   });
 
-  it.each(["project.supabase.co", "ftp://project.supabase.co"])(
-    "refuses a Supabase URL that isn't an http(s) URL (%s)",
-    async (url) => {
-      await expect(
-        loadEnv({ SUPABASE_URL: url, SUPABASE_SERVICE_ROLE_KEY: "key" }),
-      ).rejects.toThrow("SUPABASE_URL");
+  // Thumbnail links are signed for the browser, which may not reach the endpoint the
+  // api talks to (a private network address, say).
+  it("signs Thumbnail links at S3_PUBLIC_ENDPOINT when it's set", async () => {
+    const env = await loadEnv({ ...s3Env, S3_PUBLIC_ENDPOINT: "https://bucket.example.com" });
+
+    expect(env.s3Storage?.endpoint).toBe("http://localhost:8334");
+    expect(env.s3Storage?.publicEndpoint).toBe("https://bucket.example.com");
+  });
+
+  it.each(["bucket.example.com", "ftp://bucket.example.com"])(
+    "refuses a public S3 endpoint that isn't an http(s) URL (%s)",
+    async (endpoint) => {
+      await expect(loadEnv({ ...s3Env, S3_PUBLIC_ENDPOINT: endpoint })).rejects.toThrow(
+        "S3_PUBLIC_ENDPOINT",
+      );
     },
   );
 
-  // As in the worker: an empty value is unset, and half a configuration starts
-  // without Thumbnails (the container binds no Thumbnail provider).
-  it("treats empty Supabase settings as unset", async () => {
-    const env = await loadEnv({ SUPABASE_URL: "", SUPABASE_SERVICE_ROLE_KEY: "" });
+  it("defaults the S3 region to us-east-1 and path-style addressing to off", async () => {
+    const env = await loadEnv({ ...s3Env, S3_REGION: undefined, S3_FORCE_PATH_STYLE: undefined });
 
-    expect(env.SUPABASE_URL).toBeUndefined();
-    expect(env.SUPABASE_SERVICE_ROLE_KEY).toBeUndefined();
+    expect(env.s3Storage?.region).toBe("us-east-1");
+    expect(env.s3Storage?.forcePathStyle).toBe(false);
+  });
+
+  it("reads S3_FORCE_PATH_STYLE=false as off", async () => {
+    const env = await loadEnv({ ...s3Env, S3_FORCE_PATH_STYLE: "false" });
+
+    expect(env.s3Storage?.forcePathStyle).toBe(false);
+  });
+
+  it.each(["yes", "1", "TRUE"])("refuses S3_FORCE_PATH_STYLE=%s", async (value) => {
+    await expect(loadEnv({ ...s3Env, S3_FORCE_PATH_STYLE: value })).rejects.toThrow(
+      "S3_FORCE_PATH_STYLE",
+    );
+  });
+
+  it.each(["localhost:8334", "ftp://localhost:8334", "not a url"])(
+    "refuses an S3 endpoint that isn't an http(s) URL (%s)",
+    async (endpoint) => {
+      await expect(loadEnv({ ...s3Env, S3_ENDPOINT: endpoint })).rejects.toThrow("S3_ENDPOINT");
+    },
+  );
+
+  // An empty value (`S3_BUCKET=` in a .env file) is unset, like every optional setting.
+  it("treats empty S3 settings as unset", async () => {
+    const empty = Object.fromEntries(S3_SETTINGS.map((name) => [name, ""]));
+
+    const env = await loadEnv(empty);
+
+    expect(env.s3Storage).toBeNull();
+  });
+
+  // Half a configuration is a typo or a missing variable, not a wish to run without
+  // Thumbnails, so it refuses to start rather than silently turning them off.
+  it.each(["S3_ENDPOINT", "S3_ACCESS_KEY_ID", "S3_SECRET_ACCESS_KEY", "S3_BUCKET"])(
+    "refuses to start with an S3 configuration missing %s",
+    async (name) => {
+      await expect(loadEnv({ ...s3Env, [name]: undefined })).rejects.toThrow(name);
+    },
+  );
+
+  it("refuses to start with an S3 configuration whose bucket is empty", async () => {
+    await expect(loadEnv({ ...s3Env, S3_BUCKET: "" })).rejects.toThrow("S3_BUCKET");
   });
 
   it.each([
-    ["SUPABASE_URL", { SUPABASE_SERVICE_ROLE_KEY: "service-role-key" }],
-    ["SUPABASE_SERVICE_ROLE_KEY", { SUPABASE_URL: "https://project.supabase.co" }],
-  ])("starts with a Supabase Storage configuration missing %s", async (_name, overrides) => {
-    await expect(loadEnv(overrides)).resolves.toMatchObject(overrides);
+    ["S3_REGION", s3Env.S3_REGION],
+    ["S3_FORCE_PATH_STYLE", s3Env.S3_FORCE_PATH_STYLE],
+    ["S3_PUBLIC_ENDPOINT", "https://bucket.example.com"],
+  ])("refuses to start with only %s set", async (name, value) => {
+    await expect(loadEnv({ [name]: value })).rejects.toThrow("S3_ENDPOINT");
   });
 });

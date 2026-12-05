@@ -27,11 +27,18 @@ export const TOKENS = {
   ItemProcessingQueue: Symbol("ItemProcessingQueue"),
   /** Hands background work to the worker (`IQueueProvider`). */
   QueueProvider: Symbol("IQueueProvider"),
-  /** Supabase's Storage client (`ThumbnailStorage`); bound only when Supabase Storage is configured. */
-  ThumbnailStorage: Symbol("ThumbnailStorage"),
-  /** Signs links to Thumbnails (`IThumbnailUrlProvider`); bound only when Supabase Storage is configured. */
+  /** The S3 client for the Thumbnail bucket (`S3Client`); bound only when S3 storage is configured. */
+  ThumbnailS3Client: Symbol("ThumbnailS3Client"),
+  /**
+   * The S3 client Thumbnail links are signed with (`S3Client`), at the endpoint browsers
+   * reach; the Thumbnail S3 client itself when that's the same. Bound only when S3 storage is configured.
+   */
+  ThumbnailSigningS3Client: Symbol("ThumbnailSigningS3Client"),
+  /** The bucket Thumbnails are kept in, by name (`string`); bound only when S3 storage is configured. */
+  ThumbnailBucket: Symbol("ThumbnailBucket"),
+  /** Signs links to Thumbnails (`IThumbnailUrlProvider`); bound only when S3 storage is configured. */
   ThumbnailUrlProvider: Symbol("IThumbnailUrlProvider"),
-  /** Deletes Thumbnail objects (`IThumbnailStore`); bound only when Supabase Storage is configured. */
+  /** Deletes Thumbnail objects (`IThumbnailStore`); bound only when S3 storage is configured. */
   ThumbnailStore: Symbol("IThumbnailStore"),
   /** Saves a pasted URL as a Processing Item and enqueues its Processing (`SaveItemUseCase`). */
   SaveItemUseCase: Symbol("SaveItemUseCase"),

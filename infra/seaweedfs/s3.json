@@ -1,0 +1,14 @@
+{
+  "identities": [
+    {
+      "name": "resonory-dev",
+      "credentials": [
+        {
+          "accessKey": "resonory-dev",
+          "secretKey": "resonory-dev-secret"
+        }
+      ],
+      "actions": ["Admin", "Read", "List", "Tagging", "Write"]
+    }
+  ]
+}

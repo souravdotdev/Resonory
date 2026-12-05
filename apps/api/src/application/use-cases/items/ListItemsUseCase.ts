@@ -19,7 +19,7 @@ export interface ListItemsInput {
  * it's always the last page (`nextCursor: null`).
  *
  * Every Thumbnail in the Library is signed in one call. With no Thumbnail
- * provider (Supabase Storage isn't configured), the cards carry no Thumbnail.
+ * provider (Thumbnail storage isn't configured), the cards carry no Thumbnail.
  */
 @injectable()
 export class ListItemsUseCase {

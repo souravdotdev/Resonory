@@ -13,6 +13,8 @@
     "test:integration": "vitest run --config vitest.integration.config.ts"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1185.0",
+    "@aws-sdk/s3-request-presigner": "^3.1185.0",
     "@better-auth/api-key": "^1.7.15",
     "@fastify/cors": "^11.3.0",
     "@fastify/helmet": "^13.1.1",
@@ -20,7 +22,6 @@
     "@resonory/db": "workspace:*",
     "@resonory/logger": "workspace:*",
     "@resonory/shared": "workspace:*",
-    "@supabase/storage-js": "^2.118.0",
     "better-auth": "^1.7.15",
     "bullmq": "^6.3.15",
     "drizzle-orm": "^0.45.2",

@@ -1,4 +1,10 @@
+---
+status: storage superseded by ADR-0008
+---
+
 # Thumbnails are resized by the worker and kept in private Supabase Storage
+
+> Where Thumbnails are stored is superseded by [ADR 0008](./0008-thumbnails-are-kept-in-a-private-s3-compatible-bucket.md): they now live in a private S3-compatible bucket reached through plain S3. Everything else here (resizing in the worker, one object per Item at `{userId}/{itemId}.webp`, private signed links, a Thumbnail never failing Processing) still stands.
 
 A Thumbnail is a copy Resonory keeps, never a link to the original picture: the original can change, vanish or track whoever loads it. During Processing the worker downloads the candidate image itself, through the same guard as the page fetch (public addresses only, pinned DNS, every redirect re-checked, the same timeout, JPEG/PNG/WebP/GIF/AVIF whose Content-Type and magic bytes agree, at most 5 MB). It resizes the image with sharp to a card Thumbnail (WebP, at most 800px wide, never enlarged, turned by its EXIF orientation, all metadata stripped, the first frame of an animated image, with a cap on decoded pixels), and uploads it to the private Supabase Storage bucket `thumbnails` at `{userId}/{itemId}.webp`: one object per Item, in its User's folder, upserted so a retry or a later run of the same Item overwrites it. Two Items saved from the same page, by one User or by two, each get their own object, made from their own save, and no save ever changes another Item's picture ([ADR 0003](./0003-nothing-read-from-a-users-captured-page-is-shared-across-users.md)). `items.thumbnail_key` holds that path, written in the same update that marks the Item Ready. The API turns it into a signed link with no transformation. A Thumbnail that can't be made never fails Processing: a refused or failed download, an undecodable image or a failed upload leaves the Item Ready without one, and the job isn't retried for it.
 

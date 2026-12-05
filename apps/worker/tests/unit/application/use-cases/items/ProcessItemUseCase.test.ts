@@ -223,7 +223,7 @@ function queueRecording() {
   return { enqueueTagItem: vi.fn(async (_request: TagItemRequest) => {}) } satisfies IQueueProvider;
 }
 
-// By default without a Thumbnail store, as the worker runs without Supabase Storage.
+// By default without a Thumbnail store, as the worker runs without the S3 bucket.
 const useCaseFor = (
   repository: IItemRepository,
   fetcher: IUrlFetcher,

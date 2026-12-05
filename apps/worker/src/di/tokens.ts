@@ -22,8 +22,12 @@ export const WORKER_TOKENS = {
   ImageFetcher: Symbol("IImageFetcher"),
   /** `IThumbnailResizer`: turns a downloaded image into a card Thumbnail (sharp). */
   ThumbnailResizer: Symbol("IThumbnailResizer"),
-  /** `IThumbnailStore`: where Thumbnails are kept (Supabase Storage, or a stand-in without it). */
+  /** `IThumbnailStore`: where Thumbnails are kept, the S3 bucket (unbound without the `S3_*` settings). */
   ThumbnailStore: Symbol("IThumbnailStore"),
+  /** The AWS SDK S3 client on the Thumbnail bucket's endpoint (unbound without the `S3_*` settings). */
+  ThumbnailS3Client: Symbol("ThumbnailS3Client"),
+  /** The name of the S3 bucket Thumbnails are kept in, `S3_BUCKET` (unbound without the `S3_*` settings). */
+  ThumbnailBucket: Symbol("ThumbnailBucket"),
   /** `IPageHeadParser`: turns already-captured page content into a head, skipping the fetch. */
   PageHeadParser: Symbol("IPageHeadParser"),
   /** `ITextExtractor`: turns already-captured page content into its main-content text. */

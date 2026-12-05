@@ -34,8 +34,7 @@ apps/api/src/
     database/           Database.ts (the handle type), db.ts (the runtime Drizzle instance)
     queue/              BullMqQueueProvider.ts, itemProcessingQueue.ts (the BullMQ Item processing queue)
     repositories/       DrizzleUserRepository.ts, DrizzleItemRepository.ts, DrizzleTagRepository.ts
-    storage/            thumbnailStorage.ts (THUMBNAILS_BUCKET, the narrow ThumbnailStorage client type),
-                        SupabaseThumbnailUrlProvider.ts (signs Thumbnail links), SupabaseThumbnailStore.ts (deletes them)
+    storage/            S3ThumbnailUrlProvider.ts (signs Thumbnail links), S3ThumbnailStore.ts (deletes them)
     mappers/            userMapper.ts, itemMapper.ts, tagMapper.ts (row -> entity)
   interface/
     routes/             auth.routes.ts, me.routes.ts, items.routes.ts, tags.routes.ts (Fastify plugins)
@@ -54,7 +53,7 @@ What each layer holds:
 
 `di/` sits outside the four layers. It is the composition root: the only code that knows every concrete class.
 
-Items has a domain (`Item`, `Tag`, the Tag name rule), the `IItemRepository` and `IQueueProvider` ports with their adapters, the Item card output DTO, row mappers, and use cases and routes: `SaveItemUseCase` behind `POST /items`; `ListItemsUseCase` (over `IItemRepository`, `ITagRepository` and `IThumbnailUrlProvider`) behind `GET /items`, the Library; `DeleteItemUseCase` (over `IItemRepository` and `IThumbnailStore`) behind `DELETE /items/:itemId`, Item deletion; `TagItemUseCase` (over `IItemRepository` and the `ITagRepository` port, `DrizzleTagRepository`) behind `POST /items/:itemId/tags`; `UntagItemUseCase` (same ports) behind `DELETE /items/:itemId/tags/:tagId`; and `ListTagsUseCase` (over `ITagRepository`) behind `GET /tags`. `IThumbnailUrlProvider`'s adapter, `SupabaseThumbnailUrlProvider`, signs 1-hour links into the private `thumbnails` bucket. It's bound only when Supabase Storage is configured; with no provider, `toItemCardOutput` gives every card a null Thumbnail URL. A just-saved Item has no Thumbnail key, so `SaveItemUseCase` passes no provider. `ListItemsUseCase` signs every Thumbnail in the Library in one `resolveMany` call, then builds each card with `toItemCardOutputWithThumbnailUrl`. `IThumbnailStore`'s adapter, `SupabaseThumbnailStore`, deletes one Thumbnail object from the same bucket; it's bound under the same condition, and with no store `DeleteItemUseCase` deletes the Item and skips its Thumbnail object. `DeleteItemUseCase.execute(input, logger)` takes the request's logger as an argument ([ADR 0006](./adr/0006-a-shared-logger-package-with-correlation-by-argument.md)), to log a Thumbnail it couldn't delete.
+Items has a domain (`Item`, `Tag`, the Tag name rule), the `IItemRepository` and `IQueueProvider` ports with their adapters, the Item card output DTO, row mappers, and use cases and routes: `SaveItemUseCase` behind `POST /items`; `ListItemsUseCase` (over `IItemRepository`, `ITagRepository` and `IThumbnailUrlProvider`) behind `GET /items`, the Library; `DeleteItemUseCase` (over `IItemRepository` and `IThumbnailStore`) behind `DELETE /items/:itemId`, Item deletion; `TagItemUseCase` (over `IItemRepository` and the `ITagRepository` port, `DrizzleTagRepository`) behind `POST /items/:itemId/tags`; `UntagItemUseCase` (same ports) behind `DELETE /items/:itemId/tags/:tagId`; and `ListTagsUseCase` (over `ITagRepository`) behind `GET /tags`. `IThumbnailUrlProvider`'s adapter, `S3ThumbnailUrlProvider`, signs links signed as of the start of the hour (the same link all hour, so browsers cache the Thumbnail, and valid for two hours) into the private S3 Thumbnail bucket. It's bound only when the `S3_*` settings are given; with no provider, `toItemCardOutput` gives every card a null Thumbnail URL. A just-saved Item has no Thumbnail key, so `SaveItemUseCase` passes no provider. `ListItemsUseCase` signs every Thumbnail in the Library in one `resolveMany` call, then builds each card with `toItemCardOutputWithThumbnailUrl`. `IThumbnailStore`'s adapter, `S3ThumbnailStore`, deletes one Thumbnail object from the same bucket; it's bound under the same condition, and with no store `DeleteItemUseCase` deletes the Item and skips its Thumbnail object. `DeleteItemUseCase.execute(input, logger)` takes the request's logger as an argument ([ADR 0006](./adr/0006-a-shared-logger-package-with-correlation-by-argument.md)), to log a Thumbnail it couldn't delete.
 
 ## The dependency rule
 
@@ -75,7 +74,7 @@ An inner layer never imports an outer one. Domain and application code knows onl
 
 ### Lint guard
 
-In the API, lint enforces this rule. `apps/api/eslint.config.js` sets `no-restricted-imports` on `src/domain/**` and `src/application/**`. It blocks these imports: `drizzle-orm`, `fastify` (and `@fastify/*`, `fastify-*`), `better-auth`, `postgres`, `ioredis`, `bullmq`, `@supabase/*` and `@resonory/db`. Subpaths and `import type` are blocked too. If a domain or application file imports one of them, `pnpm lint` fails:
+In the API, lint enforces this rule. `apps/api/eslint.config.js` sets `no-restricted-imports` on `src/domain/**` and `src/application/**`. It blocks these imports: `drizzle-orm`, `fastify` (and `@fastify/*`, `fastify-*`), `better-auth`, `postgres`, `ioredis`, `bullmq`, `@aws-sdk/*` and `@resonory/db`. Subpaths and `import type` are blocked too. If a domain or application file imports one of them, `pnpm lint` fails:
 
 ```
 src/domain/zz-demo/bad.ts
@@ -88,14 +87,14 @@ To fix it, define a port in the domain and put the tool code in an infrastructur
 
 ## Tokens, the container and scopes
 
-Interfaces don't exist at runtime, so the container looks each dependency up by a token. `di/tokens.ts` exports `TOKENS`, one `Symbol` per bound dependency. A port's symbol is named after its interface (`TOKENS.UserRepository = Symbol("IUserRepository")`). Today the tokens are `Env`, `Database`, `UserRepository`, `Auth`, `SessionProvider`, `AdmitSignInUseCase`, `ResolveSignedInUserUseCase`, `GetMeUseCase`, `MeController`, `ItemRepository`, `ItemProcessingQueue`, `QueueProvider`, `ThumbnailStorage`, `ThumbnailUrlProvider`, `ThumbnailStore`, `SaveItemUseCase`, `ListItemsUseCase`, `DeleteItemUseCase`, `ItemsController`, `TagRepository`, `TagItemUseCase`, `UntagItemUseCase`, `ListTagsUseCase`, `TagsController`, `RateLimitRedis` and `Logger`.
+Interfaces don't exist at runtime, so the container looks each dependency up by a token. `di/tokens.ts` exports `TOKENS`, one `Symbol` per bound dependency. A port's symbol is named after its interface (`TOKENS.UserRepository = Symbol("IUserRepository")`). Today the tokens are `Env`, `Database`, `UserRepository`, `Auth`, `SessionProvider`, `AdmitSignInUseCase`, `ResolveSignedInUserUseCase`, `GetMeUseCase`, `MeController`, `ItemRepository`, `ItemProcessingQueue`, `QueueProvider`, `ThumbnailS3Client`, `ThumbnailSigningS3Client`, `ThumbnailBucket`, `ThumbnailUrlProvider`, `ThumbnailStore`, `SaveItemUseCase`, `ListItemsUseCase`, `DeleteItemUseCase`, `ItemsController`, `TagRepository`, `TagItemUseCase`, `UntagItemUseCase`, `ListTagsUseCase`, `TagsController`, `RateLimitRedis` and `Logger`.
 
 `di/container.ts` exports `createContainer()`, an InversifyJS `Container`. It is the only place in application code that creates an application class. It binds:
 
 - **Constants** (`toConstantValue`): the validated `Env`, the `Database` (`db` from `infrastructure/database/db.ts`), the rate-limit Redis and the BullMQ Item processing queue (`itemProcessingQueue`).
 - **The Better Auth instance** (`toDynamicValue(...).inSingletonScope()`): built once, by `createAuth(database, config, { admitSignIn })` from the bound `Env` and `Database`. Its session-create hook gets `admitSignIn` as `{ execute }`, which asks the container for a fresh `AdmitSignInUseCase` on every sign-in. The binding ends `satisfies { api: SessionApi }`, so tsc checks that the instance still fits what `BetterAuthSessionProvider` needs.
 - **Adapters and controllers as singletons** (`.to(Class).inSingletonScope()`): `DrizzleUserRepository`, `DrizzleItemRepository`, `DrizzleTagRepository`, `BetterAuthSessionProvider`, `BullMqQueueProvider`, `MeController`, `ItemsController`, `TagsController`. One instance lives for the life of the process.
-- **Thumbnail signing and deleting, only when `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are set**: `ThumbnailStorage` (a Supabase `StorageClient`, `toDynamicValue(...).inSingletonScope()`, ending `satisfies ThumbnailStorage`), and `SupabaseThumbnailUrlProvider` and `SupabaseThumbnailStore` as singletons. Unset, none of the three tokens is bound.
+- **Thumbnail signing and deleting, only when the `S3_*` settings are given**: `ThumbnailS3Client` (an AWS SDK `S3Client` built from them, `toDynamicValue(...).inSingletonScope()`), `ThumbnailSigningS3Client` (the client links are signed with: the same one, via `toService`, or a second at `S3_PUBLIC_ENDPOINT` when that's set), `ThumbnailBucket` (the bucket's name, a constant), and `S3ThumbnailUrlProvider` and `S3ThumbnailStore` as singletons. Unset, none of the five tokens is bound, and the container warns once.
 - **Use cases as transient** (`.to(Class).inTransientScope()`): each `container.get` builds a new one, so a use case never carries state from one request to the next.
 
 Setup rules that keep this working:
@@ -145,7 +144,7 @@ Don't create empty layer folders ahead of time. A folder appears with its first 
 
 ## The worker
 
-`apps/worker` has the API's tooling: its own `WORKER_TOKENS` (`src/di/tokens.ts`) and one container per worker (`createProcessingContainer()` in `src/di/processingContainer.ts`, `createTaggingContainer()` in `src/di/taggingContainer.ts`, over the shared `src/di/commonBindings.ts`), `reflect-metadata` loaded first in each entry point (`itemProcessing.ts`, `itemTagging.ts`), `experimentalDecorators` and the `@/` alias in its `tsconfig.json` (mirrored in `vitest.config.ts`), tests in `tests/unit/` (and Postgres-backed ones in `tests/integration/`), and the same lint guard in its `eslint.config.js` (Drizzle, BullMQ, Postgres, Redis, htmlparser2, linkedom, Readability, sharp, Supabase, `openai` and `@resonory/db` are refused in `src/domain/` and `src/application/`). It fills in the same four layers; only the front door differs: a job arrives instead of an HTTP request, and a processor replaces the controller.
+`apps/worker` has the API's tooling: its own `WORKER_TOKENS` (`src/di/tokens.ts`) and one container per worker (`createProcessingContainer()` in `src/di/processingContainer.ts`, `createTaggingContainer()` in `src/di/taggingContainer.ts`, over the shared `src/di/commonBindings.ts`), `reflect-metadata` loaded first in each entry point (`itemProcessing.ts`, `itemTagging.ts`), `experimentalDecorators` and the `@/` alias in its `tsconfig.json` (mirrored in `vitest.config.ts`), tests in `tests/unit/` (and Postgres-backed ones in `tests/integration/`), and the same lint guard in its `eslint.config.js` (Drizzle, BullMQ, Postgres, Redis, htmlparser2, linkedom, Readability, sharp, the AWS SDK (`@aws-sdk/*`), `openai` and `@resonory/db` are refused in `src/domain/` and `src/application/`). It fills in the same four layers; only the front door differs: a job arrives instead of an HTTP request, and a processor replaces the controller.
 
 ```
 apps/worker/src/
@@ -200,8 +199,8 @@ apps/worker/src/
                         reads a node as text, shared by both), GuardedOEmbedProvider.ts
                         (oEmbed over IJsonFetcher)
     images/             SharpThumbnailResizer.ts (the card Thumbnail, with sharp)
-    storage/            SupabaseThumbnailStore.ts, supabaseEnv.ts (the optional SUPABASE_URL /
-                        SUPABASE_SERVICE_ROLE_KEY; unset, no store is bound)
+    storage/            S3ThumbnailStore.ts, s3StorageEnv.ts (the optional S3_* settings, all or
+                        none; unset, no store is bound)
     repositories/       DrizzleItemRepository.ts, DrizzleTagRepository.ts (applyAsAi: Item lock, then
                         User lock, one transaction), ownedBy.ts (the Item-scoped `where` both share)
     queue/              BullMqQueueProvider.ts, itemTaggingQueue.ts (the Item tagging queue, produced onto)

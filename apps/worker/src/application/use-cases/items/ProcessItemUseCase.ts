@@ -100,7 +100,7 @@ export class ProcessItemUseCase {
     @inject(WORKER_TOKENS.PageHeadParser) private readonly pageParser: IPageHeadParser,
     @inject(WORKER_TOKENS.TextExtractor) private readonly textExtractor: ITextExtractor,
     @inject(WORKER_TOKENS.QueueProvider) private readonly queue: IQueueProvider,
-    // Unbound without Supabase Storage configured: then no image is fetched.
+    // Unbound without the S3 bucket configured: then no image is fetched.
     @inject(WORKER_TOKENS.ThumbnailStore)
     @optional()
     private readonly thumbnails: IThumbnailStore | null = null,

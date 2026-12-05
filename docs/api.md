@@ -194,7 +194,7 @@ The signed-in User's Library: every Item they've saved, newest first, Processing
 
 1. loads the User's Items through `IItemRepository.listForUser`, newest first (`created_at` descending, then id descending, so two saved at the same moment keep a stable order), over the `items_user_id_created_at_idx` index. Each comes as an `ItemSummary`, an Item without its Text: the select leaves out `extracted_text`, which can be long and which no card shows;
 2. loads every card's Tags in one query (`ITagRepository.listOnItems`), each with its Tag source, oldest link first, then by Tag name;
-3. signs every Thumbnail in the Library in one call (`IThumbnailUrlProvider.resolveMany`): 1-hour links into the private `thumbnails` bucket. A card whose Item has no Thumbnail, or whose Thumbnail can't be signed, gets a null `thumbnailUrl`; one that can't be signed never fails the request. With no Thumbnail provider (Supabase Storage isn't configured), every card's `thumbnailUrl` is null;
+3. signs every Thumbnail in the Library in one call (`IThumbnailUrlProvider.resolveMany`): links signed as of the start of the hour (the same link all hour, so browsers cache the Thumbnail, and valid for two hours), into the private `thumbnails` bucket. A card whose Item has no Thumbnail, or whose Thumbnail can't be signed, gets a null `thumbnailUrl`; one that can't be signed never fails the request. With no Thumbnail provider (S3 storage isn't configured), every card's `thumbnailUrl` is null;
 4. returns `ListItemsResponseSchema`: `{ items: ItemCard[], nextCursor: null }`. There's no pagination yet, so every Item comes back at once and `nextCursor` is always null.
 
 ```
@@ -210,7 +210,7 @@ GET /items
       "status": "ready",
       "title": "Never Gonna Give You Up",
       "description": "The official video.",
-      "thumbnailUrl": "https://<project>.supabase.co/storage/v1/object/sign/thumbnails/...?token=...",
+      "thumbnailUrl": "http://localhost:8334/thumbnails/<userId>/<itemId>.webp?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Expires=7200&...",
       "failureMessage": null,
       "createdAt": "2026-04-02T00:00:00.000Z",
       "tags": [{ "id": "0f1e2d3c-4b5a-4968-8776-655443322110", "name": "music", "source": "ai" }]
@@ -243,11 +243,11 @@ Item deletion: permanently deletes one of the signed-in User's Items, at any poi
 
 1. deletes the User's Item through `IItemRepository.delete(userId, itemId)`: one `DELETE ... WHERE id = ? AND user_id = ?`, returning whether it deleted a row. The `item_tags` and `rejected_item_tags` foreign keys cascade, so its Tag links and Rejected tags go in the same statement (see [Database](./database.md#item-deletion));
 2. throws `NotFoundError` if no row was deleted: the Item doesn't exist, was already deleted, or is another User's;
-3. otherwise deletes its Thumbnail object from the private `thumbnails` bucket (`IThumbnailStore.delete`, `SupabaseThumbnailStore`, Supabase Storage's `remove([key])` with the service role key) at its fixed key, `thumbnailKeyOf({ userId, itemId })` (`src/domain/rules/thumbnailKey.ts`, `{userId}/{itemId}.webp`, mirroring the worker's rule). It never reads the row's `thumbnail_key`, so an Item with a stale or null key still has its object deleted, including the one a rerun of Processing leaves behind when it ends with no Thumbnail. A missing object counts as deleted.
+3. otherwise deletes its Thumbnail object from the private `thumbnails` bucket (`IThumbnailStore.delete`, `S3ThumbnailStore`, an S3 delete) at its fixed key, `thumbnailKeyOf({ userId, itemId })` (`src/domain/rules/thumbnailKey.ts`, `{userId}/{itemId}.webp`, mirroring the worker's rule). It never reads the row's `thumbnail_key`, so an Item with a stale or null key still has its object deleted, including the one a rerun of Processing leaves behind when it ends with no Thumbnail. A missing object counts as deleted.
 
 The row goes first, then the object. If Processing uploads a Thumbnail after the row is gone, the worker finds the Item missing and deletes that object itself. It checks at the Ready write, on a retry, and after the last attempt (see [Queue](./queue.md#an-item-deleted-mid-processing)). Only a job that stalls and never runs again leaves its upload behind.
 
-Deleting the Thumbnail is best-effort. If Storage fails, the request still answers 204, and the use case logs a warning on the request's logger, `"couldn't delete a Thumbnail"`, with `userId`, `itemId`, `thumbnailKey` and `err` (`describeError`), so the orphan can be found and cleaned up later. With no Thumbnail store (Supabase Storage isn't configured, so `TOKENS.ThumbnailStore` is unbound), the step is skipped. The API warns about that once, at boot.
+Deleting the Thumbnail is best-effort. If the bucket fails, the request still answers 204, and the use case logs a warning on the request's logger, `"couldn't delete a Thumbnail"`, with `userId`, `itemId`, `thumbnailKey` and `err` (`describeError`), so the orphan can be found and cleaned up later. With no Thumbnail store (S3 storage isn't configured, so `TOKENS.ThumbnailStore` is unbound), the step is skipped. The API warns about that once, at boot.
 
 Tags only the AI used that are left on no Items aren't deleted here: `GET /tags` leaves them out, and the User's next Tag creation deletes them (see [`POST /items/:itemId/tags`](#post-itemsitemidtags)).
 

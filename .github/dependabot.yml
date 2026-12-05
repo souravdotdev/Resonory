@@ -23,7 +23,7 @@ updates:
           - "minor"
           - "patch"
 
-  # Docker base images referenced in docker-compose.yml (postgres, redis).
+  # Docker base images referenced in docker-compose.yml (postgres, redis, seaweedfs).
   - package-ecosystem: "docker"
     directory: "/"
     schedule:

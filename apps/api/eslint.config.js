@@ -13,7 +13,7 @@ const toolImports = [
   { group: ["postgres", "postgres/*"], message: "Postgres belongs in infrastructure." },
   { group: ["ioredis", "ioredis/*"], message: "Redis belongs in infrastructure." },
   { group: ["bullmq", "bullmq/*"], message: "BullMQ belongs in infrastructure." },
-  { group: ["@supabase/*"], message: "Supabase Storage belongs in infrastructure." },
+  { group: ["@aws-sdk/*"], message: "S3 storage belongs in infrastructure." },
   {
     group: ["@resonory/db", "@resonory/db/*"],
     message: "The database package belongs in infrastructure.",

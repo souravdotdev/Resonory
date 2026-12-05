@@ -5,7 +5,7 @@ How hard each worker works used to be fixed in code: one job at a time, no rate 
 ## Considered Options
 
 - **Constants in code**: what we had. Simple, but every change is a code change and a redeploy, and the right numbers depend on the operator's model plan and hardware, which the code cannot know.
-- **One shared setting for both workers**: fewer variables, but Processing (page fetches, Supabase) and Tagging (a model API) have different limits, and tuning one would move the other, undoing the isolation of ADR 0005.
+- **One shared setting for both workers**: fewer variables, but Processing (page fetches, S3-compatible storage) and Tagging (a model API) have different limits, and tuning one would move the other, undoing the isolation of ADR 0005.
 - **Dynamic or remote config** (a table, Redis or a flag service, read while running): changes apply without a restart, but it needs somewhere to store and edit the settings, and a bad value would surface mid-run instead of at startup. A restart is cheap here.
 - **A Groq-sized default limit for Tagging**: it would stop the free-tier `429`s out of the box, but it would change behaviour on deploy and throttle operators on a paid plan who never asked for it. Groq's numbers are documented as an example, not a default.
 - **Honouring `Retry-After`** (pausing the queue when a model answers `429`): it would react to the real limit instead of a guess, but it means classifying `429`s and reading a header through the model client. The configured limiter plus Tag Item's existing retries (30 s, then 60 s) are enough for now.

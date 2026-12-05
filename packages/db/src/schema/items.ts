@@ -54,7 +54,7 @@ export const items = pgTable(
     status: itemStatusEnum("status").notNull().default("processing"),
     title: text("title"),
     description: text("description"),
-    // The Thumbnail's object path in the private Supabase Storage bucket `thumbnails`:
+    // The Thumbnail's object path in the private S3 Thumbnail bucket:
     // {userId}/{itemId}.webp, one object per Item, in its User's folder. Null without a Thumbnail.
     thumbnailKey: text("thumbnail_key"),
     // Readable text, deliberately uncapped; keyword search reads it through search_vector.
