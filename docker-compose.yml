@@ -21,5 +21,47 @@ services:
     ports:
       - "6380:6379"
 
+  # S3-compatible store for Thumbnails. Its dev-only credentials live in
+  # infra/seaweedfs/s3.json.
+  seaweedfs:
+    image: chrislusf/seaweedfs:4.54
+    restart: unless-stopped
+    command:
+      - server
+      - -dir=/data
+      - -s3
+      - -s3.port=8333
+      - -s3.config=/etc/seaweedfs/s3.json
+    ports:
+      - "8334:8333"
+    volumes:
+      - seaweedfs-data:/data
+      - ./infra/seaweedfs/s3.json:/etc/seaweedfs/s3.json:ro
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:8333/healthz"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 5s
+
+  # One-shot: creates the private `thumbnails` bucket once SeaweedFS is
+  # healthy, and leaves it alone when it already exists.
+  seaweedfs-init:
+    image: chrislusf/seaweedfs:4.54
+    depends_on:
+      seaweedfs:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "/create-bucket.sh"]
+    environment:
+      S3_ENDPOINT: http://seaweedfs:8333
+      S3_REGION: us-east-1
+      S3_ACCESS_KEY_ID: resonory-dev
+      S3_SECRET_ACCESS_KEY: resonory-dev-secret
+      S3_BUCKET: thumbnails
+    volumes:
+      - ./infra/seaweedfs/create-bucket.sh:/create-bucket.sh:ro
+    restart: "no"
+
 volumes:
   postgres-data:
+  seaweedfs-data:
