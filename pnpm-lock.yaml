@@ -62,9 +62,6 @@ importers:
       '@resonory/shared':
         specifier: workspace:*
         version: link:../../packages/shared
-      '@supabase/storage-js':
-        specifier: ^2.118.0
-        version: 2.118.0
       better-auth:
         specifier: ^1.7.15
         version: 1.7.15(drizzle-kit@0.31.10)(drizzle-orm@0.45.2(kysely@0.29.8)(postgres@3.4.9))(next@16.3.5(@types/node@26.5.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(vitest@5.0.1(@types/node@26.5.1)(jsdom@30.0.1(@noble/hashes@2.4.0))(vite@8.3.0(@types/node@26.5.1)(esbuild@0.27.7)(jiti@2.7.0)(tsx@4.23.13)(yaml@2.9.1)))
