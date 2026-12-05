@@ -17,7 +17,7 @@ const toolImports = [
     message: "Text extraction belongs in infrastructure; rules read the extracted text.",
   },
   { group: ["sharp", "sharp/*"], message: "Image decoding belongs in infrastructure." },
-  { group: ["@supabase/*"], message: "Supabase Storage belongs in infrastructure." },
+  { group: ["@aws-sdk/*"], message: "S3 storage belongs in infrastructure." },
   { group: ["openai", "openai/*"], message: "The AI tagging model belongs in infrastructure." },
   {
     group: ["@resonory/db", "@resonory/db/*"],

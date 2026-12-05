@@ -1,5 +1,5 @@
 import "reflect-metadata";
-import { StorageClient } from "@supabase/storage-js";
+import { S3Client } from "@aws-sdk/client-s3";
 import type { Queue } from "bullmq";
 import { Container } from "inversify";
 import type { Logger } from "@resonory/logger";
@@ -28,8 +28,8 @@ import {
 } from "@/infrastructure/queue/BullMqQueueProvider";
 import { itemProcessingQueue } from "@/infrastructure/queue/itemProcessingQueue";
 import { itemTaggingQueue } from "@/infrastructure/queue/itemTaggingQueue";
-import { supabaseStorageEnv } from "@/infrastructure/storage/supabaseEnv";
-import { SupabaseThumbnailStore } from "@/infrastructure/storage/SupabaseThumbnailStore";
+import { s3StorageEnv } from "@/infrastructure/storage/s3StorageEnv";
+import { S3ThumbnailStore } from "@/infrastructure/storage/S3ThumbnailStore";
 
 /**
  * The processing worker's production container: the shared bindings plus the
@@ -40,7 +40,7 @@ import { SupabaseThumbnailStore } from "@/infrastructure/storage/SupabaseThumbna
 export function createProcessingContainer(): Container {
   const container = new Container({ defaultScope: "Singleton" });
 
-  // Built first, so it can be passed into thumbnailStore() below.
+  // Built first, so it can be passed into bindThumbnailStore() below.
   const logger = bindCommon(container, "item-processing-worker");
 
   // The Item processing queue, held to register the repeating sweep job on it.
@@ -76,9 +76,8 @@ export function createProcessingContainer(): Container {
     .bind<ITextExtractor>(WORKER_TOKENS.TextExtractor)
     .to(ReadabilityTextExtractor)
     .inSingletonScope();
-  // Without Supabase Storage there's no Thumbnail store, and Processing fetches no image.
-  const store = thumbnailStore(logger);
-  if (store) container.bind<IThumbnailStore>(WORKER_TOKENS.ThumbnailStore).toConstantValue(store);
+  // Without the S3 bucket there's no Thumbnail store, and Processing fetches no image.
+  bindThumbnailStore(container, logger);
   container
     .bind<ProcessItemUseCase>(WORKER_TOKENS.ProcessItemUseCase)
     .to(ProcessItemUseCase)
@@ -110,21 +109,28 @@ export function createProcessingContainer(): Container {
 }
 
 /**
- * Supabase Storage when `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are
- * set; otherwise none, so the worker still runs, without Thumbnails.
- * Just the Storage part of the Supabase client, as in the API (supabase-js
- * also starts Realtime, which needs a native WebSocket); it sends the service
- * role key the way supabase-js does.
+ * Binds the Thumbnail store, its S3 client and its bucket's name when the
+ * `S3_*` settings are given; otherwise binds none and warns, so the worker
+ * still runs, without Thumbnails. Some settings without the rest, or an
+ * endpoint that isn't http(s), throws instead (`s3StorageEnv`).
  */
-export function thumbnailStore(logger: Pick<Logger, "warn">): IThumbnailStore | null {
-  const env = supabaseStorageEnv(process.env);
+export function bindThumbnailStore(container: Container, logger: Pick<Logger, "warn">): void {
+  const env = s3StorageEnv(process.env);
   if (!env) {
-    logger.warn("Supabase Storage isn't configured; Items get no Thumbnails");
-    return null;
+    logger.warn("S3 storage isn't configured; Items get no Thumbnails");
+    return;
   }
-  const storage = new StorageClient(new URL("storage/v1", env.url).href, {
-    apikey: env.serviceRoleKey,
-    Authorization: `Bearer ${env.serviceRoleKey}`,
-  });
-  return new SupabaseThumbnailStore(storage);
+  container.bind<S3Client>(WORKER_TOKENS.S3Client).toConstantValue(
+    new S3Client({
+      endpoint: env.endpoint,
+      region: env.region,
+      credentials: { accessKeyId: env.accessKeyId, secretAccessKey: env.secretAccessKey },
+      forcePathStyle: env.forcePathStyle,
+    }),
+  );
+  container.bind<string>(WORKER_TOKENS.ThumbnailBucket).toConstantValue(env.bucket);
+  container
+    .bind<IThumbnailStore>(WORKER_TOKENS.ThumbnailStore)
+    .to(S3ThumbnailStore)
+    .inSingletonScope();
 }
