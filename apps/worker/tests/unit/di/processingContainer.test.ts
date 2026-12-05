@@ -1,4 +1,5 @@
 import "reflect-metadata";
+import type { S3Client } from "@aws-sdk/client-s3";
 import { Container } from "inversify";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { WORKER_TOKENS } from "@/di/tokens";
@@ -83,6 +84,17 @@ describe("the processing worker's production container", () => {
     expect(container.get(tokens.ThumbnailStore)).toBeInstanceOf(S3ThumbnailStore);
     expect(container.get(tokens.ThumbnailBucket)).toBe("thumbnails");
     expect(container.isBound(tokens.ThumbnailS3Client)).toBe(true);
+  });
+
+  // The AWS SDK's default adds CRC32 checksums to every upload, which not every
+  // S3-compatible store accepts; WHEN_REQUIRED sends them only where S3 demands one.
+  it("computes and checks S3 checksums only when an operation requires one", async () => {
+    stubS3Storage();
+    const { container, tokens } = await productionContainer();
+    const client = container.get<S3Client>(tokens.ThumbnailS3Client);
+
+    expect(await client.config.requestChecksumCalculation()).toBe("WHEN_REQUIRED");
+    expect(await client.config.responseChecksumValidation()).toBe("WHEN_REQUIRED");
   });
 
   it("starts without Thumbnails when no S3 setting is given", async () => {

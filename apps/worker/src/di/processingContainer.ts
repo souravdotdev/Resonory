@@ -126,6 +126,10 @@ export function bindThumbnailStore(container: Container, logger: Pick<Logger, "w
       region: env.region,
       credentials: { accessKeyId: env.accessKeyId, secretAccessKey: env.secretAccessKey },
       forcePathStyle: env.forcePathStyle,
+      // The SDK's default adds CRC32 checksums to every upload, which not every
+      // S3-compatible store accepts; only send and check them where S3 requires one.
+      requestChecksumCalculation: "WHEN_REQUIRED",
+      responseChecksumValidation: "WHEN_REQUIRED",
     }),
   );
   container.bind<string>(WORKER_TOKENS.ThumbnailBucket).toConstantValue(env.bucket);
