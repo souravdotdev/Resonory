@@ -3,6 +3,8 @@ import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { brandColors } from "@/brand/colors";
 import { IMAGE_DISPLAY_FONT, IMAGE_TEXT_FONT, loadResonoryImageFonts } from "@/brand/image-font";
+import { FORGOTTEN_SAVE_NEW_META, FORGOTTEN_SAVE_TITLE } from "@/screen/hero-copy";
+import { SHARE_HEADLINE_LINES } from "./share-image-copy";
 
 export const alt =
   "Resonory: Everything you save online, back when you need it. A forgotten save, A guide to deep, focused work, comes back above a waitlist signup.";
@@ -18,13 +20,6 @@ const ITEM_PHOTO = "src/brand/images/hero-deep-work.png";
 /** The v2 logo's symbol, the same path `LogoMark` draws in the header. */
 const LOGO_MARK_PATH =
   "M33.5 0L117.5 0C136 0 151 15 151 33.5C151 52 136 67 117.5 67L33.5 67C15 67 0 52 0 33.5C0 15 15 0 33.5 0ZM81.5 43L165.5 43C184 43 199 58 199 76.5C199 95 184 110 165.5 110L81.5 110C63 110 48 95 48 76.5C48 58 63 43 81.5 43Z";
-
-/**
- * Satori lays text out as flex items, so lines can't balance themselves. The
- * headline's lines are set by hand, broken where the page breaks them at
- * desktop width.
- */
-const HEADLINE = ["Everything you", "save online, back", "when you need it"];
 
 /**
  * The link preview for social shares and chats: the page's hero, cut to what
@@ -114,10 +109,10 @@ export default async function OpengraphImage() {
               color: brandColors.textHeading,
             }}
           >
-            A guide to deep, focused work
+            {FORGOTTEN_SAVE_TITLE}
           </div>
           <div style={{ fontSize: 17, lineHeight: "26px", color: brandColors.textSecondary }}>
-            Saved 8 months ago · back now
+            {FORGOTTEN_SAVE_NEW_META}
           </div>
         </div>
         <div
@@ -146,7 +141,7 @@ export default async function OpengraphImage() {
           color: brandColors.textHeading,
         }}
       >
-        {HEADLINE.map((line) => (
+        {SHARE_HEADLINE_LINES.map((line) => (
           <div key={line}>{line}</div>
         ))}
       </div>

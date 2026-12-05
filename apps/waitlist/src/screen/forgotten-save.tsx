@@ -4,6 +4,11 @@ import Image from "next/image";
 import { motion, type Transition } from "motion/react";
 import { useReducedMotion } from "@/motion/reduced-motion";
 import { SPRING } from "@/motion/spring";
+import {
+  FORGOTTEN_SAVE_NEW_META,
+  FORGOTTEN_SAVE_OLD_META,
+  FORGOTTEN_SAVE_TITLE,
+} from "./hero-copy";
 
 const RESTING_SHADOW = "0 16px 32px -18px rgba(0, 0, 0, 0.9)";
 
@@ -20,9 +25,6 @@ const RISE: Transition = {
   ease: [SPRING, SPRING],
   boxShadow: { duration: 1.7, delay: 0.3, ease: SPRING },
 };
-
-const OLD_META = "Saved 8 months ago · never opened";
-const NEW_META = "Saved 8 months ago · back now";
 
 /**
  * The Item above the headline: a save forgotten for months comes back. On
@@ -64,7 +66,7 @@ export function ForgottenSave() {
       />
       <span className="flex min-w-0 flex-col">
         <span className="text-sm leading-5 font-[550] tracking-[-0.015em] whitespace-nowrap text-text-heading">
-          A guide to deep, focused work
+          {FORGOTTEN_SAVE_TITLE}
         </span>
         <span className="grid text-[13px] leading-5 whitespace-nowrap text-text-secondary">
           {!still && (
@@ -74,7 +76,7 @@ export function ForgottenSave() {
               animate={{ opacity: 0 }}
               transition={{ duration: 0.5, delay: 1.5, ease: SPRING }}
             >
-              {OLD_META}
+              {FORGOTTEN_SAVE_OLD_META}
             </motion.span>
           )}
           <motion.span
@@ -83,7 +85,7 @@ export function ForgottenSave() {
             animate={{ opacity: 1 }}
             transition={{ duration: 0.5, delay: 1.6, ease: SPRING }}
           >
-            {NEW_META}
+            {FORGOTTEN_SAVE_NEW_META}
           </motion.span>
         </span>
       </span>
