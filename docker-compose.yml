@@ -33,7 +33,8 @@ services:
       - -s3.port=8333
       - -s3.config=/etc/seaweedfs/s3.json
     ports:
-      - "8334:8333"
+      # Bound to this machine only: the dev identity is an S3 admin.
+      - "127.0.0.1:8334:8333"
       # The filer's web file browser (open /buckets/thumbnails/). It skips the S3
       # keys, so it's bound to this machine only.
       - "127.0.0.1:8889:8888"
