@@ -107,7 +107,7 @@ describe("the production container", () => {
       const url = await provider.resolve("user-1/item-1.webp");
 
       expect(url?.startsWith(expectedStart)).toBe(true);
-      expect(new URL(url!).searchParams.get("X-Amz-Expires")).toBe("3600");
+      expect(new URL(url!).searchParams.get("X-Amz-Expires")).toBe("7200");
     },
     SLOW_CONTAINER_TEST_TIMEOUT,
   );

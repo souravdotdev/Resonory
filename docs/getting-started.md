@@ -68,7 +68,7 @@ See [Database](./database.md) for the schema itself and the full migration workf
 
 ## Thumbnail storage
 
-Thumbnails work locally with no setup. `docker compose up -d` starts SeaweedFS and creates the private `thumbnails` bucket (see [Local services](#local-services)), and the `S3_*` values in `apps/api/.env.example` and `apps/worker/.env.example` already point at it, so copying the examples is enough. The worker stores each Thumbnail at `{userId}/{itemId}.webp` in the bucket, one object per Item, in its User's folder (see [Queue](./queue.md#thumbnails)); the API signs 1-hour links to them for the Item cards (`GET /items`), which point at `http://localhost:8334` for the browser to load directly, and deletes an Item's Thumbnail with the Item (`DELETE /items/:itemId`).
+Thumbnails work locally with no setup. `docker compose up -d` starts SeaweedFS and creates the private `thumbnails` bucket (see [Local services](#local-services)), and the `S3_*` values in `apps/api/.env.example` and `apps/worker/.env.example` already point at it, so copying the examples is enough. The worker stores each Thumbnail at `{userId}/{itemId}.webp` in the bucket, one object per Item, in its User's folder (see [Queue](./queue.md#thumbnails)); the API signs hour-stable links to them for the Item cards (`GET /items`), which point at `http://localhost:8334` for the browser to load directly, and deletes an Item's Thumbnail with the Item (`DELETE /items/:itemId`).
 
 Storage is optional and all-or-none: leave every `S3_*` setting unset (or empty) and the apps run without Thumbnails, logging a warning at boot; set only some and they refuse to start (see [Environment Variables](./environment-variables.md#thumbnail-storage-s3-settings)). Neither app ever creates the bucket.
 

@@ -7,11 +7,20 @@ import type {
   SignedThumbnailUrls,
 } from "@/domain/providers/IThumbnailUrlProvider";
 
-// In seconds. Long enough to keep a page of cards loaded, short enough that a leaked link dies.
-const SIGNED_URL_EXPIRY = 60 * 60;
+// Links are signed as of the start of the hour they fall in, so every GET /items within
+// that hour gets the same link and the browser can cache the Thumbnail.
+const SIGNING_WINDOW_MS = 60 * 60 * 1000;
+// In seconds: two windows, so a link signed late in its hour still lasts at least an hour
+// (long enough to keep a page of cards loaded), and a leaked one dies within two.
+const SIGNED_URL_EXPIRY = (2 * SIGNING_WINDOW_MS) / 1000;
+
+/** The start of the signing window `now` falls in. */
+function signingWindowStart(now: number): Date {
+  return new Date(Math.floor(now / SIGNING_WINDOW_MS) * SIGNING_WINDOW_MS);
+}
 
 /**
- * Signs short-lived links to Thumbnails in the private S3 bucket. Thumbnails are
+ * Signs short-lived links to Thumbnails in the private S3 bucket, stable within the hour. Thumbnails are
  * stored card-sized, so a link loads the object as it is. Signing is local (no
  * request to the bucket), so a link to a missing object is still signed; the
  * browser's load of it fails and the card shows no picture. A key that can't be
@@ -29,7 +38,7 @@ export class S3ThumbnailUrlProvider implements IThumbnailUrlProvider {
       return await getSignedUrl(
         this.client,
         new GetObjectCommand({ Bucket: this.bucket, Key: thumbnailKey }),
-        { expiresIn: SIGNED_URL_EXPIRY },
+        { expiresIn: SIGNED_URL_EXPIRY, signingDate: signingWindowStart(Date.now()) },
       );
     } catch {
       return null;

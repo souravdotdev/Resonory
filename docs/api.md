@@ -194,7 +194,7 @@ The signed-in User's Library: every Item they've saved, newest first, Processing
 
 1. loads the User's Items through `IItemRepository.listForUser`, newest first (`created_at` descending, then id descending, so two saved at the same moment keep a stable order), over the `items_user_id_created_at_idx` index. Each comes as an `ItemSummary`, an Item without its Text: the select leaves out `extracted_text`, which can be long and which no card shows;
 2. loads every card's Tags in one query (`ITagRepository.listOnItems`), each with its Tag source, oldest link first, then by Tag name;
-3. signs every Thumbnail in the Library in one call (`IThumbnailUrlProvider.resolveMany`): 1-hour links into the private `thumbnails` bucket. A card whose Item has no Thumbnail, or whose Thumbnail can't be signed, gets a null `thumbnailUrl`; one that can't be signed never fails the request. With no Thumbnail provider (S3 storage isn't configured), every card's `thumbnailUrl` is null;
+3. signs every Thumbnail in the Library in one call (`IThumbnailUrlProvider.resolveMany`): links signed as of the start of the hour (the same link all hour, so browsers cache the Thumbnail, and valid for two hours), into the private `thumbnails` bucket. A card whose Item has no Thumbnail, or whose Thumbnail can't be signed, gets a null `thumbnailUrl`; one that can't be signed never fails the request. With no Thumbnail provider (S3 storage isn't configured), every card's `thumbnailUrl` is null;
 4. returns `ListItemsResponseSchema`: `{ items: ItemCard[], nextCursor: null }`. There's no pagination yet, so every Item comes back at once and `nextCursor` is always null.
 
 ```
@@ -210,7 +210,7 @@ GET /items
       "status": "ready",
       "title": "Never Gonna Give You Up",
       "description": "The official video.",
-      "thumbnailUrl": "http://localhost:8334/thumbnails/<userId>/<itemId>.webp?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Expires=3600&...",
+      "thumbnailUrl": "http://localhost:8334/thumbnails/<userId>/<itemId>.webp?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Expires=7200&...",
       "failureMessage": null,
       "createdAt": "2026-04-02T00:00:00.000Z",
       "tags": [{ "id": "0f1e2d3c-4b5a-4968-8776-655443322110", "name": "music", "source": "ai" }]
