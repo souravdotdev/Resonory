@@ -109,7 +109,7 @@ This matters more here than in a typical repo because most dependencies in this 
 **Two ecosystems configured**, both at the repo root:
 
 - `npm` — covers every `package.json` in the pnpm workspace through the single root `pnpm-lock.yaml`. One entry at `directory: "/"` is enough; Dependabot discovers the whole workspace from there rather than needing one entry per package. (`"npm"` is just the ecosystem's YAML key — it auto-detects pnpm from the lockfile.)
-- `docker` — the `postgres:16-alpine` / `redis:7-alpine` base images referenced in `docker-compose.yml`.
+- `docker` — the `postgres:17-alpine` / `redis:7-alpine` / `chrislusf/seaweedfs` base images referenced in `docker-compose.yml`.
 
 **Noise control**: minor/patch bumps (low-risk, and numerous across every workspace package) are grouped into a single weekly PR via the `minor-and-patch` group. Major version bumps are deliberately left ungrouped — they're the ones actually likely to need a real look before merging, so bundling them together would hide that.
 

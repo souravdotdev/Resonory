@@ -17,7 +17,7 @@ Installs dependencies for every app and package in one pass via pnpm workspaces.
 
 ## Local services
 
-Postgres and Redis run via Docker Compose, on non-default ports (`5433`/`6380` instead of `5432`/`6379`) to avoid clashing with other local projects:
+Postgres, Redis and an S3-compatible bucket for Thumbnails run via Docker Compose, on non-default host ports (`5433`/`6380`/`8334` instead of `5432`/`6379`/`8333`) to avoid clashing with other local projects:
 
 ```bash
 docker compose up -d
@@ -25,10 +25,20 @@ docker compose up -d
 
 This starts:
 
-- **Postgres 16** on `localhost:5433` (db `resonory`, user/pass `postgres`/`postgres`)
-- **Redis 7** on `localhost:6380`
+- **Postgres 17** on `localhost:5433` (db `resonory`, user/pass `postgres`/`postgres`)
+- **Redis 7** on `localhost:6380`, started with `maxmemory-policy noeviction`: BullMQ needs its keys never evicted, or queued Processing jobs can silently disappear
+- **SeaweedFS** with its S3 API on `localhost:8334`. Its dev-only credentials (access key `resonory-dev`, secret `resonory-dev-secret`) are checked in at `infra/seaweedfs/s3.json`; they're not secrets and work only against this local server
+- **`seaweedfs-init`**, a one-shot service that creates the private `thumbnails` bucket once SeaweedFS is healthy, then exits. It leaves an existing bucket alone, so running `docker compose up -d` again is always safe
 
-Stop them with `docker compose down` (add `-v` to also drop the Postgres volume and reset data).
+Postgres, Redis and SeaweedFS each keep their data in a volume, so it survives restarts. Stop them with `docker compose down`; add `-v` to also drop the volumes, which resets the database, the queue and every stored Thumbnail together.
+
+### Upgrading from Postgres 16 (once)
+
+Local Postgres was 16 before it moved to 17, the version production runs. Postgres 17 can't start on a data directory written by 16, so if you set up local services before the upgrade, recreate the volume once. This wipes your local database:
+
+1. `docker compose down -v` — stop the containers and drop the old volumes
+2. `docker compose up -d` — start Postgres 17 on a new, empty volume (and SeaweedFS with its bucket)
+3. `pnpm db:migrate` — apply the migrations to the new database
 
 ### Switching from the old database name
 

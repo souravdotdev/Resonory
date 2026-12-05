@@ -129,7 +129,7 @@ Removing either `for("no key update")` lock from the repository fails the two li
 
 `infrastructure/repositories/DrizzleItemRepository.test.ts` checks `listForUser`, the Library's query: nothing for a User with no Items; the User's Items newest first, two created at the same moment by id descending; Processing and Failed Items included, as whole Item summaries; never an Item's Text; never another User's Items. It also checks `delete`: the User's Item is deleted with its Tag links and Rejected tags (the cascades) while their Tags are kept, the User's other Items are left, and it reports false for an Item that doesn't exist or was already deleted, and for another User's Item, which is left.
 
-In CI they run as their own step after the main one, against a `postgres:16-alpine` service container (see [Code Quality](./code-quality.md#continuous-integration)).
+In CI they run as their own step after the main one, against a `postgres:17-alpine` service container (see [Code Quality](./code-quality.md#continuous-integration)).
 
 ## Integration tests (`apps/worker`)
 
