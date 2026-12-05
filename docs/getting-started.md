@@ -4,7 +4,7 @@
 
 - Node.js 24 (`.nvmrc`; the root `package.json` requires ≥24, and CI reads the same `.nvmrc`). With nvm or fnm, `nvm use` / `fnm use` picks it up
 - pnpm (`corepack enable` or install directly — root `package.json` pins `packageManager: pnpm@10.13.1`)
-- Docker (for local Postgres + Redis)
+- Docker (for local Postgres, Redis and the SeaweedFS Thumbnail bucket)
 - [gitleaks](https://github.com/gitleaks/gitleaks) (macOS: `brew install gitleaks`). The pre-commit hook scans staged changes for secrets and refuses to commit without it; see [Security](./security.md#secret-scanning)
 
 ## Install
@@ -68,64 +68,19 @@ See [Database](./database.md) for the schema itself and the full migration workf
 
 ## Thumbnail storage
 
-Thumbnails are kept in Supabase Storage, in the same Supabase project as the dev database. It's optional: without it the worker runs and Items simply have no Thumbnails. To turn it on, create the bucket **once** in the dev project (the worker never creates it):
+Thumbnails work locally with no setup. `docker compose up -d` starts SeaweedFS and creates the private `thumbnails` bucket (see [Local services](#local-services)), and the `S3_*` values in `apps/api/.env.example` and `apps/worker/.env.example` already point at it, so copying the examples is enough. The worker stores each Thumbnail at `{userId}/{itemId}.webp` in the bucket, one object per Item, in its User's folder (see [Queue](./queue.md#thumbnails)); the API signs 1-hour links to them for the Item cards (`GET /items`), which point at `http://localhost:8334` for the browser to load directly, and deletes an Item's Thumbnail with the Item (`DELETE /items/:itemId`).
 
-1. In the Supabase dashboard, open **Storage → New bucket**.
-2. Name it `thumbnails` and leave **Public bucket** off: it must be private (Thumbnails are meant to be read only through links the API signs).
-3. No policies are needed: the worker uploads with the service role key, which bypasses row-level security.
+Storage is optional and all-or-none: leave every `S3_*` setting unset (or empty) and the apps run without Thumbnails, logging a warning at boot; set only some and they refuse to start (see [Environment Variables](./environment-variables.md#thumbnail-storage-s3)). Neither app ever creates the bucket.
 
-Or, in the SQL editor:
+### Clearing the old shared Thumbnail keys (once)
+
+Before #216, Thumbnails were kept once per page, in a `shared/` folder of the old storage bucket, and Items pointed at them. Nothing reads them any more, and there is no migration for them. If your database still has Items pointing at one, clear their keys once in the database `DATABASE_URL` points at:
 
 ```sql
-insert into storage.buckets (id, name, public) values ('thumbnails', 'thumbnails', false);
+update items set thumbnail_key = null where thumbnail_key like 'shared/%';
 ```
 
-Then set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` in `apps/worker/.env` (see [Environment Variables](./environment-variables.md#appsworkerenv)). Thumbnails land at `thumbnails/{userId}/{itemId}.webp`, one object per Item, in its User's folder (see [Queue](./queue.md#thumbnails)).
-
-### Wiping the old shared Thumbnails (once)
-
-Before #216, Thumbnails were kept once per page, in the bucket's `shared/` folder, and Items pointed at them. Nothing reads them any more, and there is no migration for them: they are dev data, wiped once by hand in every project (hosted or [local](#local-supabase-optional)) and database that has them.
-
-1. **Delete the objects.** In the Supabase dashboard (or local Studio), open **Storage → `thumbnails`**, select the `shared` folder and delete it. Use the dashboard or the Storage API, not SQL: deleting rows from `storage.objects` leaves the files behind, and newer projects refuse it outright.
-2. **Clear the keys.** In the database `DATABASE_URL` points at (`psql`, or the Supabase SQL editor for a Supabase database):
-
-   ```sql
-   update items set thumbnail_key = null where thumbnail_key like 'shared/%';
-   ```
-
-   Those Items stay Ready, with no Thumbnail.
-
-Leftover per-URL preview entries in Redis (`url-preview:*`) need nothing: nothing reads them, and they expire within 7 days.
-
-## Local Supabase (optional)
-
-Thumbnail storage normally uses your hosted dev project (above). You can run Supabase on your machine instead with the [Supabase CLI](https://supabase.com/docs/guides/local-development): its local stack includes Storage, and the worker and API only need a Supabase URL, a service role key and the private `thumbnails` bucket, so they don't care that the stack is local. Docker must be running. Nothing in the repo depends on this; it is a way to work on Thumbnails without touching a hosted project.
-
-1. **Ports.** Every local Supabase stack defaults to the same ports (`54321` API, `54322` database, `54323` Studio), so two stacks on one machine collide. This repo's `supabase/config.toml` therefore moves every port into the `553xx` range: `55321` API, `55322` database, `55323` Studio, `55324` Inbucket (test mail), `55327` analytics, `55320` shadow database and `55329` pooler, with `project_id = "Resonory"`. It can run beside a stack on the defaults. If something else already uses one of these, change it in the file.
-2. **Start it** from the repo root (`supabase/config.toml` already exists):
-
-   ```bash
-   supabase start    # starts the stack, including Storage
-   supabase stop     # stops it
-   ```
-
-3. **Create the `thumbnails` bucket, private.** The worker never creates it. In local Studio (`http://127.0.0.1:55323`) open **Storage → New bucket**, name it `thumbnails` and leave **Public bucket** off. Or run the same SQL as above in Studio's SQL editor. Recent CLI versions can also create it from `supabase/config.toml` (a `[storage.buckets.thumbnails]` table with `public = false`), which runs on `supabase start` and `supabase db reset`.
-4. **Point the apps at it.** Run `supabase status` for the API URL and the service role (secret) key, then set both in **`apps/worker/.env`** and **`apps/api/.env`**: the worker uploads Thumbnails, and the API signs the Library's Thumbnails for `GET /items` and deletes an Item's Thumbnail with it (`DELETE /items/:itemId`).
-
-   ```
-   SUPABASE_URL=http://127.0.0.1:55321
-   SUPABASE_SERVICE_ROLE_KEY=<the local service role key from supabase status>
-   ```
-
-   This is the local stack's own key, not your hosted project's. Never commit it.
-
-5. **Check a Thumbnail is stored.** Save a link whose page has an image, with the worker running. The Thumbnail is stored at `thumbnails/{userId}/{itemId}.webp` in local Storage (see it in Studio), one object per Item. With the API running, `GET /items` gives its card a 1-hour signed link pointing at `http://127.0.0.1:55321`; the web app doesn't show Thumbnails yet.
-
-Good to know:
-
-- **Local Storage is separate from the hosted project.** It holds only what you upload locally; Thumbnails already in the hosted project don't appear, and local Items would need reprocessing to get them there.
-- **The database is a separate choice.** Storage doesn't need to share a database with Resonory. By default `DATABASE_URL` stays on the Docker Postgres (port `5433`) or your hosted dev project. To use the local Supabase database instead, set `DATABASE_URL` to its connection string (`supabase status` shows it, port `55322` with this config) in the three `.env` files and run `pnpm db:migrate` against it.
-- **Switching back.** Put the hosted project's `SUPABASE_URL` and service role key back in the two `.env` files. With either variable unset, Thumbnails are simply off.
+Those Items stay Ready, with no Thumbnail. Leftover per-URL preview entries in Redis (`url-preview:*`) need nothing: nothing reads them, and they expire within 7 days.
 
 ## Running the apps
 
@@ -144,14 +99,14 @@ pnpm build             # production build for every app (tsup for api/worker, ne
 pnpm lint              # eslint across every package
 pnpm check-types       # tsc --noEmit across every package
 pnpm test              # vitest run across every package, no database needed — see docs/testing.md
-pnpm test:integration  # the API's and the worker's Postgres-backed tests (needs the Compose Postgres)
+pnpm test:integration  # the API's and the worker's Postgres- and S3-backed tests (needs the Compose services)
 pnpm format            # prettier --write across the repo
 pnpm format:check      # prettier --check (CI-style, no writes)
 ```
 
 All of these (except `format`/`format:check`, which run Prettier directly rather than through Turborepo — see [Code Quality](./code-quality.md)) are Turborepo tasks, so results are cached and only re-run for packages whose inputs actually changed. `test:integration` is the exception: never cached, since its result depends on the database.
 
-**Running the integration tests.** With `docker compose up -d` running, `pnpm test:integration` (or `pnpm --filter api test:integration` / `pnpm --filter worker test:integration`) creates a throwaway database on the Compose Postgres for each test file (`resonory_test_<random>`), runs every migration in it, and drops it afterwards, even when a test fails. Your `resonory` database isn't touched, and nothing needs migrating first. To use another server, set `TEST_DATABASE_URL` to a connection string for it (any database the user can connect to; the throwaway ones are created next to it), e.g. `TEST_DATABASE_URL=postgres://postgres:postgres@localhost:5432/postgres pnpm test:integration`. See [Testing](./testing.md#integration-tests-apps-api) and [the worker's](./testing.md#integration-tests-apps-worker).
+**Running the integration tests.** With `docker compose up -d` running, `pnpm test:integration` (or `pnpm --filter api test:integration` / `pnpm --filter worker test:integration`) creates a throwaway database on the Compose Postgres for each test file (`resonory_test_<random>`), runs every migration in it, and drops it afterwards, even when a test fails. Your `resonory` database isn't touched, and nothing needs migrating first. To use another server, set `TEST_DATABASE_URL` to a connection string for it (any database the user can connect to; the throwaway ones are created next to it), e.g. `TEST_DATABASE_URL=postgres://postgres:postgres@localhost:5432/postgres pnpm test:integration`. The storage tests run against the Compose SeaweedFS and its `thumbnails` bucket, each run under its own key prefix, which it deletes afterwards; to use another S3 server, set the `TEST_S3_*` variables (see [Testing](./testing.md#storage-integration-tests)). See [Testing](./testing.md#integration-tests-apps-api) and [the worker's](./testing.md#integration-tests-apps-worker).
 
 These same checks (plus commit-message linting) also run automatically in CI on every push and PR — see [Code Quality](./code-quality.md#continuous-integration).
 
