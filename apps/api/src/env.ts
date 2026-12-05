@@ -89,6 +89,16 @@ const fields = z.object({
   TRUST_PROXY: trustProxy,
 });
 
+/** The S3-compatible bucket Thumbnails are kept in, and how to reach it. */
+export interface S3StorageEnv {
+  endpoint: string;
+  region: string;
+  accessKeyId: string;
+  secretAccessKey: string;
+  bucket: string;
+  forcePathStyle: boolean;
+}
+
 // The S3 settings Thumbnail storage can't work without; S3_REGION and
 // S3_FORCE_PATH_STYLE have defaults.
 const REQUIRED_S3_SETTINGS = [
@@ -112,11 +122,32 @@ const schema = fields
       }
     }
   })
-  .transform(({ S3_REGION, S3_FORCE_PATH_STYLE, ...rest }) => ({
-    ...rest,
-    S3_REGION: S3_REGION ?? "us-east-1",
-    S3_FORCE_PATH_STYLE: S3_FORCE_PATH_STYLE ?? false,
-  }));
+  .transform(
+    ({
+      S3_ENDPOINT,
+      S3_REGION,
+      S3_ACCESS_KEY_ID,
+      S3_SECRET_ACCESS_KEY,
+      S3_BUCKET,
+      S3_FORCE_PATH_STYLE,
+      ...rest
+    }) => {
+      // The refinement above has refused a partial configuration, so with the
+      // endpoint given, every required setting is too.
+      const s3Storage: S3StorageEnv | null =
+        S3_ENDPOINT && S3_ACCESS_KEY_ID && S3_SECRET_ACCESS_KEY && S3_BUCKET
+          ? {
+              endpoint: S3_ENDPOINT,
+              region: S3_REGION ?? "us-east-1",
+              accessKeyId: S3_ACCESS_KEY_ID,
+              secretAccessKey: S3_SECRET_ACCESS_KEY,
+              bucket: S3_BUCKET,
+              forcePathStyle: S3_FORCE_PATH_STYLE ?? false,
+            }
+          : null;
+      return { ...rest, s3Storage };
+    },
+  );
 
 export type Env = z.infer<typeof schema>;
 

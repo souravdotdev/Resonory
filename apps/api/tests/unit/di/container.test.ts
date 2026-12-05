@@ -122,6 +122,32 @@ describe("the production container", () => {
     SLOW_CONTAINER_TEST_TIMEOUT,
   );
 
+  it(
+    "keeps Thumbnails in the configured bucket",
+    async () => {
+      const { container, tokens } = await productionContainer({ S3_BUCKET: "card-thumbnails" });
+
+      expect(container.get(tokens.ThumbnailBucket)).toBe("card-thumbnails");
+    },
+    SLOW_CONTAINER_TEST_TIMEOUT,
+  );
+
+  it(
+    "signs Thumbnail links for the configured region and access key",
+    async () => {
+      const { container, tokens } = await productionContainer({ S3_REGION: "eu-west-1" });
+      const provider = container.get<{ resolve(key: string): Promise<string | null> }>(
+        tokens.ThumbnailUrlProvider,
+      );
+
+      const url = await provider.resolve("user-1/item-1.webp");
+
+      const credential = new URL(url!).searchParams.get("X-Amz-Credential");
+      expect(credential).toMatch(/^resonory-dev\/\d{8}\/eu-west-1\/s3\/aws4_request$/);
+    },
+    SLOW_CONTAINER_TEST_TIMEOUT,
+  );
+
   // Item cards then carry no Thumbnail (toItemCardOutput with no provider), and
   // Item deletion skips the Thumbnail object.
   it(

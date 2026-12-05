@@ -72,23 +72,26 @@ export function createContainer(): Container {
   container.bind<IQueueProvider>(TOKENS.QueueProvider).to(BullMqQueueProvider).inSingletonScope();
 
   // Without Thumbnail storage there's no Thumbnail provider, and Item cards carry no Thumbnail;
-  // nor a Thumbnail store, and Item deletion skips the Thumbnail object. env.ts has already
-  // refused a partial configuration, so the endpoint stands for all of it.
-  const { S3_ENDPOINT, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY, S3_BUCKET } = env;
-  if (S3_ENDPOINT && S3_ACCESS_KEY_ID && S3_SECRET_ACCESS_KEY && S3_BUCKET) {
+  // nor a Thumbnail store, and Item deletion skips the Thumbnail object. env.ts gives the S3
+  // settings as one value, or null when none is set (it refuses a partial configuration).
+  const { s3Storage } = env;
+  if (s3Storage) {
     container
       .bind<S3Client>(TOKENS.ThumbnailS3Client)
       .toDynamicValue(
         () =>
           new S3Client({
-            endpoint: S3_ENDPOINT,
-            region: env.S3_REGION,
-            credentials: { accessKeyId: S3_ACCESS_KEY_ID, secretAccessKey: S3_SECRET_ACCESS_KEY },
-            forcePathStyle: env.S3_FORCE_PATH_STYLE,
+            endpoint: s3Storage.endpoint,
+            region: s3Storage.region,
+            credentials: {
+              accessKeyId: s3Storage.accessKeyId,
+              secretAccessKey: s3Storage.secretAccessKey,
+            },
+            forcePathStyle: s3Storage.forcePathStyle,
           }),
       )
       .inSingletonScope();
-    container.bind<string>(TOKENS.ThumbnailBucket).toConstantValue(S3_BUCKET);
+    container.bind<string>(TOKENS.ThumbnailBucket).toConstantValue(s3Storage.bucket);
     container
       .bind<IThumbnailUrlProvider>(TOKENS.ThumbnailUrlProvider)
       .to(S3ThumbnailUrlProvider)

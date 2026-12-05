@@ -110,29 +110,33 @@ describe("api env", () => {
   it("leaves Thumbnail storage unconfigured by default", async () => {
     const env = await loadEnv();
 
-    expect(env.S3_ENDPOINT).toBeUndefined();
-    expect(env.S3_ACCESS_KEY_ID).toBeUndefined();
-    expect(env.S3_SECRET_ACCESS_KEY).toBeUndefined();
-    expect(env.S3_BUCKET).toBeUndefined();
+    expect(env.s3Storage).toBeNull();
   });
 
   it("accepts a complete S3 configuration", async () => {
     const env = await loadEnv(s3Env);
 
-    expect(env).toMatchObject({ ...s3Env, S3_FORCE_PATH_STYLE: true });
+    expect(env.s3Storage).toEqual({
+      endpoint: "http://localhost:8334",
+      region: "eu-west-1",
+      accessKeyId: "resonory-dev",
+      secretAccessKey: "resonory-dev-secret",
+      bucket: "thumbnails",
+      forcePathStyle: true,
+    });
   });
 
   it("defaults the S3 region to us-east-1 and path-style addressing to off", async () => {
     const env = await loadEnv({ ...s3Env, S3_REGION: undefined, S3_FORCE_PATH_STYLE: undefined });
 
-    expect(env.S3_REGION).toBe("us-east-1");
-    expect(env.S3_FORCE_PATH_STYLE).toBe(false);
+    expect(env.s3Storage?.region).toBe("us-east-1");
+    expect(env.s3Storage?.forcePathStyle).toBe(false);
   });
 
   it("reads S3_FORCE_PATH_STYLE=false as off", async () => {
     const env = await loadEnv({ ...s3Env, S3_FORCE_PATH_STYLE: "false" });
 
-    expect(env.S3_FORCE_PATH_STYLE).toBe(false);
+    expect(env.s3Storage?.forcePathStyle).toBe(false);
   });
 
   it.each(["yes", "1", "TRUE"])("refuses S3_FORCE_PATH_STYLE=%s", async (value) => {
@@ -154,8 +158,7 @@ describe("api env", () => {
 
     const env = await loadEnv(empty);
 
-    expect(env.S3_ENDPOINT).toBeUndefined();
-    expect(env.S3_BUCKET).toBeUndefined();
+    expect(env.s3Storage).toBeNull();
   });
 
   // Half a configuration is a typo or a missing variable, not a wish to run without
