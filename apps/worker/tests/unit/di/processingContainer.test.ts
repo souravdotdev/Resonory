@@ -82,6 +82,7 @@ describe("the processing worker's production container", () => {
 
     expect(container.get(tokens.ThumbnailStore)).toBeInstanceOf(S3ThumbnailStore);
     expect(container.get(tokens.ThumbnailBucket)).toBe("thumbnails");
+    expect(container.isBound(tokens.ThumbnailS3Client)).toBe(true);
   });
 
   it("starts without Thumbnails when no S3 setting is given", async () => {
@@ -90,7 +91,7 @@ describe("the processing worker's production container", () => {
 
     // ProcessItemUseCase then gets no store, and downloads no image.
     expect(container.isBound(tokens.ThumbnailStore)).toBe(false);
-    expect(container.isBound(tokens.S3Client)).toBe(false);
+    expect(container.isBound(tokens.ThumbnailS3Client)).toBe(false);
     expect(container.get(tokens.ProcessItemUseCase)).toBeDefined();
   });
 

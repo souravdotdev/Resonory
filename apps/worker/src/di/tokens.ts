@@ -25,7 +25,7 @@ export const WORKER_TOKENS = {
   /** `IThumbnailStore`: where Thumbnails are kept, the S3 bucket (unbound without the `S3_*` settings). */
   ThumbnailStore: Symbol("IThumbnailStore"),
   /** The AWS SDK S3 client on the Thumbnail bucket's endpoint (unbound without the `S3_*` settings). */
-  S3Client: Symbol("S3Client"),
+  ThumbnailS3Client: Symbol("ThumbnailS3Client"),
   /** The name of the S3 bucket Thumbnails are kept in, `S3_BUCKET` (unbound without the `S3_*` settings). */
   ThumbnailBucket: Symbol("ThumbnailBucket"),
   /** `IPageHeadParser`: turns already-captured page content into a head, skipping the fetch. */

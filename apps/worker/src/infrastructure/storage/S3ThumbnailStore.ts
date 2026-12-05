@@ -16,7 +16,7 @@ import type { IThumbnailStore } from "@/domain/providers/IThumbnailStore";
 @injectable()
 export class S3ThumbnailStore implements IThumbnailStore {
   constructor(
-    @inject(WORKER_TOKENS.S3Client) private readonly client: S3Client,
+    @inject(WORKER_TOKENS.ThumbnailS3Client) private readonly client: S3Client,
     @inject(WORKER_TOKENS.ThumbnailBucket) private readonly bucket: string,
   ) {}
 

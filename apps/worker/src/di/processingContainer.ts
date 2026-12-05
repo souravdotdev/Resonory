@@ -120,7 +120,7 @@ export function bindThumbnailStore(container: Container, logger: Pick<Logger, "w
     logger.warn("S3 storage isn't configured; Items get no Thumbnails");
     return;
   }
-  container.bind<S3Client>(WORKER_TOKENS.S3Client).toConstantValue(
+  container.bind<S3Client>(WORKER_TOKENS.ThumbnailS3Client).toConstantValue(
     new S3Client({
       endpoint: env.endpoint,
       region: env.region,
