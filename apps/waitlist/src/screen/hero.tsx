@@ -1,6 +1,7 @@
 import { WaitlistForm } from "@/waitlist/waitlist-form";
 import { FinePrint, Lead } from "./copy";
 import { ForgottenSave } from "./forgotten-save";
+import { HERO_HEADLINE } from "./hero-copy";
 
 /**
  * The words arrive first, 100ms after load and 60ms apart, while the
@@ -30,7 +31,7 @@ export function Hero() {
       <h1
         className={`${PART[0]} text-[clamp(36px,4.4vw,60px)] leading-[1.06] font-[525] tracking-[-0.01em] text-balance text-text-heading`}
       >
-        Everything you save online, back when you need it
+        {HERO_HEADLINE}
       </h1>
       <Lead className={`${PART[1]} mt-5 max-w-[30em]`}>
         Resonory keeps the articles, posts and videos you save, then hands them back while you
