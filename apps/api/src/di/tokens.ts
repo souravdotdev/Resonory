@@ -29,6 +29,10 @@ export const TOKENS = {
   QueueProvider: Symbol("IQueueProvider"),
   /** Supabase's Storage client (`ThumbnailStorage`); bound only when Supabase Storage is configured. */
   ThumbnailStorage: Symbol("ThumbnailStorage"),
+  /** The S3 client for the Thumbnail bucket (`S3Client`); bound only when S3 storage is configured. */
+  ThumbnailS3Client: Symbol("ThumbnailS3Client"),
+  /** The bucket Thumbnails are kept in, by name (`string`); bound only when S3 storage is configured. */
+  ThumbnailBucket: Symbol("ThumbnailBucket"),
   /** Signs links to Thumbnails (`IThumbnailUrlProvider`); bound only when Supabase Storage is configured. */
   ThumbnailUrlProvider: Symbol("IThumbnailUrlProvider"),
   /** Deletes Thumbnail objects (`IThumbnailStore`); bound only when Supabase Storage is configured. */
