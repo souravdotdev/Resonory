@@ -1,5 +1,5 @@
 import "reflect-metadata";
-import { StorageClient } from "@supabase/storage-js";
+import { S3Client } from "@aws-sdk/client-s3";
 import { Container } from "inversify";
 import { createLogger, type Logger } from "@resonory/logger";
 import { AdmitSignInUseCase } from "@/application/use-cases/auth/AdmitSignInUseCase";
@@ -35,9 +35,8 @@ import { itemProcessingQueue } from "@/infrastructure/queue/itemProcessingQueue"
 import { DrizzleItemRepository } from "@/infrastructure/repositories/DrizzleItemRepository";
 import { DrizzleTagRepository } from "@/infrastructure/repositories/DrizzleTagRepository";
 import { DrizzleUserRepository } from "@/infrastructure/repositories/DrizzleUserRepository";
-import { SupabaseThumbnailStore } from "@/infrastructure/storage/SupabaseThumbnailStore";
-import { SupabaseThumbnailUrlProvider } from "@/infrastructure/storage/SupabaseThumbnailUrlProvider";
-import type { ThumbnailStorage } from "@/infrastructure/storage/thumbnailStorage";
+import { S3ThumbnailStore } from "@/infrastructure/storage/S3ThumbnailStore";
+import { S3ThumbnailUrlProvider } from "@/infrastructure/storage/S3ThumbnailUrlProvider";
 import { ItemsController } from "@/interface/controllers/ItemsController";
 import { MeController } from "@/interface/controllers/MeController";
 import { TagsController } from "@/interface/controllers/TagsController";
@@ -72,35 +71,33 @@ export function createContainer(): Container {
   container.bind<ITagRepository>(TOKENS.TagRepository).to(DrizzleTagRepository).inSingletonScope();
   container.bind<IQueueProvider>(TOKENS.QueueProvider).to(BullMqQueueProvider).inSingletonScope();
 
-  // Without Supabase Storage there's no Thumbnail provider, and Item cards carry no Thumbnail;
-  // nor a Thumbnail store, and Item deletion skips the Thumbnail object.
-  if (env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY) {
-    const supabaseUrl = env.SUPABASE_URL;
-    const serviceRoleKey = env.SUPABASE_SERVICE_ROLE_KEY;
+  // Without Thumbnail storage there's no Thumbnail provider, and Item cards carry no Thumbnail;
+  // nor a Thumbnail store, and Item deletion skips the Thumbnail object. env.ts has already
+  // refused a partial configuration, so the endpoint stands for all of it.
+  const { S3_ENDPOINT, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY, S3_BUCKET } = env;
+  if (S3_ENDPOINT && S3_ACCESS_KEY_ID && S3_SECRET_ACCESS_KEY && S3_BUCKET) {
     container
-      .bind<ThumbnailStorage>(TOKENS.ThumbnailStorage)
+      .bind<S3Client>(TOKENS.ThumbnailS3Client)
       .toDynamicValue(
-        // Just the Storage part of the Supabase client (supabase-js also starts Realtime, which
-        // needs a native WebSocket). It sends the service role key the way supabase-js does.
         () =>
-          new StorageClient(new URL("storage/v1", supabaseUrl).href, {
-            apikey: serviceRoleKey,
-            Authorization: `Bearer ${serviceRoleKey}`,
-          }) satisfies ThumbnailStorage,
+          new S3Client({
+            endpoint: S3_ENDPOINT,
+            region: env.S3_REGION,
+            credentials: { accessKeyId: S3_ACCESS_KEY_ID, secretAccessKey: S3_SECRET_ACCESS_KEY },
+            forcePathStyle: env.S3_FORCE_PATH_STYLE,
+          }),
       )
       .inSingletonScope();
+    container.bind<string>(TOKENS.ThumbnailBucket).toConstantValue(S3_BUCKET);
     container
       .bind<IThumbnailUrlProvider>(TOKENS.ThumbnailUrlProvider)
-      .to(SupabaseThumbnailUrlProvider)
+      .to(S3ThumbnailUrlProvider)
       .inSingletonScope();
-    container
-      .bind<IThumbnailStore>(TOKENS.ThumbnailStore)
-      .to(SupabaseThumbnailStore)
-      .inSingletonScope();
+    container.bind<IThumbnailStore>(TOKENS.ThumbnailStore).to(S3ThumbnailStore).inSingletonScope();
   } else {
-    // Storage is optional, so a missing setting is easy to miss; say so once, at boot.
+    // Storage is optional, so leaving it off is easy to miss; say so once, at boot.
     logger.warn(
-      "Supabase Storage isn't configured; Item cards get no Thumbnails, and Item deletion leaves Thumbnail objects behind",
+      "Thumbnail storage (S3_*) isn't configured; Item cards get no Thumbnails, and Item deletion leaves Thumbnail objects behind",
     );
   }
 

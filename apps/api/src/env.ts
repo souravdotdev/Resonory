@@ -23,7 +23,7 @@ const extensionOrigin = z
     "Must be a bare chrome-extension:// origin, such as chrome-extension://<extension-id> (no path or trailing slash)",
   );
 
-// An optional setting whose empty value (`SUPABASE_URL=` in a .env file) counts as unset.
+// An optional setting whose empty value (`S3_BUCKET=` in a .env file) counts as unset.
 const unsetWhenEmpty = <T extends z.ZodType>(value: T) =>
   z.preprocess((raw) => (raw === "" ? undefined : raw), value.optional());
 
@@ -49,7 +49,7 @@ const trustProxy = unsetWhenEmpty(
   ),
 );
 
-const schema = z.object({
+const fields = z.object({
   PORT: z.coerce.number().int().positive().default(4000),
   // The interface the server binds to. 0.0.0.0 (every interface) suits containers and hosts;
   // set 127.0.0.1 locally so only this machine can reach the dev server.
@@ -70,15 +70,53 @@ const schema = z.object({
   EXTENSION_ORIGIN: extensionOrigin,
   // The parent domain web and API share in production (e.g. `resonory.com`); unset locally.
   AUTH_COOKIE_DOMAIN: z.string().min(1).optional(),
-  // Supabase Storage, where the worker keeps Thumbnails. Optional, as in the worker: with
-  // either one unset (or empty), Item cards carry no Thumbnail. The service role key bypasses
-  // Storage's row-level security; server only.
-  SUPABASE_URL: unsetWhenEmpty(httpUrl),
-  SUPABASE_SERVICE_ROLE_KEY: unsetWhenEmpty(z.string()),
+  // The S3-compatible bucket the worker keeps Thumbnails in (SeaweedFS locally, a Railway
+  // Bucket in production). All or none: with every one unset (or empty), Item cards carry no
+  // Thumbnail; with only some set, the api refuses to start. The keys sign Thumbnail links and
+  // delete Thumbnails; server only.
+  S3_ENDPOINT: unsetWhenEmpty(httpUrl),
+  S3_REGION: unsetWhenEmpty(z.string()),
+  S3_ACCESS_KEY_ID: unsetWhenEmpty(z.string()),
+  S3_SECRET_ACCESS_KEY: unsetWhenEmpty(z.string()),
+  S3_BUCKET: unsetWhenEmpty(z.string()),
+  // Path-style URLs (`<endpoint>/<bucket>/<key>`), which local servers like SeaweedFS need;
+  // off, the bucket goes in the host name (`<bucket>.<endpoint host>`).
+  S3_FORCE_PATH_STYLE: unsetWhenEmpty(
+    z.enum(["true", "false"]).transform((value) => value === "true"),
+  ),
   // Unset (the default) trusts no proxy: right when clients reach the API directly.
   // Set it behind a load balancer, or every client shares the proxy's IP (and its rate limits).
   TRUST_PROXY: trustProxy,
 });
+
+// The S3 settings Thumbnail storage can't work without; S3_REGION and
+// S3_FORCE_PATH_STYLE have defaults.
+const REQUIRED_S3_SETTINGS = [
+  "S3_ENDPOINT",
+  "S3_ACCESS_KEY_ID",
+  "S3_SECRET_ACCESS_KEY",
+  "S3_BUCKET",
+] as const;
+const S3_SETTINGS = [...REQUIRED_S3_SETTINGS, "S3_REGION", "S3_FORCE_PATH_STYLE"] as const;
+
+const schema = fields
+  .superRefine((value, context) => {
+    if (S3_SETTINGS.every((name) => value[name] === undefined)) return;
+    for (const name of REQUIRED_S3_SETTINGS) {
+      if (value[name] === undefined) {
+        context.addIssue({
+          code: "custom",
+          path: [name],
+          message: "Thumbnail storage needs every S3_* setting, or none of them",
+        });
+      }
+    }
+  })
+  .transform(({ S3_REGION, S3_FORCE_PATH_STYLE, ...rest }) => ({
+    ...rest,
+    S3_REGION: S3_REGION ?? "us-east-1",
+    S3_FORCE_PATH_STYLE: S3_FORCE_PATH_STYLE ?? false,
+  }));
 
 export type Env = z.infer<typeof schema>;
 

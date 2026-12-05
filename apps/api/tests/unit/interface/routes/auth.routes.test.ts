@@ -17,6 +17,9 @@ const env: Env = {
   GOOGLE_CLIENT_SECRET: "google-client-secret",
   WEB_ORIGIN: "https://allowed.example.com",
   EXTENSION_ORIGIN: "chrome-extension://abcdefghijklmnopabcdefghijklmnop",
+  // No Thumbnail storage; these two have defaults even then.
+  S3_REGION: "us-east-1",
+  S3_FORCE_PATH_STYLE: false,
 };
 
 // A stand-in for Better Auth: records the web Request it's given and answers

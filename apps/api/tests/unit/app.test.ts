@@ -60,6 +60,9 @@ const env: Env = {
   GOOGLE_CLIENT_SECRET: "google-client-secret",
   WEB_ORIGIN: "https://allowed.example.com",
   EXTENSION_ORIGIN: "chrome-extension://abcdefghijklmnopabcdefghijklmnop",
+  // No Thumbnail storage; these two have defaults even then.
+  S3_REGION: "us-east-1",
+  S3_FORCE_PATH_STYLE: false,
 };
 
 // An active User with a Google avatar; each test overrides only what it's about.
@@ -115,7 +118,7 @@ const queueRecording = (): IQueueProvider => ({ enqueueProcessItem: vi.fn(async 
 
 // The URL the fake signs a Thumbnail key to, so a test can tell which key a card's URL came from.
 const signedThumbnailUrl = (key: string) =>
-  `https://project.supabase.co/storage/v1/object/sign/thumbnails/${key}?token=fake`;
+  `http://localhost:8334/thumbnails/${key}?X-Amz-Signature=fake`;
 
 // A Thumbnail URL provider that signs every key to `signedThumbnailUrl`, except
 // the `unsignable` ones (a missing object, a bad key), which get null. Signing
@@ -173,9 +176,9 @@ interface TestDoubles {
   items?: IItemRepository;
   queue?: IQueueProvider;
   tags?: ITagRepository;
-  // Left out, no Thumbnail provider is bound, as when Supabase Storage isn't configured.
+  // Left out, no Thumbnail provider is bound, as when Thumbnail storage isn't configured.
   thumbnails?: IThumbnailUrlProvider;
-  // Left out, no Thumbnail store is bound, as when Supabase Storage isn't configured.
+  // Left out, no Thumbnail store is bound, as when Thumbnail storage isn't configured.
   thumbnailStore?: IThumbnailStore;
 }
 
@@ -1287,7 +1290,7 @@ describe("GET /items", () => {
   const NEWEST = "00000000-0000-4000-8000-000000000002";
 
   // An app over the in-memory Items and Tags; seed `items` to set the User's Library.
-  // With no `thumbnails`, no Thumbnail provider is bound (Supabase Storage isn't configured).
+  // With no `thumbnails`, no Thumbnail provider is bound (Thumbnail storage isn't configured).
   async function scene(
     sessions: ISessionProvider = signedIn(),
     thumbnails?: IThumbnailUrlProvider,
@@ -1550,7 +1553,7 @@ describe("GET /items", () => {
       ]);
     });
 
-    it("still lists the Library, with no Thumbnails, when Supabase Storage isn't configured", async () => {
+    it("still lists the Library, with no Thumbnails, when Thumbnail storage isn't configured", async () => {
       const { list, items } = await scene(signedIn(), undefined);
       items.push(anItem({ id: OLDEST, userId: USER_ID, thumbnailKey: keyOf(OLDEST) }));
 
@@ -1701,7 +1704,7 @@ describe("DELETE /items/:itemId", () => {
       expect(thumbnails.deleted).toEqual([]);
     });
 
-    // As when Supabase Storage isn't configured.
+    // As when Thumbnail storage isn't configured.
     it("still deletes the Item with no Thumbnail store", async () => {
       const { remove, library } = await scene(signedIn(), { thumbnailStore: undefined });
 
