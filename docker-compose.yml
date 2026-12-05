@@ -16,6 +16,8 @@ services:
   redis:
     image: redis:7-alpine
     restart: unless-stopped
+    # BullMQ needs keys never evicted, or queued jobs can silently vanish.
+    command: ["redis-server", "--maxmemory-policy", "noeviction"]
     ports:
       - "6380:6379"
 
