@@ -5,5 +5,4 @@ export { Window, Bar } from "./window";
 export { Icon } from "./parts/Icon";
 export { Badge } from "./controls/Badge";
 export { Popover } from "./motion/Popover";
-export { Roll } from "./motion/Roll";
 export { Count } from "./motion/Count";
