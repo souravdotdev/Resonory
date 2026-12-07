@@ -1,0 +1,31 @@
+/*
+ * Base styles every Resonory app shares (`@import "@resonory/ui/base.css";`):
+ * the dark canvas, the selection colour and the reduced-motion rule. Needs the
+ * tokens in theme.css.
+ */
+
+:root {
+  color-scheme: dark;
+  scrollbar-color: var(--color-fill-hover) var(--color-canvas);
+}
+
+body {
+  background-color: var(--color-canvas);
+  color: var(--color-text-heading);
+  caret-color: var(--color-text-heading);
+}
+
+::selection {
+  background-color: var(--color-fill-hover);
+  color: var(--color-text-heading);
+}
+
+/* Reduced motion: nothing animates or transitions, and every part shows in its final state. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

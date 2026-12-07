@@ -1,0 +1,64 @@
+/*
+ * Resonory's Tailwind v4 theme: DESIGN.md's tokens, declared once and shared by
+ * apps/waitlist and apps/web (`@import "@resonory/ui/theme.css";` after
+ * `@import "tailwindcss";`). DESIGN.md is the source; `theme.test.ts` holds this
+ * file to it. Fonts are loaded by each app's layout through next/font/local from
+ * `packages/ui/fonts`, which sets the --font-resonory-primary and
+ * --font-geist-mono variables used below.
+ */
+
+@theme {
+  /* Resonory Primary sets every sentence and headline. */
+  --font-sans:
+    var(--font-resonory-primary), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Helvetica,
+    Arial, sans-serif;
+  /* Geist Mono sets recorded values only (a domain, a URL, a time, a count, a key). */
+  --font-mono:
+    var(--font-geist-mono), ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+
+  /* DESIGN.md's colours, by its token names. Mirrored for non-CSS code in apps/waitlist/src/brand/colors.ts. */
+  /* Surfaces: the ground, then tonal steps up. */
+  --color-canvas: #131211;
+  --color-surface-soft: #181716;
+  --color-surface-card: #1d1c1b;
+  --color-surface-strong: #201f1d;
+  /* Edges and hovers: translucent white over whatever surface they sit on. */
+  --color-hairline: #ffffff0f;
+  --color-control-border: #f0f0f05c;
+  --color-fill-hover: #ffffff1f;
+  /* The five text tiers: Primary, Body, Secondary, Tertiary, Quaternary. */
+  --color-text-heading: #fcfcfc;
+  --color-text-body: #f0f0f0bd;
+  --color-text-secondary: #9e9e9e;
+  --color-text-muted: #858585;
+  --color-text-faint: #636363;
+  /* The one accent, off-white: the primary action and an Item coming back. */
+  --color-accent: #fcfcfc;
+  --color-accent-active: #dedede;
+  --color-accent-disabled: #ffffff0e;
+  --color-on-accent: #201f1d;
+  /* Status: Green for success, Red for errors. */
+  --color-success: #00c972;
+  --color-danger: #f85149;
+
+  /* The drop shadow under a feature illustration's window or panel (Save, Cue, Resurfacing). */
+  --shadow-illustration-panel: 0 24px 48px -24px rgb(0 0 0 / 0.9);
+
+  /* DESIGN.md's one easing curve: every transition and animation uses it. */
+  --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/*
+ * The shadcn token names beUI's Card reads (bg-card, text-card-foreground,
+ * text-foreground, text-muted-foreground), mapped onto DESIGN.md's tokens:
+ * the card surface, Primary text and Secondary text.
+ */
+@theme inline {
+  --color-foreground: var(--color-text-heading);
+  --color-card: var(--color-surface-card);
+  --color-card-foreground: var(--color-text-heading);
+  --color-muted-foreground: var(--color-text-secondary);
+}
+
+/* Utilities in the shared components are found without each app listing this package. */
+@source ".";
