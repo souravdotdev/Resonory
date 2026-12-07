@@ -1,0 +1,10 @@
+/* The 16px spinner turns on the spring at 900ms; base.css removes it under reduced motion. */
+@keyframes sign-in-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.sign-in-spin {
+  animation: sign-in-spin 900ms var(--ease-spring) infinite;
+}

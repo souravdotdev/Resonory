@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MeResponseSchema } from "@resonory/shared/schemas/auth";
-import { ApiError, createItem, fetchCurrentUser, fetchItems } from "./api";
+import { ApiError, createItem, fetchCurrentUser, fetchItems, startGoogleSignIn } from "./api";
 
 const card = {
   id: "item-1",
@@ -207,5 +207,46 @@ describe("fetchCurrentUser", () => {
     respond(200, { ...me, createdAt: "1 April 2026" });
 
     await expect(fetchCurrentUser()).rejects.toThrow();
+  });
+});
+
+describe("startGoogleSignIn", () => {
+  const input = {
+    callbackURL: "http://localhost:3000/",
+    errorCallbackURL: "http://localhost:3000/sign-in",
+  };
+
+  it("asks the API to start Google sign-in and returns Google's address", async () => {
+    respond(200, { url: "https://accounts.google.com/o/oauth2/v2/auth?state=abc", redirect: true });
+
+    expect(await startGoogleSignIn(input)).toBe(
+      "https://accounts.google.com/o/oauth2/v2/auth?state=abc",
+    );
+
+    const [url, init] = fetchMock.mock.calls[0]!;
+    expect(String(url)).toMatch(/\/api\/auth\/sign-in\/social$/);
+    expect(init?.method).toBe("POST");
+    expect(JSON.parse(String(init?.body))).toEqual({ provider: "google", ...input });
+  });
+
+  it("sends the cookie the API sets for its sign-in state", async () => {
+    respond(200, { url: "https://accounts.google.com/o/oauth2/v2/auth", redirect: true });
+
+    await startGoogleSignIn(input);
+
+    const [, init] = fetchMock.mock.calls[0]!;
+    expect(init?.credentials).toBe("include");
+  });
+
+  it("throws when the API refuses", async () => {
+    fetchMock.mockResolvedValue(new Response("Forbidden", { status: 403 }));
+
+    await expect(startGoogleSignIn(input)).rejects.toThrow("Failed to start sign-in");
+  });
+
+  it("throws when the answer has no Google address", async () => {
+    respond(200, { redirect: true });
+
+    await expect(startGoogleSignIn(input)).rejects.toThrow();
   });
 });

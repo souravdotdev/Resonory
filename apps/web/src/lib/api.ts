@@ -6,6 +6,7 @@ import {
   type CreateItemResponse,
   type ListItemsResponse,
 } from "@resonory/shared/schemas/items";
+import { z } from "zod";
 import { env } from "../env";
 
 const API_URL = env.NEXT_PUBLIC_API_URL;
@@ -54,6 +55,30 @@ export async function createItem(url: string): Promise<CreateItemResponse> {
 
   if (!res.ok) throw await toApiError(res, "Failed to save item");
   return CreateItemResponseSchema.parse(await res.json());
+}
+
+// What Better Auth's social sign-in answers with: Google's authorization address (it also says `redirect`).
+const GoogleSignInResponseSchema = z.object({ url: z.string().url() });
+
+/**
+ * Asks the API to start Google sign-in and returns Google's authorization address to send the browser to.
+ * `callbackURL` is where the browser lands once signed in; `errorCallbackURL` is where it lands, with an
+ * `error` query parameter, when Google or the API refuses. The API sets its state cookie on this response
+ * (so `credentials: "include"`); no token ever reaches the web app (ADR 0003).
+ */
+export async function startGoogleSignIn(input: {
+  callbackURL: string;
+  errorCallbackURL: string;
+}): Promise<string> {
+  const res = await fetch(`${API_URL}/api/auth/sign-in/social`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ provider: "google", ...input }),
+  });
+
+  if (!res.ok) throw await toApiError(res, "Failed to start sign-in");
+  return GoogleSignInResponseSchema.parse(await res.json()).url;
 }
 
 /**
