@@ -86,6 +86,67 @@ describe("SignInScreen", () => {
     );
   });
 
+  it("carries the page the visitor was after through Google and back", async () => {
+    arriveAt("?next=%2Fsave%3Ffrom%3Dextension");
+    fetchCurrentUser.mockResolvedValue(null);
+    startGoogleSignIn.mockResolvedValue("https://accounts.google.com/o/oauth2/v2/auth?state=abc");
+    const person = userEvent.setup();
+    render(<SignInScreen />);
+
+    const action = await screen.findByRole("button", { name: "Continue with Google" });
+    await waitFor(() => expect((action as HTMLButtonElement).disabled).toBe(false));
+    await person.click(action);
+
+    // Signed in: back on the page. Refused or cancelled: back here, still remembering the page.
+    expect(startGoogleSignIn).toHaveBeenCalledWith({
+      callbackURL: `${window.location.origin}/save?from=extension`,
+      errorCallbackURL: `${window.location.origin}/sign-in?next=%2Fsave%3Ffrom%3Dextension`,
+    });
+  });
+
+  it("sends a signed-in visitor straight to the page they were after", async () => {
+    arriveAt("?next=%2Fsave");
+    fetchCurrentUser.mockResolvedValue(user);
+    render(<SignInScreen />);
+
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/save"));
+  });
+
+  it.each([
+    "https://evil.example/steal",
+    "//evil.example/steal",
+    "/\\evil.example",
+    "javascript:alert(1)",
+    "evil.example",
+    "/sign-in",
+  ])("ignores the unsafe return path %s and lands on the Library", async (next) => {
+    arriveAt(`?next=${encodeURIComponent(next)}`);
+    fetchCurrentUser.mockResolvedValue(null);
+    startGoogleSignIn.mockResolvedValue("https://accounts.google.com/o/oauth2/v2/auth?state=abc");
+    const person = userEvent.setup();
+    render(<SignInScreen />);
+
+    const action = await screen.findByRole("button", { name: "Continue with Google" });
+    await waitFor(() => expect((action as HTMLButtonElement).disabled).toBe(false));
+    await person.click(action);
+
+    const input = startGoogleSignIn.mock.calls[0]?.[0] as {
+      callbackURL: string;
+      errorCallbackURL: string;
+    };
+    expect(input.callbackURL).toBe(`${window.location.origin}/`);
+    expect(new URL(input.errorCallbackURL).origin).toBe(window.location.origin);
+    expect(input.errorCallbackURL).not.toContain("evil");
+  });
+
+  it("sends an already signed-in visitor with an unsafe return path to the Library", async () => {
+    arriveAt("?next=%2F%2Fevil.example");
+    fetchCurrentUser.mockResolvedValue(user);
+    render(<SignInScreen />);
+
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/"));
+  });
+
   it("reports that it is opening Google, and can't be clicked again, while it waits", async () => {
     fetchCurrentUser.mockResolvedValue(null);
     startGoogleSignIn.mockReturnValue(new Promise(() => {}));

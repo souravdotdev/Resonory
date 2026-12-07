@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@resonory/ui/button";
 import { fetchCurrentUser, startGoogleSignIn } from "@/lib/api";
 import { navigateTo } from "@/lib/navigate";
+import { safeReturnPath, signInHref } from "@/lib/return-path";
 import { Spinner } from "@/components/spinner";
 import { GoogleGlyph, LogoMark } from "./glyphs";
 import { SignInDemo } from "./sign-in-demo";
@@ -28,8 +29,13 @@ function kindFromCode(code: string): ErrorKind {
   return code.toLowerCase() === "access_denied" ? "cancelled" : "failed";
 }
 
+// Where the visitor was headed before being sent here (`?next=`), if it is a safe same-origin path.
+function intendedPath(): string | null {
+  return safeReturnPath(new URL(window.location.href).searchParams.get("next"));
+}
+
 /**
- * The sign-in screen. A signed-in User is sent to their Library, a signed-out one can start Google sign-in
+ * The sign-in screen. A signed-in User is sent to the page they were after (or their Library), a signed-out one can start Google sign-in
  * through the API's authentication, and a cancelled or failed attempt comes back as a calm message with a
  * retry. No token is held here: the API owns the Session cookie (ADR 0003).
  */
@@ -60,7 +66,7 @@ export function SignInScreen() {
     fetchCurrentUser().then(
       (user) => {
         if (stale) return;
-        if (user) router.replace("/");
+        if (user) router.replace(intendedPath() ?? "/");
         else setStatus("ready");
       },
       () => {
@@ -88,12 +94,12 @@ export function SignInScreen() {
     setError(null);
     setStatus("starting");
 
-    const here = new URL(window.location.href);
-    here.searchParams.delete("error");
-
+    // The destination rides through Google in the two addresses the API sends the browser back to: signed
+    // in, it lands on the page it was after (or the Library); refused, it lands here, still remembering it.
+    const destination = intendedPath();
     startGoogleSignIn({
-      callbackURL: `${window.location.origin}/`,
-      errorCallbackURL: here.toString(),
+      callbackURL: `${window.location.origin}${destination ?? "/"}`,
+      errorCallbackURL: `${window.location.origin}${signInHref(destination ?? "/")}`,
     }).then(navigateTo, (err: unknown) => {
       // A thrown fetch is the network; anything else is the API refusing.
       setError(err instanceof TypeError ? "unreachable" : "failed");
