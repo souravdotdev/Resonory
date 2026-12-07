@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { Badge, Bar, Count, Icon, Popover, Roll, Stage, Window } from "@/components/stageshow";
+import { Badge, Bar, Count, Icon, Popover, Stage, Window } from "@/components/stageshow";
 import type { Act } from "@/components/stageshow";
 import { LogoMark } from "./glyphs";
 import "./sign-in-demo.css";
@@ -16,19 +16,25 @@ import "./sign-in-demo.css";
  * for 3.5s. Real words are on the two articles (a headline, a line under it, two paragraphs, then filler
  * that fades at the crop), the popup, the query and the Cue; the rest is bars.
  *
- * Beats (one loop, about 16s):
+ * Beats (one loop, about 17s):
  *  1. Save: the cursor presses the toolbar button and the popup opens on "Resonory / Saved", as the
  *     waitlist's does.
- *  2. Time passes: the window steps back and "2 days later" rolls to "7 days later".
- *  3. Search: the User types a related query in the address bar and the page changes to another article.
+ *  2. Time passes: the window steps back and "2 days later" rolls to "7 days later". While that card
+ *     covers it, the page clears, so the browser that comes forward is empty: a blank tab, no page and
+ *     no address, the way it is a week on.
+ *  3. Search: the User types a related query in the empty address bar and a different article opens.
  *  4. Cue: a card says they saved this 7 days ago, with the Item's photo, title and type. It holds.
- *  5. Back: the browser's back shortcut returns to the first essay, the seen cause for starting over.
+ *  5. Close: the close-window shortcut shows its keys, the window drops out of the crop, and while it is
+ *     out of sight it is reset; it rises again on the saved essay, where the loop begins.
  *
  * Decorative: hidden from assistive technology, because the words beside it say what Resonory does.
  */
 
 type S = {
-  page: 1 | 2;
+  /** 0 is an empty browser: a blank tab, no page, no address. */
+  page: 0 | 1 | 2;
+  /** The window dropped out of the crop (and brought back on the essay) to start the loop over. */
+  away: boolean;
   popup: boolean;
   time: boolean;
   days: number;
@@ -39,6 +45,7 @@ type S = {
 
 const initial: S = {
   page: 1,
+  away: false,
   popup: false,
   time: false,
   days: 2,
@@ -72,9 +79,12 @@ async function script(a: Act<S>) {
   await a.set({ time: true });
   await a.wait(900);
   await a.set({ days: 7 });
-  await a.wait(1500);
+  await a.wait(1100);
+  // A week on, and under the card that says so, the browser has been emptied.
+  await a.set({ page: 0 });
+  await a.wait(700);
   await a.set({ time: false });
-  await a.wait(600);
+  await a.wait(1100);
 
   // 3. Search for something related.
   await a.move("addr");
@@ -93,11 +103,15 @@ async function script(a: Act<S>) {
   await a.set({ cue: true });
   await a.wait(3600);
 
-  // 5. Back to the first essay: the cause that starts the loop over.
+  // 5. Close the window; it drops out of the crop and comes back on the saved essay.
   await a.set({ cue: false });
   await a.wait(700);
-  await a.key("cmd+[");
-  await a.set({ page: 1, query: "", days: 2 });
+  await a.key("cmd+w");
+  await a.set({ away: true });
+  await a.wait(900);
+  await a.snap({ page: 1, query: "", days: 2 });
+  await a.wait(200);
+  await a.set({ away: false });
   await a.wait(1100);
 }
 
@@ -122,20 +136,26 @@ export function SignInDemo() {
         {(s) => (
           <>
             <Window
-              className="si-win"
+              className={`si-win${s.away ? " si-win--away" : ""}${s.page === 0 ? " si-win--blank" : ""}`}
               nav
               lights="color"
               urlShape="pill"
               receded={s.time}
               tabs={[
-                <Roll key="t" variant="fade">
-                  {s.page === 1 ? SAVED_TITLE : NEXT_TITLE}
-                </Roll>,
+                // The tab's title for each page, crossfading in one cell, so the tab never changes width.
+                // An empty browser's tab has no title at all.
+                <span key="t" className="si-tab">
+                  <span data-on={s.page === 1 || undefined}>{SAVED_TITLE}</span>
+                  <span data-on={s.page === 2 || undefined}>{NEXT_TITLE}</span>
+                </span>,
               ]}
               url={
                 <span className="si-addr" data-target="addr" data-cursor="ibeam">
                   {/* Two layers in one cell that crossfade, so the field never swaps in a single frame. */}
-                  <span className="si-addr__layer" data-on={!s.typing || undefined}>
+                  <span
+                    className="si-addr__layer"
+                    data-on={(!s.typing && s.page !== 0) || undefined}
+                  >
                     <Icon name="lock" size={12} />
                     <Bar w={108} h={6} r={3} tone={3} />
                   </span>

@@ -50,6 +50,11 @@
   left: 12px;
   width: 436px;
   height: 560px;
+  /* It steps back to 40% when the time card comes forward, and drops out of the crop to start over. */
+  will-change: transform;
+  transition:
+    opacity 0.3s ease,
+    transform 600ms var(--si-ease);
   border: 1px solid rgb(255 255 255 / 0.06);
   background: #232120;
   box-shadow: 0 24px 48px -24px rgb(0 0 0 / 0.9);
@@ -57,6 +62,33 @@
 
 .si .ss-stage[data-layout="compact"] .si-win {
   width: 334px;
+}
+
+/* The window closed: it drops out of the crop and is reset where it can't be seen. */
+.si-win--away {
+  transform: translateY(440px);
+}
+
+/* The tab's titles share one cell and crossfade; the tab keeps its width and, with no page, shows none. */
+.si-tab {
+  display: grid;
+}
+
+.si-tab > span {
+  grid-area: 1 / 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0;
+  transition: opacity 300ms var(--si-ease);
+}
+
+.si-tab > span[data-on] {
+  opacity: 1;
+}
+
+/* An empty browser's tab has no site, so no site's swatch. */
+.si-win.si-win--blank .ss-window__tab[data-active] .ss-window__favicon {
+  background: var(--ss-ink-4);
 }
 
 .si-win .ss-window__body {
