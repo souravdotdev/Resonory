@@ -1,11 +1,11 @@
 /* The 16px spinner turns at a steady 900ms per turn, `linear`: a continuous rotation must not ease on every turn.
    One of DESIGN.md's named motion exceptions. base.css removes it under reduced motion. */
-@keyframes sign-in-spin {
+@keyframes spinner-turn {
   to {
     transform: rotate(360deg);
   }
 }
 
-.sign-in-spin {
-  animation: sign-in-spin 900ms linear infinite;
+.spinner-turn {
+  animation: spinner-turn 900ms linear infinite;
 }

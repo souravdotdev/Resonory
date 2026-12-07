@@ -5,9 +5,9 @@ import { useRouter } from "next/navigation";
 import { Button } from "@resonory/ui/button";
 import { fetchCurrentUser, startGoogleSignIn } from "@/lib/api";
 import { navigateTo } from "@/lib/navigate";
-import { GoogleGlyph, LogoMark, Spinner } from "./glyphs";
+import { Spinner } from "@/components/spinner";
+import { GoogleGlyph, LogoMark } from "./glyphs";
 import { SignInDemo } from "./sign-in-demo";
-import "./sign-in.css";
 
 type Status = "checking" | "ready" | "starting" | "error";
 type ErrorKind = "cancelled" | "failed" | "unreachable";
