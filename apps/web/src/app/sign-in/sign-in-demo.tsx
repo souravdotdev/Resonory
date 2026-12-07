@@ -1,44 +1,35 @@
 "use client";
 
 import Image from "next/image";
-import {
-  Badge,
-  Bar,
-  Button,
-  Count,
-  Icon,
-  Popover,
-  Roll,
-  Stage,
-  Window,
-} from "@/components/stageshow";
+import { Badge, Bar, Count, Icon, Popover, Roll, Stage, Window } from "@/components/stageshow";
 import type { Act } from "@/components/stageshow";
 import { LogoMark } from "./glyphs";
 import "./sign-in-demo.css";
 
 /*
- * The product's promise, shown as a Cue, on the Chrome the waitlist's Save and Cue illustrations draw.
+ * The product's promise, shown as a Cue, in the browser the waitlist's Save and Cue illustrations draw.
  *
- * Plan. The focal object is a browser window, pinned from the top and left and cropped off its foot. The
- * action is the User's: save a page, a week passes, search for something related. The payoff is the Cue,
- * Resurfacing from outside Resonory (ADR 0002 sends it only the query and the page title), held for 3s.
+ * Plan. The focal object is a browser window pinned a small gutter from the top and sides and cropped hard
+ * off its foot, so it fills the pane the way the waitlist's cards fill theirs. The action is the User's:
+ * save a page, a week passes, search for something related. The payoff is the Cue, Resurfacing from
+ * outside Resonory (ADR 0002 sends it only the query and the page title), overlapping the page and held
+ * for 3.5s. Real words are on the two articles (a headline, a line under it, two paragraphs, then filler
+ * that fades at the crop), the popup, the query and the Cue; the rest is bars.
  *
  * Beats (one loop, about 16s):
- *  1. Save: on an essay, the toolbar button opens the extension popup and Save becomes Saved.
- *  2. Time passes: the window steps back and "2 days later" rolls to "7 days later", so the gap has a cause.
+ *  1. Save: the cursor presses the toolbar button and the popup opens on "Resonory / Saved", as the
+ *     waitlist's does.
+ *  2. Time passes: the window steps back and "2 days later" rolls to "7 days later".
  *  3. Search: the User types a related query in the address bar and the page changes to another article.
- *  4. Cue: a card says they saved this 7 days ago, with the Item's title and type. It holds.
- *  5. Back: the browser's back shortcut returns to the first essay, the loop's seen cause for starting over.
+ *  4. Cue: a card says they saved this 7 days ago, with the Item's photo, title and type. It holds.
+ *  5. Back: the browser's back shortcut returns to the first essay, the seen cause for starting over.
  *
- * Seven real strings: the saved essay's title, Saved, "days later", the query, the second article's title,
- * "You saved this 7 days ago" and "Article". Everything else is filler bars. Decorative: hidden from
- * assistive technology, because the words beside it say what Resonory does.
+ * Decorative: hidden from assistive technology, because the words beside it say what Resonory does.
  */
 
 type S = {
   page: 1 | 2;
   popup: boolean;
-  saved: boolean;
   time: boolean;
   days: number;
   typing: boolean;
@@ -49,7 +40,6 @@ type S = {
 const initial: S = {
   page: 1,
   popup: false,
-  saved: false,
   time: false,
   days: 2,
   typing: false,
@@ -58,7 +48,7 @@ const initial: S = {
 };
 
 // The poster is the frame reduced-motion users and thumbnails see: the Cue, held.
-const poster: S = { ...initial, page: 2, saved: true, cue: true };
+const poster: S = { ...initial, page: 2, cue: true };
 
 const SAVED_TITLE = "Why we forget almost everything we read";
 const NEXT_TITLE = "How spaced repetition works";
@@ -67,16 +57,12 @@ const QUERY = "how to remember what I read";
 async function script(a: Act<S>) {
   await a.wait(1300);
 
-  // 1. Save from the extension.
+  // 1. Save from the extension: the popup opens already settled on Saved.
   await a.move("ext");
   await a.wait(250);
   await a.click();
   await a.set({ popup: true });
-  await a.wait(1000);
-  await a.move({ at: "save", x: 0.88, y: 0.6 });
-  await a.click();
-  await a.set({ saved: true });
-  await a.wait(1100);
+  await a.wait(1900);
   await a.set({ popup: false });
   await a.move("rest");
   await a.wait(500);
@@ -111,7 +97,7 @@ async function script(a: Act<S>) {
   await a.set({ cue: false });
   await a.wait(700);
   await a.key("cmd+[");
-  await a.set({ page: 1, query: "", saved: false, days: 2 });
+  await a.set({ page: 1, query: "", days: 2 });
   await a.wait(1100);
 }
 
@@ -119,12 +105,13 @@ export function SignInDemo() {
   return (
     <div
       aria-hidden="true"
-      className="sign-in-demo mx-auto w-full max-w-[358px] lg:mx-0 lg:max-w-[520px]"
+      className="sign-in-demo mx-auto w-full max-w-[358px] lg:mx-0 lg:max-w-[600px]"
     >
       <Stage<S>
-        width={520}
-        height={440}
+        width={460}
+        height={380}
         compact={{ below: 480, width: 358, height: 340 }}
+        fill
         theme="dark"
         initial={initial}
         poster={poster}
@@ -144,7 +131,6 @@ export function SignInDemo() {
                 <Roll key="t" variant="fade">
                   {s.page === 1 ? SAVED_TITLE : NEXT_TITLE}
                 </Roll>,
-                <Bar key="other" w={44} h={6} r={3} tone={2} />,
               ]}
               url={
                 <span className="si-addr" data-target="addr" data-cursor="ibeam">
@@ -155,7 +141,9 @@ export function SignInDemo() {
                   </span>
                   <span className="si-addr__layer" data-on={s.typing || undefined}>
                     <Icon name="search" size={12} />
-                    <span className="si-addr__text">{s.query}</span>
+                    <span className="si-addr__text">
+                      <span>{s.query}</span>
+                    </span>
                     <i className="si-caret" />
                   </span>
                 </span>
@@ -178,15 +166,20 @@ export function SignInDemo() {
                       height={160}
                     />
                     <span className="si-lead__text">
-                      <Bar w={52} h={6} r={3} tone={2} />
+                      <span className="si-kicker">Essay · 14 min read</span>
                       <span className="si-headline">{SAVED_TITLE}</span>
-                      <Bar w={92} h={6} r={3} tone={1} />
                     </span>
                   </header>
-                  <Lines widths={[100, 94, 98, 62]} />
-                  <Lines widths={[96, 100, 88]} />
-                  <Bar w={128} h={9} r={4} tone={3} />
-                  <Lines widths={[100, 92, 96, 66]} />
+                  <p className="si-body">
+                    Most of what we read slips away within days. That isn&rsquo;t a failure of
+                    attention: memory keeps what gets used again, and a good article rarely gets a
+                    second look.
+                  </p>
+                  <p className="si-body">
+                    The fix is not reading harder. It is meeting an idea again, a little later, at
+                    the moment it becomes useful.
+                  </p>
+                  <Fade />
                 </article>
 
                 {/* The article the User reads a week later. */}
@@ -198,44 +191,27 @@ export function SignInDemo() {
                     width={480}
                     height={320}
                   />
+                  <span className="si-kicker">Guide · 6 min read</span>
                   <span className="si-headline si-headline--wide">{NEXT_TITLE}</span>
-                  <Lines widths={[100, 92, 97, 58]} />
-                  <Bar w={140} h={9} r={4} tone={3} />
-                  <Lines widths={[96, 100, 90, 70]} />
+                  <p className="si-body">
+                    Spaced repetition is the habit of revisiting something just as you are about to
+                    forget it, so each review sticks for longer than the last.
+                  </p>
+                  <Fade />
                 </article>
               </div>
             </Window>
 
-            {/* The extension's popup hangs from its toolbar button. */}
+            {/* The extension's popup, as the waitlist draws it: the mark, "Resonory", and Saved. */}
             <Popover show={s.popup} origin="top right" className="si-popup">
-              <span className="si-popup__notch" />
-              <LogoMark className="si-popup__mark" />
-              <span className="si-popup__row">
-                <Image
-                  className="si-popup__photo"
-                  src="/photos/save-laptop-notebook.webp"
-                  alt=""
-                  width={240}
-                  height={160}
-                />
-                <span className="si-popup__text">
-                  <span className="si-popup__title">{SAVED_TITLE}</span>
-                  <Bar w={72} h={6} r={3} tone={2} />
-                </span>
+              <span className="si-popup__name">
+                <LogoMark className="si-popup__mark" />
+                Resonory
               </span>
-              <Button
-                variant={s.saved ? "secondary" : "primary"}
-                size="large"
-                className="si-save"
-                data-target="save"
-                icon={
-                  s.saved ? (
-                    <Icon name="check" size={13} stroke={2.25} className="si-saved-mark" />
-                  ) : undefined
-                }
-              >
-                {s.saved ? "Saved" : "Save"}
-              </Button>
+              <span className="si-popup__state">
+                <Icon name="check" size={13} stroke={2.5} />
+                Saved
+              </span>
             </Popover>
 
             {/* The time between: a quiet card, so the gap is explained rather than cut. */}
@@ -274,11 +250,11 @@ export function SignInDemo() {
   );
 }
 
-/** Body text as placeholder lines: filler is the product's, the subject is the words. */
-function Lines({ widths }: { widths: number[] }) {
+/** Where the words give out and the page carries on as filler, fading into the crop. */
+function Fade() {
   return (
-    <span className="si-lines">
-      {widths.map((w, i) => (
+    <span className="si-fade">
+      {[100, 94, 98, 70, 96, 88].map((w, i) => (
         <Bar key={i} w={`${w}%`} h={7} r={3.5} tone={2} />
       ))}
     </span>
