@@ -1,14 +1,10 @@
-:root {
-  color-scheme: light dark;
-}
+@import "tailwindcss";
+@import "@resonory/ui/theme.css";
+@import "@resonory/ui/base.css";
 
+/* The existing pages keep their single 720px column until the Library shell replaces it. */
 body {
   margin: 0;
-  font-family:
-    system-ui,
-    -apple-system,
-    "Segoe UI",
-    sans-serif;
   max-width: 720px;
   margin-inline: auto;
   padding: 2rem 1rem;
@@ -16,4 +12,5 @@ body {
 
 nav a {
   margin-right: 1rem;
+  text-decoration: underline;
 }
