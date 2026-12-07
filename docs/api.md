@@ -120,7 +120,7 @@ The use case throws `UnauthorizedError`, which the error middleware sends as 401
 { "error": { "code": "unauthorized", "message": "You need to sign in to do that" } }
 ```
 
-The web app's requests (`apps/web/src/lib/api.ts`) send the Session cookie with `credentials: "include"`; no identity header is sent or read.
+The web app's requests (`apps/web/src/lib/api.ts`) send the Session cookie with `credentials: "include"`; no identity header is sent or read. A failed call throws an `ApiError` whose `code` is the error envelope's code, and `fetchCurrentUser` reads `GET /me`, returning the User or `null` (signed out) on `unauthorized`; any other failure throws, so an outage isn't mistaken for being signed out.
 
 ### Web-Session-only routes
 

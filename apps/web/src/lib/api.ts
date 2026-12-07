@@ -55,3 +55,22 @@ export async function createItem(url: string): Promise<CreateItemResponse> {
   if (!res.ok) throw await toApiError(res, "Failed to save item");
   return CreateItemResponseSchema.parse(await res.json());
 }
+
+/**
+ * The signed-in User, or null when the API says there is no valid Session (`unauthorized`).
+ * Any other failure throws, so an outage is never mistaken for being signed out.
+ */
+export async function fetchCurrentUser(): Promise<MeResponse | null> {
+  const res = await fetch(`${API_URL}/me`, {
+    // The API knows the User from the Session cookie (ADR 0003).
+    credentials: "include",
+    cache: "no-store",
+  });
+
+  if (!res.ok) {
+    const error = await toApiError(res, "Failed to load the current User");
+    if (error.code === "unauthorized") return null;
+    throw error;
+  }
+  return MeResponseSchema.parse(await res.json());
+}
