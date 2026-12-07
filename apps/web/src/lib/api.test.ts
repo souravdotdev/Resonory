@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createItem, fetchItems } from "./api";
+import { MeResponseSchema } from "@resonory/shared/schemas/auth";
+import { ApiError, createItem, fetchCurrentUser, fetchItems } from "./api";
 
 const card = {
   id: "item-1",
@@ -24,6 +25,14 @@ const taggedCard = {
     { id: "tag-2", name: "learning", source: "user" },
   ],
 };
+
+const me = MeResponseSchema.parse({
+  id: "7f1c2b9e-1a2b-4c3d-8e9f-0a1b2c3d4e5f",
+  displayName: "Sourav Sanjay",
+  email: "sourav@example.com",
+  avatarUrl: "https://lh3.googleusercontent.com/a/avatar",
+  createdAt: "2026-04-01T00:00:00.000Z",
+});
 
 const fetchMock = vi.fn<typeof fetch>();
 
@@ -136,5 +145,67 @@ describe("createItem", () => {
     fetchMock.mockResolvedValue(new Response("Bad Gateway", { status: 502 }));
 
     await expect(createItem("https://example.com/article")).rejects.toThrow("Failed to save item");
+  });
+});
+
+describe("failed calls", () => {
+  it("expose the error envelope's code to the caller", async () => {
+    respond(401, { error: { code: "unauthorized", message: "Sign in to see your Items" } });
+
+    const error = await fetchItems().catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(ApiError);
+    expect((error as ApiError).code).toBe("unauthorized");
+  });
+
+  it("carry no code when the body isn't an error envelope", async () => {
+    fetchMock.mockResolvedValue(new Response("Bad Gateway", { status: 502 }));
+
+    const error = await createItem("https://example.com/article").catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(ApiError);
+    expect((error as ApiError).code).toBeNull();
+    expect((error as ApiError).message).toBe("Failed to save item");
+  });
+});
+
+describe("fetchCurrentUser", () => {
+  it("returns the User for a valid Session", async () => {
+    respond(200, me);
+
+    expect(await fetchCurrentUser()).toEqual(me);
+  });
+
+  it("sends the Session cookie", async () => {
+    respond(200, me);
+
+    await fetchCurrentUser();
+
+    const [, init] = fetchMock.mock.calls[0]!;
+    expect(init?.credentials).toBe("include");
+  });
+
+  it("returns signed out when the API says unauthorized", async () => {
+    respond(401, { error: { code: "unauthorized", message: "Sign in to continue" } });
+
+    expect(await fetchCurrentUser()).toBeNull();
+  });
+
+  it("throws, rather than reporting signed out, for any other failure", async () => {
+    respond(500, { error: { code: "internal", message: "Something went wrong" } });
+
+    await expect(fetchCurrentUser()).rejects.toThrow("Something went wrong");
+  });
+
+  it("throws when a failure has no error envelope", async () => {
+    fetchMock.mockResolvedValue(new Response("Bad Gateway", { status: 502 }));
+
+    await expect(fetchCurrentUser()).rejects.toThrow("Failed to load the current User");
+  });
+
+  it("throws when the response breaks the Me contract", async () => {
+    respond(200, { ...me, createdAt: "1 April 2026" });
+
+    await expect(fetchCurrentUser()).rejects.toThrow();
   });
 });
