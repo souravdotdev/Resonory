@@ -5,7 +5,7 @@ package version 0.1.0), copyright (c) 2026 Benji Taylor, MIT licensed. The licen
 beside this file and must stay with these files.
 
 What is here: the stage, the window frame, and the parts the sign-in screen's faux app picture uses
-(`Bar`, `Button`, `Badge`, `Icon`, `Popover`, `Count`, and `Roll`, which `Button` and the tab title use), unchanged
+(`Bar`, `Badge`, `Icon`, `Popover`, `Count` and `Roll`), unchanged
 apart from a header and this notice. Only the files those parts import were copied; the upstream examples,
 playground, filming scripts and brand registry are not part of this repository. `index.ts` is ours.
 
