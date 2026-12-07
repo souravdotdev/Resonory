@@ -435,7 +435,7 @@ Movement is how depth changes, so it lives here. Everything moves on one curve, 
 - **600ms:** surfaces arriving: the detail panel sliding in from the right (from below as a sheet), the Cue's fade, the joined card replacing the waitlist form.
 - **900ms:** Resurfacing: a card lighting up, its thread drawing in, its dot rising, the Cue moving into place, and the waitlist's forgotten save rising in on load. Rest is slow on purpose; this is the moment the product exists for.
 
-Two motions run on their own timing, and they are the only exceptions to the spring: the card wall's drift (44s, `ease-in-out`, alternating, a few pixels to and fro) and the spark that runs along a drawn thread (1.4s, `linear`, repeating). A looping skeleton pulse on a Processing card uses the spring at 900ms, alternating.
+Three motions run on their own timing, and they are the only exceptions to the spring: the card wall's drift (44s, `ease-in-out`, alternating, a few pixels to and fro), the spark that runs along a drawn thread (1.4s, `linear`, repeating) and the spinner's turn (900ms, `linear`, repeating: a continuous rotation must not ease on every turn, which would stop and start it). A looping skeleton pulse on a Processing card uses the spring at 900ms, alternating.
 
 **Scroll.** The waitlist site scrolls through Lenis (`apps/waitlist/src/motion/smooth-scroll.tsx`) on the window's own scroll: a wheel or trackpad scroll eases to rest (`lerp` 0.1, a quick start that settles slowly, like the spring) instead of stepping. Touch keeps the device's native scroll. Under reduced motion Lenis is not mounted and the page scrolls natively.
 
@@ -568,7 +568,7 @@ When the Library has no Items, or a Tag filter matches none, the grid's place ho
 
 The popup (`extension-popup`): 360px wide, the canvas, 16px padding, `body-sm` Body, the logo lockup at the top. Below it, every state shows the page being saved as a Card row (12px radius, 12px padding): the page's title in `card-title` Primary (two lines at most) over its domain in `mono-sm` Tertiary. Under the row, 12px below, sits the state's line and any actions.
 
-- **Saving:** the row's title and domain are known at once; the state line is a 16px spinner and "Saving…" in Secondary. The spinner turns on the spring at 900ms per turn and is replaced by "Saving…" alone under reduced motion.
+- **Saving:** the row's title and domain are known at once; the state line is a 16px spinner and "Saving…" in Secondary. The spinner turns at a steady 900ms per turn (`linear`, one of the motion exceptions) and is replaced by "Saving…" alone under reduced motion.
 - **Saved:** a 20px Green check and "Saved to your Library" in Green, with a ghost "Open Library" button. The row gains no glow: a new save is a confirmation, not a return.
 - **Already saved:** "Already in your Library" in Primary with "saved 3 months ago" in `mono-sm` Tertiary, and the row carries the lit treatment: the Lit glow and the 6px off-white dot rising into its corner over 900ms. This is an Item coming back, the one place a glow appears in the popup. A ghost "Open in Library" button follows.
 - **Error:** a 20px warning icon and the reason in Red ("Couldn't save this page. Check your connection."), with a secondary "Try again" button.
@@ -624,7 +624,7 @@ The mark is "a note and its echo": two identical pills, the second offset down a
 - **Do** set every timestamp, source domain, URL, count and keycap in Geist Mono: 11/16 on cards, 13/20 elsewhere.
 - **Do** set headlines in Resonory Primary at 525 with tightened tracking, and card titles and button labels at 550.
 - **Do** nest rounded elements concentrically: a 14px panel with a 6px inset holds a 10px button.
-- **Do** use `cubic-bezier(0.32, 0.72, 0, 1)` at 150, 300, 600 or 900ms for every transition; only the wall's drift (44s, `ease-in-out`) and the thread's spark (1.4s, `linear`) differ.
+- **Do** use `cubic-bezier(0.32, 0.72, 0, 1)` at 150, 300, 600 or 900ms for every transition; only the wall's drift (44s, `ease-in-out`), the thread's spark (1.4s, `linear`) and the spinner's turn (900ms, `linear`) differ.
 - **Do** press buttons to `scale(0.97)` and give every animation a still final state under `prefers-reduced-motion: reduce`.
 - **Do** lay the Library out as `repeat(auto-fill, minmax(240px, 1fr))` with a 16px gap, on the 640, 1024 and 1440px breakpoints.
 - **Do** set the emails' ground with `bgcolor="#131211"` and `color-scheme: dark`, with every translucent token written as its solid value over the canvas and Helvetica and Arial named as fallbacks.
@@ -644,7 +644,7 @@ The mark is "a note and its echo": two identical pills, the second offset down a
 - **Don't** place an uppercase `label` (12/16, 0.04em) above a headline as an eyebrow; it is for tags, Item type badges, form labels and table headers.
 - **Don't** add coloured shadows, glows other than the lit glow, or a blurred scrim; the scrim is flat `rgb(0 0 0 / 0.6)`.
 - **Don't** overlay text and badges on a Library Thumbnail.
-- **Don't** animate layout properties, or use any easing but the spring outside the two exceptions.
+- **Don't** animate layout properties, or use any easing but the spring outside the three exceptions.
 - **Don't** use Caveat or any other script face; it is retired.
 - **Don't** show a waitlist count, avatar row or other social proof: the waitlist shows no signup count at any size.
 - **Don't** recolour, tint, outline, glow or redraw the logo, or fill its cut-out: it is one solid colour, #FCFCFC on dark or #131211 on light, from `assets/Resonory-Logo-v2/`.

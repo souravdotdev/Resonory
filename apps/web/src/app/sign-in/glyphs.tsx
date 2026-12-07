@@ -37,7 +37,7 @@ export function GoogleGlyph({ className }: { className?: string }) {
   );
 }
 
-/** A 16px spinner turning on the spring at 900ms; under reduced motion it holds still beside its words. */
+/** A 16px spinner turning steadily (linear, 900ms a turn); under reduced motion it holds still beside its words. */
 export function Spinner() {
   return (
     <svg viewBox="0 0 16 16" aria-hidden="true" className="sign-in-spin size-4" fill="none">
