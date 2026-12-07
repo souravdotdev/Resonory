@@ -1,17 +1,21 @@
-import type { ReactNode } from "react";
+import type { HTMLAttributes, ReactNode } from "react";
 
-interface CardProps {
+interface CardProps extends HTMLAttributes<HTMLDivElement> {
   children: ReactNode;
 }
 
-export function Card({ children }: CardProps) {
+// The Library's card: Card surface, 12px radius, a 1px hairline edge, 12px padding. It is a plain
+// surface; a card that is a link or button adds its own hover and focus treatment.
+export function Card({ children, className, ...props }: CardProps) {
   return (
     <div
-      style={{
-        padding: "1rem",
-        borderRadius: 8,
-        border: "1px solid #e5e5e5",
-      }}
+      {...props}
+      className={[
+        "rounded-[12px] border border-hairline bg-surface-card p-3 text-text-heading",
+        className,
+      ]
+        .filter(Boolean)
+        .join(" ")}
     >
       {children}
     </div>
