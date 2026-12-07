@@ -600,7 +600,7 @@
       "**Do** set every timestamp, source domain, URL, count and keycap in Geist Mono: 11/16 on cards, 13/20 elsewhere.",
       "**Do** set headlines in Resonory Primary at 525 with tightened tracking, and card titles and button labels at 550.",
       "**Do** nest rounded elements concentrically: a 14px panel with a 6px inset holds a 10px button.",
-      "**Do** use `cubic-bezier(0.32, 0.72, 0, 1)` at 150, 300, 600 or 900ms for every transition; only the wall's drift (44s, `ease-in-out`) and the thread's spark (1.4s, `linear`) differ.",
+      "**Do** use `cubic-bezier(0.32, 0.72, 0, 1)` at 150, 300, 600 or 900ms for every transition; only the wall's drift (44s, `ease-in-out`), the thread's spark (1.4s, `linear`) and the spinner's turn (900ms, `linear`) differ.",
       "**Do** press buttons to `scale(0.97)` and give every animation a still final state under `prefers-reduced-motion: reduce`.",
       "**Do** lay the Library out as `repeat(auto-fill, minmax(240px, 1fr))` with a 16px gap, on the 640, 1024 and 1440px breakpoints.",
       "**Do** set the emails' ground with `bgcolor=\"#131211\"` and `color-scheme: dark`, with every translucent token written as its solid value over the canvas and Helvetica and Arial named as fallbacks.",
@@ -619,7 +619,7 @@
       "**Don't** place an uppercase `label` (12/16, 0.04em) above a headline as an eyebrow; it is for tags, Item type badges, form labels and table headers.",
       "**Don't** add coloured shadows, glows other than the lit glow, or a blurred scrim; the scrim is flat `rgb(0 0 0 / 0.6)`.",
       "**Don't** overlay text and badges on a Library Thumbnail.",
-      "**Don't** animate layout properties, or use any easing but the spring outside the two exceptions.",
+      "**Don't** animate layout properties, or use any easing but the spring outside the three exceptions.",
       "**Don't** use Caveat or any other script face; it is retired.",
       "**Don't** show a waitlist count, avatar row or other social proof: the waitlist shows no signup count at any size.",
       "**Don't** recolour, tint, outline, glow or redraw the logo, or fill its cut-out: it is one solid colour, #FCFCFC on dark or #131211 on light, from `assets/Resonory-Logo-v2/`."
