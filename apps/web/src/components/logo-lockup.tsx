@@ -8,7 +8,7 @@ export function LogoLockup({ className }: { className?: string }) {
       viewBox="0 0 892.15 110"
       role="img"
       aria-label="Resonory"
-      className={className}
+      className={["overflow-visible", className].filter(Boolean).join(" ")}
       fill="currentColor"
     >
       <path
