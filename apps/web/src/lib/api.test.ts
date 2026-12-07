@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createItem, fetchItems } from "./api";
+import { ApiError, createItem, fetchItems } from "./api";
 
 const card = {
   id: "item-1",
@@ -136,5 +136,26 @@ describe("createItem", () => {
     fetchMock.mockResolvedValue(new Response("Bad Gateway", { status: 502 }));
 
     await expect(createItem("https://example.com/article")).rejects.toThrow("Failed to save item");
+  });
+});
+
+describe("failed calls", () => {
+  it("expose the error envelope's code to the caller", async () => {
+    respond(401, { error: { code: "unauthorized", message: "Sign in to see your Items" } });
+
+    const error = await fetchItems().catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(ApiError);
+    expect((error as ApiError).code).toBe("unauthorized");
+  });
+
+  it("carry no code when the body isn't an error envelope", async () => {
+    fetchMock.mockResolvedValue(new Response("Bad Gateway", { status: 502 }));
+
+    const error = await createItem("https://example.com/article").catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(ApiError);
+    expect((error as ApiError).code).toBeNull();
+    expect((error as ApiError).message).toBe("Failed to save item");
   });
 });
