@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { env } from "@/env";
 import { fetchCurrentUser } from "@/lib/api";
@@ -61,18 +61,22 @@ export function useSignIn(): SignIn {
   const router = useRouter();
   const [status, setStatus] = useState<SignInStatus>("checking");
   const [error, setError] = useState<SignInError | null>(null);
+  const arrivalCode = useRef<string | null | undefined>(undefined);
 
   // On arrival: surface a failure the API sent us back with, then check for an existing Session.
   useEffect(() => {
-    const url = new URL(window.location.href);
     const preview = previewState();
-    const code = url.searchParams.get("error");
-
-    if (code !== null) {
-      // Strip the error so a reload shows a fresh screen; keep the rest (the picker's `v`).
-      url.searchParams.delete("error");
-      window.history.replaceState(null, "", url);
+    // Read the error once and keep it: the effect runs twice in development, and the first run strips it.
+    if (arrivalCode.current === undefined) {
+      const url = new URL(window.location.href);
+      arrivalCode.current = url.searchParams.get("error");
+      if (arrivalCode.current !== null) {
+        // Strip the error so a reload shows a fresh screen; keep the rest (the picker's `v`).
+        url.searchParams.delete("error");
+        window.history.replaceState(null, "", url);
+      }
     }
+    const code = arrivalCode.current;
 
     if (preview.starting) {
       setStatus("starting");
