@@ -2,6 +2,9 @@
 @import "@resonory/ui/theme.css";
 @import "@resonory/ui/base.css";
 
+/* Tailwind scans the shared package for the classes its Button and Card use. */
+@source "../../../../packages/ui/src";
+
 /* The existing pages keep their single 720px column until the Library shell replaces it. */
 body {
   margin: 0;
