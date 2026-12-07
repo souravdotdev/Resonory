@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import localFont from "next/font/local";
 import "./globals.css";
 
@@ -30,11 +29,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={`${resonoryPrimary.variable} ${geistMono.variable}`}>
       <body className="min-h-dvh bg-canvas font-sans text-text-heading antialiased">
-        <nav>
-          <Link href="/">Feed</Link>
-          <Link href="/save">Save</Link>
-        </nav>
-        <main>{children}</main>
+        {children}
       </body>
     </html>
   );
