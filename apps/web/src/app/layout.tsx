@@ -21,7 +21,7 @@ const geistMono = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "Universal Save",
+  title: "Resonory",
   description: "Save anything you find online and let it resurface when it matters.",
 };
 

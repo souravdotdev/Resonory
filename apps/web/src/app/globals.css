@@ -4,8 +4,3 @@
 
 /* Tailwind scans the shared package for the classes its Button and Card use. */
 @source "../../../../packages/ui/src";
-
-nav a {
-  margin-right: 1rem;
-  text-decoration: underline;
-}
