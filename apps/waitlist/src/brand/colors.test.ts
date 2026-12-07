@@ -6,7 +6,8 @@ import { brandColors } from "./colors";
 
 // DESIGN.md's frontmatter is the source of truth for every colour.
 const designMd = readFileSync(join(__dirname, "../../../../DESIGN.md"), "utf8");
-const globalsCss = readFileSync(join(__dirname, "../app/globals.css"), "utf8");
+// The theme is declared once, in the shared UI package, and the waitlist imports it.
+const themeCss = readFileSync(join(__dirname, "../../../../packages/ui/src/theme.css"), "utf8");
 
 function designColors(): Record<string, string> {
   const frontmatter = /^---\n([\s\S]*?)\n---\n/.exec(designMd)?.[1] ?? "";
@@ -20,13 +21,13 @@ const camel = (name: string) => name.replace(/-(\w)/g, (_, c: string) => c.toUpp
 
 const colors = Object.entries(designColors());
 
-describe("the waitlist theme", () => {
+describe("the shared theme, as the waitlist uses it", () => {
   it("reads DESIGN.md's colours", () => {
     expect(colors.length).toBeGreaterThanOrEqual(18);
   });
 
-  it.each(colors)("declares %s in the CSS theme with DESIGN.md's value", (name, value) => {
-    const declared = new RegExp(`--color-${name}:\\s*(#[0-9A-Fa-f]{6,8});`).exec(globalsCss)?.[1];
+  it.each(colors)("declares %s in the shared CSS theme with DESIGN.md's value", (name, value) => {
+    const declared = new RegExp(`--color-${name}:\\s*(#[0-9A-Fa-f]{6,8});`).exec(themeCss)?.[1];
     expect(declared?.toUpperCase()).toBe(value.toUpperCase());
   });
 
@@ -36,6 +37,6 @@ describe("the waitlist theme", () => {
   });
 
   it("uses DESIGN.md's spring easing", () => {
-    expect(globalsCss).toMatch(/--ease-spring:\s*cubic-bezier\(0\.32, 0\.72, 0, 1\);/);
+    expect(themeCss).toMatch(/--ease-spring:\s*cubic-bezier\(0\.32, 0\.72, 0, 1\);/);
   });
 });

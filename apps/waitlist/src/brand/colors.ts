@@ -3,7 +3,7 @@
  * images (OG image, icons), the logo, the Welcome email and inline SVG
  * illustrations. Each key is DESIGN.md's token name in camel case.
  *
- * `src/app/globals.css`'s `@theme` stays the source for CSS. The two must
+ * `packages/ui/src/theme.css`'s `@theme` stays the source for CSS. The two must
  * agree with DESIGN.md, and `colors.test.ts` holds them to it.
  */
 export const brandColors = {

@@ -166,6 +166,9 @@ importers:
       '@resonory/shared':
         specifier: workspace:*
         version: link:../../packages/shared
+      '@resonory/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
       '@tailwindcss/postcss':
         specifier: ^4.3.3
         version: 4.3.3

@@ -15,6 +15,7 @@
     "@resonory/db": "workspace:*",
     "@resonory/logger": "workspace:*",
     "@resonory/shared": "workspace:*",
+    "@resonory/ui": "workspace:*",
     "@tailwindcss/postcss": "^4.3.3",
     "@vercel/analytics": "^2.0.1",
     "clsx": "^2.1.1",

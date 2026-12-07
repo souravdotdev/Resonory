@@ -59,6 +59,3 @@
   --color-card-foreground: var(--color-text-heading);
   --color-muted-foreground: var(--color-text-secondary);
 }
-
-/* Utilities in the shared components are found without each app listing this package. */
-@source ".";
