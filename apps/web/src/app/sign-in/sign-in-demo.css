@@ -1,13 +1,15 @@
 /*
- * The sign-in screen's faux app picture, in Resonory's dark look (DESIGN.md, packages/ui theme.css).
- * Everything is scoped under .si; the kit's tokens (--ss-*) are mapped onto Resonory's here.
- * Depth comes from surface steps and a hairline, never a shadow, outline or glow on dark.
+ * The sign-in screen's faux app picture, in Resonory's dark look (DESIGN.md, packages/ui theme.css) and
+ * the surfaces the waitlist's Save and Cue illustrations draw their browser in. Everything is scoped
+ * under .si; the kit's tokens (--ss-*) are mapped onto Resonory's here. Depth comes from surface steps,
+ * a hairline and the illustration panel's long soft shadow, never an outline or a glow.
  */
 .si .ss-stage {
-  /* Resonory's surfaces: the page is the ground, so no plate behind the window. */
-  --ss-canvas: #131211;
+  /* The waitlist illustrations' own steps: tab strip #1a1918, toolbar and active tab #262422, window
+     body #232120, the page Soft, and the extension button #33302d. The page is the ground, no plate. */
+  --ss-canvas: #1a1918;
   --ss-surface: #181716;
-  --ss-chrome: #1d1c1b;
+  --ss-chrome: #262422;
   --ss-raised: #201f1d;
   --ss-well: #131211;
   --ss-line: rgb(255 255 255 / 0.1);
@@ -17,27 +19,25 @@
   --ss-ink-3: rgb(255 255 255 / 0.1);
   --ss-ink-4: rgb(255 255 255 / 0.14);
   --ss-ink-5: rgb(255 255 255 / 0.2);
-  /* The five text tiers: Primary, Secondary, Tertiary. */
+  /* Primary, Secondary, Tertiary. */
   --ss-text-strong: #fcfcfc;
   --ss-text: #9e9e9e;
   --ss-text-faint: #858585;
   --ss-icon: #9e9e9e;
   --ss-icon-faint: #636363;
-  /* The one accent is off-white, used for the one primary fill and a thing coming back. */
+  /* The one accent is off-white: the primary fill. Green means success, here a saved page. */
   --ss-accent: #fcfcfc;
   --ss-accent-2: #fcfcfc;
   --ss-accent-soft: rgb(255 255 255 / 0.12);
   --ss-accent-text: #fcfcfc;
-  /* Resonory Primary sets every sentence; the page's font variable is on <html>. */
+  --ss-success: #00c972;
   --ss-font:
     var(--font-resonory-primary), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Helvetica,
     Arial, sans-serif;
-  /* Shape: button-inset 10, card 12, panel 14, window 12. */
   --ss-radius-sm: 6px;
   --ss-radius-md: 10px;
   --ss-radius-lg: 14px;
-  --ss-radius-window: 12px;
-  --ss-control: 36px;
+  --ss-radius-window: 14px;
   --si-ease: cubic-bezier(0.32, 0.72, 0, 1);
   background: transparent;
   overflow: hidden;
@@ -55,272 +55,234 @@
   background: #dedede;
 }
 
-/* The window inset from the left, top and right, off the bottom. */
+.si .ss-button[data-variant="secondary"] {
+  background: #33302d;
+  color: var(--ss-text-strong);
+  box-shadow: none;
+  font-weight: 550;
+}
+
+.si-saved-mark {
+  color: var(--ss-success);
+}
+
+/* The window inset from the top, left and right, and off the bottom. */
 .si-win {
   position: absolute;
   top: 24px;
   left: 24px;
   width: 472px;
-  height: 500px;
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.06),
-    0 0 0 1px rgb(255 255 255 / 0.06);
+  height: 520px;
+  border: 1px solid rgb(255 255 255 / 0.06);
+  background: #232120;
+  box-shadow: 0 24px 48px -24px rgb(0 0 0 / 0.9);
 }
 
 .si .ss-stage[data-layout="compact"] .si-win {
   top: 16px;
   left: 16px;
   width: 326px;
-  height: 500px;
 }
 
-/* The extension's toolbar button: the mark, in the browser's own bar. */
+.si-win .ss-window__body {
+  background: var(--ss-surface);
+}
+
+/* The tab's favicon: the waitlist's own abstract swatch, a page that is not Resonory's. */
+.si-win .ss-window__tab[data-active] .ss-window__favicon {
+  background: linear-gradient(135deg, #ff8a3d 0%, #e8435a 100%);
+}
+
+/* The address field: the search or the site, in the same pill. */
+.si-addr {
+  display: grid;
+  min-width: 0;
+  width: 100%;
+  color: var(--ss-text);
+}
+
+.si-addr__layer {
+  display: flex;
+  grid-area: 1 / 1;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  opacity: 0;
+  transition: opacity 200ms var(--si-ease);
+}
+
+.si-addr__layer[data-on] {
+  opacity: 1;
+}
+
+.si-addr__text {
+  overflow: hidden;
+  color: var(--ss-text-strong);
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.si-caret {
+  flex: none;
+  width: 1px;
+  height: 13px;
+  margin-left: -5px;
+  background: var(--ss-text-strong);
+}
+
+/* The extension's button in the toolbar: the mark on #33302d, as in the waitlist. */
 .si-ext {
   display: grid;
+  flex: none;
   place-items: center;
-  width: 24px;
+  width: 30px;
   height: 24px;
+  margin-left: 8px;
   border-radius: 6px;
+  background: #33302d;
   color: var(--ss-text-strong);
+  transition: transform 300ms var(--si-ease);
 }
 
-.si-ext[data-hover],
 .si-ext[data-pressed] {
-  background: var(--ss-ink-3);
+  transform: scale(0.94);
 }
 
 .si-ext__mark {
-  width: 15px;
+  width: 16px;
   height: auto;
+}
+
+/* The pages: two articles in one place, the second arriving over the first as the address is entered. */
+.si-pages {
+  position: relative;
+  min-height: 440px;
 }
 
 .si-page {
+  position: absolute;
+  inset: 0;
   display: grid;
   align-content: start;
-  gap: 12px;
-  padding: 16px 16px 0;
-  background: var(--ss-surface);
-  min-height: 470px;
-}
-
-.si .ss-stage[data-layout="compact"] .si-page {
-  padding: 12px 12px 0;
-}
-
-.si-top {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.si-logo {
-  flex: none;
-  width: 24px;
-  height: auto;
-  color: var(--ss-text-strong);
-}
-
-.si-search {
-  flex: 1;
-  min-width: 0;
-}
-
-/* The search field keeps Resonory's 1px Control Edge at rest and while it has focus: no bright ring, no halo. */
-.si-search .ss-field__box {
-  background: var(--ss-chrome);
-  box-shadow: inset 0 0 0 1px rgb(240 240 240 / 0.36);
-  transition: background-color 300ms var(--si-ease);
-}
-
-.si-search[data-focused] .ss-field__box {
-  background: var(--ss-raised);
-  box-shadow: inset 0 0 0 1px rgb(240 240 240 / 0.36);
-}
-
-.si-account {
-  flex: none;
-}
-
-.si .ss-stage[data-layout="compact"] .si-account,
-.si .ss-stage[data-layout="compact"] .si-chips > :nth-child(n + 4) {
-  display: none;
-}
-
-.si-chips {
-  display: flex;
-  gap: 8px;
-  padding-block: 4px;
-}
-
-.si-list {
-  display: grid;
-  gap: 8px;
-}
-
-/* Collapse draws its own gap through the card's margin so the list's pitch is the same either side. */
-.si-list > .ss-collapse {
-  margin-bottom: -8px;
-}
-
-.si-new {
-  margin-bottom: 8px;
-}
-
-/* An Item card: Card surface, 12px radius, a hairline edge, 12px padding, a tile and two lines. */
-.si-card {
-  position: relative;
-  display: grid;
-  grid-template-columns: 40px minmax(0, 1fr);
-  align-items: center;
-  gap: 12px;
-  padding: 12px;
-  border: 1px solid var(--ss-line-faint);
-  border-radius: 12px;
-  background: var(--ss-chrome);
+  gap: 14px;
+  padding: 16px;
+  opacity: 0;
+  transform: translateY(8px);
+  /* A page keeps its own layer, so its words don't hop as the move ends. */
+  will-change: transform;
   transition:
-    background-color 300ms var(--si-ease),
+    opacity 300ms var(--si-ease),
     transform 300ms var(--si-ease);
 }
 
-.si-card__tile {
-  flex: none;
-}
-
-.si-card__lines {
-  display: grid;
-  gap: 6px;
-  min-width: 0;
-}
-
-.si-card__title,
-.si-card__meta {
-  display: flex;
-  align-items: center;
-  min-height: 20px;
-  min-width: 0;
-}
-
-.si-title {
-  overflow: hidden;
-  color: var(--ss-text-strong);
-  font-size: 14px;
-  font-weight: 550;
-  line-height: 20px;
-  letter-spacing: -0.015em;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  transition: color 300ms var(--si-ease);
-}
-
-/* A forgotten Item rests in Secondary until it comes back. */
-.si-card[data-target="forgotten"] .si-title {
-  color: var(--ss-text);
-}
-
-.si-meta {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 20px;
-  color: var(--ss-text);
-}
-
-/* Resonory's type badge: Strong surface, Secondary text, a 6px keycap radius. */
-.si-badge {
-  border-radius: 6px;
-  background: rgb(255 255 255 / 0.08);
-  color: var(--ss-text);
-  font-size: 12px;
-  font-weight: 500;
-  letter-spacing: 0.04em;
-}
-
-.si-tag {
-  display: inline-flex;
-  align-items: center;
-  height: 20px;
-  padding: 0 8px;
-  border-radius: 999px;
-  background: var(--ss-surface);
-  color: var(--ss-text);
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 16px;
-}
-
-/* Resurfacing: colour, a small lift and a dot. No outline, no glow. */
-.si-card[data-lit] {
-  background: var(--ss-raised);
-  transform: translateY(-2px);
-}
-
-.si-card[data-lit] .si-title {
-  color: var(--ss-text-strong);
-}
-
-/* The cursor's resting place: empty surface to the right of the tag filters. */
-.si-rest {
-  position: absolute;
-  top: 136px;
-  left: 410px;
-  width: 1px;
-  height: 1px;
-}
-
-.si .ss-stage[data-layout="compact"] .si-rest {
-  top: 224px;
-  left: 300px;
-}
-
-/* A bar beside the spinner needs the room a word would. */
-.si-meta--wait {
-  gap: 10px;
-}
-
-/* A card that lifts keeps its words on a layer of their own, so they don't hop as it lands. */
-.si-card {
-  will-change: transform;
-}
-
-.si-card__dot {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--ss-accent);
-  opacity: 0;
-  transform: translateY(6px) scale(0.6);
-  transition:
-    opacity 300ms var(--si-ease),
-    transform 600ms var(--si-ease);
-}
-
-.si-card[data-lit] .si-card__dot {
+.si-page[data-on] {
   opacity: 1;
   transform: none;
 }
 
-/* The extension popup: a 14px panel with a 6px inset, hanging from the toolbar button. */
+.si .ss-stage[data-layout="compact"] .si-page {
+  gap: 12px;
+  padding: 12px;
+}
+
+.si-lead {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.si-lead__photo {
+  flex: none;
+  width: 128px;
+  height: 86px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.si .ss-stage[data-layout="compact"] .si-lead__photo {
+  width: 92px;
+  height: 62px;
+}
+
+.si-lead__text {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.si-headline {
+  color: var(--ss-text-strong);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 23px;
+  letter-spacing: -0.01em;
+}
+
+.si .ss-stage[data-layout="compact"] .si-headline {
+  font-size: 15px;
+  line-height: 20px;
+}
+
+.si-headline--wide {
+  max-width: 24ch;
+}
+
+.si-banner {
+  width: 100%;
+  height: 96px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.si .ss-stage[data-layout="compact"] .si-banner {
+  height: 70px;
+}
+
+.si-lines {
+  display: grid;
+  gap: 8px;
+}
+
+/* The extension popup: the canvas, a hairline of white at 10%, 14px radius, a notch to the button. */
 .si-popup {
-  --ss-popover-bg: var(--ss-raised);
+  --ss-popover-bg: #131211;
   position: absolute;
-  top: 70px;
-  left: 248px;
+  top: 106px;
+  left: 246px;
   z-index: 3;
   display: grid;
   gap: 12px;
-  width: 236px;
-  padding: 12px;
-  border: 1px solid var(--ss-line);
+  width: 244px;
+  padding: 14px;
+  border: 1px solid rgb(255 255 255 / 0.1);
   border-radius: 14px;
+  box-shadow: 0 20px 40px -16px rgb(0 0 0 / 0.95);
 }
 
 .si .ss-stage[data-layout="compact"] .si-popup {
-  top: 62px;
-  left: 114px;
-  width: 220px;
+  top: 90px;
+  left: 124px;
+  width: 212px;
+  padding: 12px;
+}
+
+.si-popup__notch {
+  position: absolute;
+  top: -6px;
+  right: 18px;
+  width: 10px;
+  height: 10px;
+  border-top: 1px solid rgb(255 255 255 / 0.1);
+  border-left: 1px solid rgb(255 255 255 / 0.1);
+  background: #131211;
+  transform: rotate(45deg);
+}
+
+.si-popup__mark {
+  width: 24px;
+  height: auto;
+  color: var(--ss-text-strong);
 }
 
 .si-popup__row {
@@ -329,8 +291,12 @@
   gap: 10px;
 }
 
-.si-popup__tile {
+.si-popup__photo {
   flex: none;
+  width: 52px;
+  height: 40px;
+  border-radius: 8px;
+  object-fit: cover;
 }
 
 .si-popup__text {
@@ -343,9 +309,9 @@
   display: -webkit-box;
   overflow: hidden;
   color: var(--ss-text-strong);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 550;
-  line-height: 20px;
+  line-height: 17px;
   letter-spacing: -0.015em;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -356,81 +322,130 @@
   justify-content: center;
 }
 
-/* The Cue: a 14px panel with a canvas tile holding the mark, a line and the Item's title. */
-.si-cue {
-  --ss-popover-bg: var(--ss-raised);
+/* The gap between the save and the search: a card, on the stage, over the receded window. */
+.si-time {
+  --ss-popover-bg: #201f1d;
   position: absolute;
-  top: 318px;
-  left: 232px;
-  z-index: 3;
+  top: 206px;
+  left: 178px;
+  z-index: 4;
   display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  width: 252px;
-  padding: 10px 12px;
-  border: 1px solid var(--ss-line);
-  border-radius: 14px;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 999px;
+  color: var(--ss-text);
+  box-shadow: 0 16px 32px -14px rgb(0 0 0 / 0.8);
 }
 
-.si-cue--compact {
-  top: 244px;
-  left: 80px;
-  width: 250px;
+.si .ss-stage[data-layout="compact"] .si-time {
+  top: 150px;
+  left: 105px;
 }
 
-/* A single line for the Item's title in the compact Cue, so it stays well clear of the stage's foot. */
-.si-cue--compact .si-cue__title {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.si-time__text {
+  color: var(--ss-text-strong);
+  font-size: 14px;
+  font-weight: 550;
+  line-height: 20px;
+  letter-spacing: -0.015em;
   white-space: nowrap;
 }
 
-.si-cue__tile {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-  background: var(--ss-canvas);
-  color: var(--ss-text-strong);
+/* The cursor's resting place: empty tab strip. */
+.si-rest {
+  position: absolute;
+  top: 40px;
+  left: 440px;
+  width: 1px;
+  height: 1px;
 }
 
-.si-cue__mark {
-  width: 18px;
-  height: auto;
+.si .ss-stage[data-layout="compact"] .si-rest {
+  top: 32px;
+  left: 300px;
+}
+
+/* The Cue, built as the waitlist builds it: Raised fill, 12px radius, no edge, a soft drop shadow, the
+   Item's own photo, the mark and a line, the title in Secondary. */
+.si-cue {
+  --ss-popover-bg: #201f1d;
+  position: absolute;
+  top: 112px;
+  left: 178px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 306px;
+  padding: 10px;
+  border-radius: 12px;
+  box-shadow: 0 16px 32px -14px rgb(0 0 0 / 0.8);
+}
+
+.si .ss-stage[data-layout="compact"] .si-cue {
+  top: 100px;
+  left: 68px;
+  width: 266px;
+}
+
+.si .ss-stage[data-layout="compact"] .si-cue__photo {
+  width: 44px;
+  height: 44px;
+}
+
+.si-cue__photo {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 8px;
+  object-fit: cover;
+  object-position: 30% 50%;
 }
 
 .si-cue__text {
   display: grid;
+  justify-items: start;
   gap: 2px;
   min-width: 0;
 }
 
 .si-cue__head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   color: var(--ss-text-strong);
   font-size: 13px;
   font-weight: 550;
-  line-height: 20px;
+  line-height: 18px;
   letter-spacing: -0.015em;
+  white-space: nowrap;
+}
+
+.si-cue__mark {
+  flex: none;
+  width: 14px;
+  height: auto;
 }
 
 .si-cue__title {
+  max-width: 100%;
+  overflow: hidden;
   color: var(--ss-text);
-  font-size: 13px;
-  line-height: 20px;
+  font-size: 12px;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-/* Compact: slimmer cards, and room for the lit dot beside a long title. */
-.si .ss-stage[data-layout="compact"] .si-card {
-  padding: 8px 10px;
-}
-
-.si .ss-stage[data-layout="compact"] .si-card__lines {
-  gap: 4px;
-}
-
-.si .ss-stage[data-layout="compact"] .si-title {
-  padding-right: 14px;
+/* Resonory's type badge: Strong surface, Secondary text, a 6px keycap radius. */
+.si-cue__type {
+  margin-top: 3px;
+  border-radius: 6px;
+  background: rgb(255 255 255 / 0.08);
+  color: var(--ss-text);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
 }
