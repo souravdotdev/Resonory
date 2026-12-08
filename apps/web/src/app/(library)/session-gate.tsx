@@ -8,6 +8,7 @@ import { tryFailure } from "@/lib/notify";
 import { signInHref } from "@/lib/return-path";
 import { SessionChecking } from "@/components/session-checking";
 import { AppTopBar } from "./app-top-bar";
+import { HeaderRowProvider } from "./header-row";
 
 type Check = { phase: "checking" } | { phase: "failed" } | { phase: "signed-in"; user: MeResponse };
 
@@ -92,13 +93,13 @@ export function SessionGate({ children }: { children: React.ReactNode }) {
       <SessionContext.Provider value={session}>
         {/* A page that holds no Items (the empty Library) centres itself in the space under the bar, by
             auto margins in this column; a page that fills the space (a list, a form) stays at the top. */}
-        <div className="flex min-h-dvh flex-col">
-          <AppTopBar user={session.user} />
-          {/* The inherited pages keep their 720px column until the Library grid replaces them. */}
-          <main className="mx-auto flex w-full max-w-[720px] flex-1 flex-col px-4 py-8 sm:px-6">
-            {children}
-          </main>
-        </div>
+        <HeaderRowProvider>
+          <div className="flex min-h-dvh flex-col">
+            <AppTopBar user={session.user} />
+            {/* As wide as the app and no padding: each page sets its own width and padding. */}
+            <main className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col">{children}</main>
+          </div>
+        </HeaderRowProvider>
       </SessionContext.Provider>
     );
   }

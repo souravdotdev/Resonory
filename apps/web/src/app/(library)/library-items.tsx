@@ -113,7 +113,10 @@ export function LibraryItems() {
   if (view.kind === "empty") return <EmptyLibrary quiet={view.quiet} />;
 
   return (
-    <ul style={{ listStyle: "none", padding: 0, display: "grid", gap: "0.75rem" }}>
+    <ul
+      className="mx-auto w-full max-w-[720px] px-4 py-8 sm:px-6"
+      style={{ listStyle: "none", display: "grid", gap: "0.75rem" }}
+    >
       {view.items.map((item) => (
         <li key={item.id}>
           <Card>
