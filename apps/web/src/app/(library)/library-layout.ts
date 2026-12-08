@@ -1,4 +1,5 @@
 import type { ItemCard } from "@resonory/shared/schemas/items";
+import { cardMeta } from "./item-card-meta";
 
 /** The narrowest a card may get, and the space between cards, in px (DESIGN.md "Item grid"). */
 export const MIN_COLUMN_WIDTH = 280;
@@ -26,6 +27,7 @@ const META_ROW = 16;
 // Rough width of one character at each size, for how many lines a text takes.
 const TITLE_CHAR = 7.4;
 const BODY_CHAR = 6.6;
+const META_CHAR = 6.6;
 
 function lines(text: string, charWidth: number, width: number, max: number): number {
   const perLine = Math.max(1, Math.floor((width - 24) / charWidth));
@@ -39,7 +41,8 @@ export function estimateHeight(item: ItemCard, columnWidth: number): number {
   rows.push(lines(item.title ?? item.sourceUrl, TITLE_CHAR, columnWidth, 3) * TITLE_LINE);
   if (item.description) rows.push(lines(item.description, BODY_CHAR, columnWidth, 2) * BODY_LINE);
   if (item.tags.length > 0) rows.push(TAG_ROW);
-  rows.push(META_ROW);
+  // The meta line isn't clamped: a long failure message wraps.
+  rows.push(lines(cardMeta(item).text, META_CHAR, columnWidth, Infinity) * META_ROW);
   return picture + PADDING + rows.reduce((sum, h) => sum + h, 0) + ROW_GAP * (rows.length - 1);
 }
 

@@ -1,5 +1,6 @@
 import type { ItemCard } from "@resonory/shared/schemas/items";
 import { itemTypeLabel } from "@/lib/item-type-label";
+import { cardMeta } from "./item-card-meta";
 
 const MAX_TAGS = 3;
 
@@ -12,15 +13,6 @@ export function sourceDomain(sourceUrl: string): string {
   }
 }
 
-/** "saved in March", with the year once it isn't this year. */
-export function savedIn(createdAt: string, now: Date = new Date()): string {
-  const date = new Date(createdAt);
-  const month = date.toLocaleString("en-US", { month: "long" });
-  return date.getFullYear() === now.getFullYear()
-    ? `saved in ${month}`
-    : `saved in ${month} ${date.getFullYear()}`;
-}
-
 /**
  * An Item as a card (DESIGN.md "Item card"): a plain surface, with the Thumbnail edge to edge when there is
  * one and nothing in its place when there isn't. Thumbnails are short-lived signed links to private storage
@@ -29,12 +21,7 @@ export function savedIn(createdAt: string, now: Date = new Date()): string {
 export function ItemCardView({ item, rise }: { item: ItemCard; rise?: number }) {
   const type = itemTypeLabel(item.type);
   const extra = item.tags.length - MAX_TAGS;
-  const processing = item.status === "processing";
-  const meta = processing
-    ? "Processing"
-    : item.status === "failed"
-      ? (item.failureMessage ?? "Couldn't save this page")
-      : savedIn(item.createdAt);
+  const meta = cardMeta(item);
 
   return (
     <article
@@ -91,9 +78,9 @@ export function ItemCardView({ item, rise }: { item: ItemCard; rise?: number }) 
           </ul>
         )}
         <p
-          className={`font-mono text-[11px] leading-4 text-text-muted ${processing ? "lg-pulse" : ""}`}
+          className={`font-mono text-[11px] leading-4 text-text-muted ${meta.processing ? "lg-pulse" : ""}`}
         >
-          {meta}
+          {meta.text}
         </p>
       </div>
     </article>
