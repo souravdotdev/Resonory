@@ -2,6 +2,16 @@ import { defineConfig } from "wxt";
 import { resolveApiBaseUrl } from "./lib/apiBaseUrl";
 
 export default defineConfig({
+  dev: {
+    server: {
+      // WXT's dev server defaults to port 3000, the web app's port, and it can
+      // bind `localhost`'s IPv6 address there while Next.js binds IPv4, so
+      // `pnpm dev` at the repo root left `http://localhost:3000` answering from
+      // the extension's server instead of the web app. 3000 is the web app's
+      // and 3001 the waitlist's, so the extension takes 3002.
+      port: 3002,
+    },
+  },
   hooks: {
     // WXT has loaded the `.env` files into `process.env` by now, so an invalid
     // `WXT_API_URL` fails `pnpm dev`/`pnpm build` immediately, not later at

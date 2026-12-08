@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createItem, fetchItems } from "./api";
+import { MeResponseSchema } from "@resonory/shared/schemas/auth";
+import { ApiError, fetchCurrentUser, fetchItems, signOut, startGoogleSignIn } from "./api";
 
 const card = {
   id: "item-1",
@@ -24,6 +25,14 @@ const taggedCard = {
     { id: "tag-2", name: "learning", source: "user" },
   ],
 };
+
+const me = MeResponseSchema.parse({
+  id: "7f1c2b9e-1a2b-4c3d-8e9f-0a1b2c3d4e5f",
+  displayName: "Sourav Sanjay",
+  email: "sourav@example.com",
+  avatarUrl: "https://lh3.googleusercontent.com/a/avatar",
+  createdAt: "2026-04-01T00:00:00.000Z",
+});
 
 const fetchMock = vi.fn<typeof fetch>();
 
@@ -98,43 +107,133 @@ describe("fetchItems", () => {
   });
 });
 
-describe("createItem", () => {
-  it("posts the link and returns the new Item's card", async () => {
-    respond(201, card);
+describe("failed calls", () => {
+  it("expose the error envelope's code to the caller", async () => {
+    respond(401, { error: { code: "unauthorized", message: "Sign in to see your Items" } });
 
-    expect(await createItem("https://example.com/article")).toEqual(card);
-    const [, init] = fetchMock.mock.calls[0]!;
-    expect(init?.method).toBe("POST");
-    expect(JSON.parse(String(init?.body))).toEqual({ url: "https://example.com/article" });
+    const error = await fetchItems().catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(ApiError);
+    expect((error as ApiError).code).toBe("unauthorized");
   });
 
-  it("sends the Session cookie, not a development User header", async () => {
-    respond(201, card);
+  it("carry no code when the body isn't an error envelope", async () => {
+    fetchMock.mockResolvedValue(new Response("Bad Gateway", { status: 502 }));
 
-    await createItem("https://example.com/article");
+    const error = await fetchItems().catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(ApiError);
+    expect((error as ApiError).code).toBeNull();
+    expect((error as ApiError).message).toBe("Failed to load items");
+  });
+});
+
+describe("fetchCurrentUser", () => {
+  it("returns the User for a valid Session", async () => {
+    respond(200, me);
+
+    expect(await fetchCurrentUser()).toEqual(me);
+  });
+
+  it("sends the Session cookie", async () => {
+    respond(200, me);
+
+    await fetchCurrentUser();
 
     const [, init] = fetchMock.mock.calls[0]!;
     expect(init?.credentials).toBe("include");
-    expect(new Headers(init?.headers).has("x-user-id")).toBe(false);
   });
 
-  it("throws when the saved Item breaks the card contract", async () => {
-    respond(201, { ...card, status: "archived" });
+  it("returns signed out when the API says unauthorized", async () => {
+    respond(401, { error: { code: "unauthorized", message: "Sign in to continue" } });
 
-    await expect(createItem("https://example.com/article")).rejects.toThrow();
+    expect(await fetchCurrentUser()).toBeNull();
   });
 
-  it("throws the error envelope's message when saving fails", async () => {
-    respond(400, {
-      error: { code: "validation_failed", message: "Enter a valid http(s) link", details: [] },
-    });
+  it("throws, rather than reporting signed out, for any other failure", async () => {
+    respond(500, { error: { code: "internal", message: "Something went wrong" } });
 
-    await expect(createItem("ftp://example.com")).rejects.toThrow("Enter a valid http(s) link");
+    await expect(fetchCurrentUser()).rejects.toThrow("Something went wrong");
   });
 
-  it("throws a generic message when a failure has no error envelope", async () => {
+  it("throws when a failure has no error envelope", async () => {
     fetchMock.mockResolvedValue(new Response("Bad Gateway", { status: 502 }));
 
-    await expect(createItem("https://example.com/article")).rejects.toThrow("Failed to save item");
+    await expect(fetchCurrentUser()).rejects.toThrow("Failed to load the current User");
+  });
+
+  it("throws when the response breaks the Me contract", async () => {
+    respond(200, { ...me, createdAt: "1 April 2026" });
+
+    await expect(fetchCurrentUser()).rejects.toThrow();
+  });
+});
+
+describe("startGoogleSignIn", () => {
+  const input = {
+    callbackURL: "http://localhost:3000/",
+    errorCallbackURL: "http://localhost:3000/sign-in",
+  };
+
+  it("asks the API to start Google sign-in and returns Google's address", async () => {
+    respond(200, { url: "https://accounts.google.com/o/oauth2/v2/auth?state=abc", redirect: true });
+
+    expect(await startGoogleSignIn(input)).toBe(
+      "https://accounts.google.com/o/oauth2/v2/auth?state=abc",
+    );
+
+    const [url, init] = fetchMock.mock.calls[0]!;
+    expect(String(url)).toMatch(/\/api\/auth\/sign-in\/social$/);
+    expect(init?.method).toBe("POST");
+    expect(JSON.parse(String(init?.body))).toEqual({ provider: "google", ...input });
+  });
+
+  it("sends the cookie the API sets for its sign-in state", async () => {
+    respond(200, { url: "https://accounts.google.com/o/oauth2/v2/auth", redirect: true });
+
+    await startGoogleSignIn(input);
+
+    const [, init] = fetchMock.mock.calls[0]!;
+    expect(init?.credentials).toBe("include");
+  });
+
+  it("throws when the API refuses", async () => {
+    fetchMock.mockResolvedValue(new Response("Forbidden", { status: 403 }));
+
+    await expect(startGoogleSignIn(input)).rejects.toThrow("Failed to start sign-in");
+  });
+
+  it("throws when the answer has no Google address", async () => {
+    respond(200, { redirect: true });
+
+    await expect(startGoogleSignIn(input)).rejects.toThrow();
+  });
+});
+
+describe("signOut", () => {
+  it("asks the API to end the current Session, sending the Session cookie", async () => {
+    respond(200, { success: true });
+
+    await signOut();
+
+    const [url, init] = fetchMock.mock.calls[0]!;
+    expect(String(url)).toMatch(/\/api\/auth\/sign-out$/);
+    expect(init?.method).toBe("POST");
+    expect(init?.credentials).toBe("include");
+  });
+
+  it("throws an ApiError carrying the code when the API refuses", async () => {
+    respond(500, { error: { code: "internal", message: "Something went wrong" } });
+
+    const error = await signOut().catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(ApiError);
+    expect((error as ApiError).code).toBe("internal");
+  });
+
+  it("throws when the API can't be reached", async () => {
+    fetchMock.mockRejectedValue(new TypeError("Failed to fetch"));
+
+    await expect(signOut()).rejects.toThrow();
   });
 });

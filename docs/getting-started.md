@@ -88,7 +88,7 @@ Those Items stay Ready, with no Thumbnail. Leftover per-URL preview entries in R
 pnpm dev
 ```
 
-Runs `dev` in every app in parallel via Turborepo (`apps/web` on Next.js's default port, `apps/api` on `PORT` from its env, `apps/worker` with no HTTP server, loading `apps/worker/.env` and running both workers: the processing worker on the Item processing queue and the tagging worker on the Item tagging queue). Turborepo's terminal UI (`"ui": "tui"` in `turbo.json`) shows all three side by side.
+Runs `dev` in every app in parallel via Turborepo (`apps/web` on Next.js's default port, 3000; `apps/waitlist` on 3001; `apps/extension`'s WXT dev server on 3002; `apps/api` on `PORT` from its env, 4000 by default; `apps/worker` with no HTTP server, loading `apps/worker/.env` and running both workers: the processing worker on the Item processing queue and the tagging worker on the Item tagging queue). Turborepo's terminal UI (`"ui": "tui"` in `turbo.json`) shows them all side by side. The web app's sign-in screen is at `http://localhost:3000/sign-in`.
 
 To run just one app: `pnpm --filter web dev` (or `api`, `worker`). `pnpm --filter worker dev` starts both workers; to run only one, use `pnpm --filter worker dev:processing` or `pnpm --filter worker dev:tagging` (Items still become Ready without the tagging worker, and get no AI Tags until it runs). For production, `pnpm --filter worker build`, then `start` (both) or `start:processing` and `start:tagging` as separate processes (see [Queue → Running the workers](./queue.md#running-the-workers)).
 
@@ -125,7 +125,7 @@ What runs today is auth, saving a URL and detecting its Item type from the URL (
 
 ## Signing in and creating an API key from the browser console
 
-There's no sign-in page anywhere in `apps/web` yet (see [#143](https://github.com/souravdotdev/Resonory/issues/143)) — Google is the only sign-in method, and the API key the extension needs is created by calling its endpoint directly, not through any UI. Until a real sign-in page and key-management UI exist, this is how to get a Session and a key locally.
+The web app has a sign-in screen at `http://localhost:3000/sign-in` (Google is the only sign-in method), and its avatar menu has "Sign out", so signing in and out needs no console. There is still no key-management UI (see [#143](https://github.com/souravdotdev/Resonory/issues/143)): the API key the extension needs is created by calling its endpoint directly. Until that UI exists, this is how to get a key locally; the sign-in steps below are for a Session on the API's own origin, which the key request needs.
 
 1. **Open a new tab at the API's own origin**, not the web app: `http://localhost:4000` (any path is fine, even a 404 page — you just need a JS context on that origin). Doing this same-origin avoids a CORS preflight on the JSON POST below, which `app.ts`'s origin allow-list (`WEB_ORIGIN` + `EXTENSION_ORIGIN`) would otherwise block.
 

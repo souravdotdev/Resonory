@@ -5,3 +5,5 @@ dist/
 packages/db/migrations/
 # Captured pages, kept byte for byte as the extension sends them.
 apps/worker/tests/fixtures/
+# The vendored Stageshow kit, kept as upstream wrote it (see its NOTICE.md).
+apps/web/src/components/stageshow/

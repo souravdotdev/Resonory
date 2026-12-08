@@ -1,26 +1,7 @@
-import { Card } from "@resonory/ui/card";
-import { fetchItems } from "@/lib/api";
-import { itemTypeLabel } from "@/lib/item-type-label";
+import { redirect } from "next/navigation";
+import { DASHBOARD_PATH } from "@/lib/routes";
 
-export default async function FeedPage() {
-  const { items } = await fetchItems();
-
-  if (items.length === 0) {
-    return <p>Nothing saved yet — head to Save to paste your first link.</p>;
-  }
-
-  return (
-    <ul style={{ listStyle: "none", padding: 0, display: "grid", gap: "0.75rem" }}>
-      {items.map((item) => (
-        <li key={item.id}>
-          <Card>
-            <strong>{item.title ?? item.sourceUrl}</strong>
-            <div style={{ fontSize: "0.85rem", opacity: 0.7 }}>
-              {[itemTypeLabel(item.type), item.status].filter(Boolean).join(" · ")}
-            </div>
-          </Card>
-        </li>
-      ))}
-    </ul>
-  );
+/** The root address has nothing of its own: the Library lives at the dashboard, so a visitor is sent there. */
+export default function RootPage() {
+  redirect(DASHBOARD_PATH);
 }

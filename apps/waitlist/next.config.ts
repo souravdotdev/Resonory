@@ -11,7 +11,7 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
-  transpilePackages: ["@resonory/db", "@resonory/shared"],
+  transpilePackages: ["@resonory/db", "@resonory/shared", "@resonory/ui"],
   async headers() {
     return [
       {

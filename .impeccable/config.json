@@ -1,3 +1,15 @@
 {
-  "buildPath": "code"
+  "buildPath": "code",
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "bounce-easing",
+        "value": "var(--ease-spring)",
+        "createdAt": "2026-12-07T15:54:09.505Z",
+        "reason": "false positive: the token resolves to cubic-bezier(0.32, 0.72, 0, 1) (packages/ui/src/theme.css), an overshoot-free ease-out that DESIGN.md names as the project's one easing curve; the rule matched the word 'spring' in the token name"
+      }
+    ]
+  }
 }

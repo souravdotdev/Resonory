@@ -1,19 +1,6 @@
-:root {
-  color-scheme: light dark;
-}
+@import "tailwindcss";
+@import "@resonory/ui/theme.css";
+@import "@resonory/ui/base.css";
 
-body {
-  margin: 0;
-  font-family:
-    system-ui,
-    -apple-system,
-    "Segoe UI",
-    sans-serif;
-  max-width: 720px;
-  margin-inline: auto;
-  padding: 2rem 1rem;
-}
-
-nav a {
-  margin-right: 1rem;
-}
+/* Tailwind scans the shared package for the classes its Button and Card use. */
+@source "../../../../packages/ui/src";
