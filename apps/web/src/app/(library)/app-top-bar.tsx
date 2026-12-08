@@ -5,16 +5,19 @@ import Link from "next/link";
 import type { MeResponse } from "@resonory/shared/schemas/auth";
 import { LogoMark } from "@/components/logo-mark";
 import { DASHBOARD_PATH } from "@/lib/routes";
+import { useHeaderRowSlot } from "./header-row";
 import { ProfileMenu } from "./profile-menu";
 
 /**
  * The signed-in shell's top bar (DESIGN.md "App top bar"): the canvas, 56px tall, the logo mark alone (no
  * wordmark) on the left and the profile button on the right, which opens the menu with who is signed in and Sign out.
- * Search and the tag filter row arrive with the Library slice. It has no fill or shadow of its own; a
- * hairline appears under it once the page has scrolled.
+ * Under them is an optional second row that a page fills (the Library's search); it takes no room while empty
+ * and is pinned with the bar. The bar has no fill or shadow of its own; one hairline, under the whole header,
+ * appears once the page has scrolled.
  */
 export function AppTopBar({ user }: { user: MeResponse }) {
   const [scrolled, setScrolled] = useState(false);
+  const headerRow = useHeaderRowSlot();
 
   useEffect(() => {
     const update = () => setScrolled(window.scrollY > 0);
@@ -39,6 +42,14 @@ export function AppTopBar({ user }: { user: MeResponse }) {
 
         <ProfileMenu user={user} />
       </div>
+
+      {/* The optional second row: a page draws its controls here (see header-row.tsx). Empty, it takes no
+          room, so the header is 56px; with a 40px field it is 108px (56 + 40 + 12 under it). */}
+      <div
+        ref={headerRow}
+        data-header-row
+        className="mx-auto max-w-[1440px] px-4 pb-3 empty:hidden sm:px-6"
+      />
     </header>
   );
 }
