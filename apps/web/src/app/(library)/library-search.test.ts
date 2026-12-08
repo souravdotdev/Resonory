@@ -44,6 +44,15 @@ describe("searching an Item's address", () => {
     },
   );
 
+  it.each([
+    ["an encoded space", "https://example.com/my%20notes"],
+    ["an encoded non-Latin path", "https://example.com/%E6%9D%B1%E4%BA%AC"],
+    ["a fragment", "https://example.com/guide#section"],
+    ["no dot in its host", "http://localhost:3000/a%20b"],
+  ])("finds an Item by its own pasted address with %s", (_, sourceUrl) => {
+    expect(matchesQuery(item(sourceUrl), sourceUrl)).toBe(true);
+  });
+
   it("leaves out a two-part ending", () => {
     const news = item("https://bbc.co.uk/news");
 

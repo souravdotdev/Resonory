@@ -55,26 +55,29 @@ function searchableText(item: ItemCard, addressWords: string): string {
 }
 
 /**
- * Whether a query word with a dot, read as an address without its scheme or `www.`, is in the whole address.
- * A word that is only a scheme or `www.` leaves nothing to look for, and matches nothing.
+ * Whether a query word is an address of this Item. A pasted URL (it has a scheme) is looked for in the
+ * Source URL as saved, which alone keeps its encoding and fragment. A word with a dot is also looked for in
+ * the whole address, without its scheme or `www.`. A word that is only a scheme or `www.` matches nothing.
  */
-function matchesAddress(word: string, fullAddress: string): boolean {
-  if (!word.includes(".")) return false;
+function matchesAddress(word: string, sourceUrl: string, fullAddress: string): boolean {
   const rest = word.replace(/^(https?:\/\/)?(www\.)?/, "");
-  return rest !== "" && fullAddress.includes(rest);
+  if (rest === "") return false;
+  if (/^https?:\/\//.test(word) && sourceUrl.includes(word)) return true;
+  return word.includes(".") && fullAddress.includes(rest);
 }
 
 /**
- * Whether every word of the query appears in the Item (case-insensitive substring). A word with a dot is
- * also read as an address. An empty query matches everything.
+ * Whether every word of the query appears in the Item (case-insensitive substring), in its text or as its
+ * address. An empty query matches everything.
  */
 export function matchesQuery(item: ItemCard, query: string): boolean {
   const words = queryWords(query);
   if (words.length === 0) return true;
   const { words: addressWords, full } = address(item.sourceUrl);
   const text = searchableText(item, addressWords);
+  const sourceUrl = item.sourceUrl.toLowerCase();
   const fullAddress = full.toLowerCase();
-  return words.every((word) => text.includes(word) || matchesAddress(word, fullAddress));
+  return words.every((word) => text.includes(word) || matchesAddress(word, sourceUrl, fullAddress));
 }
 
 /** The Items a query matches, in their order. The one list the Library shows and (later) the Tag rail counts from. */
