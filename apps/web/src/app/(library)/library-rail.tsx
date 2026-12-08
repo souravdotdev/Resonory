@@ -4,8 +4,13 @@ import { useEffect, useState } from "react";
 import { MagnifyingGlass } from "@phosphor-icons/react";
 import { ALL_ITEMS, findTags, sameFilter, type RailModel, type TagFilter } from "./library-tags";
 
-const ROW =
-  "flex h-9 w-full cursor-pointer items-center gap-3 rounded-[10px] px-3 text-left text-[14px] leading-5 text-text-secondary outline-offset-2 outline-text-heading transition-colors duration-150 ease-[var(--ease-spring)] hover:bg-fill-hover hover:text-text-heading focus-visible:outline-2 focus-visible:outline-solid aria-[current=true]:bg-surface-strong aria-[current=true]:font-[550] aria-[current=true]:text-text-heading";
+/** The shared Primary outline on keyboard focus. */
+const FOCUS_RING =
+  "outline-offset-2 outline-text-heading focus-visible:outline-2 focus-visible:outline-solid";
+/** The 150ms spring the rail's hover and focus changes run on. */
+const EASE_150 = "duration-150 ease-[var(--ease-spring)]";
+
+const ROW = `flex h-9 w-full cursor-pointer items-center gap-3 rounded-[10px] px-3 text-left text-[14px] leading-5 text-text-secondary transition-colors ${EASE_150} ${FOCUS_RING} hover:bg-fill-hover hover:text-text-heading aria-[current=true]:bg-surface-strong aria-[current=true]:font-[550] aria-[current=true]:text-text-heading`;
 
 function FilterRow({
   label,
@@ -65,7 +70,7 @@ export function TagList({ total, untagged, tags, filter, onPick }: TagListProps)
           spellCheck={false}
           value={typed}
           onChange={(event) => setTyped(event.target.value)}
-          className="h-9 w-full rounded-[10px] border border-control-border bg-surface-card pr-3 pl-9 text-[14px] leading-5 text-text-heading outline-offset-2 outline-text-heading transition-[background-color] duration-150 ease-[var(--ease-spring)] placeholder:text-text-muted focus:bg-surface-strong focus-visible:outline-2 focus-visible:outline-solid"
+          className={`h-9 w-full rounded-[10px] border border-control-border bg-surface-card pr-3 pl-9 text-[14px] leading-5 text-text-heading transition-[background-color] ${EASE_150} ${FOCUS_RING} placeholder:text-text-muted focus:bg-surface-strong`}
         />
       </div>
       <ul className="flex flex-col gap-0.5">
@@ -139,7 +144,7 @@ export function TagsButton({ open, onToggle }: { open: boolean; onToggle: () => 
       type="button"
       aria-expanded={open}
       onClick={onToggle}
-      className="inline-flex h-8 cursor-pointer items-center rounded-full border border-control-border px-3.5 text-[14px] leading-5 text-text-heading outline-offset-2 outline-text-heading transition-colors duration-150 ease-[var(--ease-spring)] hover:bg-fill-hover focus-visible:outline-2 focus-visible:outline-solid aria-expanded:bg-surface-strong lg:hidden"
+      className={`inline-flex h-8 cursor-pointer items-center rounded-full border border-control-border px-3.5 text-[14px] leading-5 text-text-heading transition-colors ${EASE_150} ${FOCUS_RING} hover:bg-fill-hover aria-expanded:bg-surface-strong lg:hidden`}
     >
       Tags
     </button>
