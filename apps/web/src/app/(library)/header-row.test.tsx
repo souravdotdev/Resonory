@@ -6,7 +6,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn(), push: 
 vi.mock("@/lib/api", () => ({ signOut: vi.fn() }));
 
 const { AppTopBar } = await import("./app-top-bar");
-const { HeaderRowProvider, HeaderRowContent, useHasHeaderRow } = await import("./header-row");
+const { HeaderRowProvider, HeaderRowContent } = await import("./header-row");
 
 const user = MeResponseSchema.parse({
   id: "7f1c2b9e-1a2b-4c3d-8e9f-0a1b2c3d4e5f",
@@ -56,21 +56,5 @@ describe("the top bar's header row", () => {
     );
 
     expect(within(screen.getByRole("main")).getByRole("textbox", { name: "Search" })).toBeTruthy();
-  });
-
-  it("tells a page whether a row is provided", () => {
-    function Probe() {
-      return <p>{useHasHeaderRow() ? "row" : "no row"}</p>;
-    }
-    const { unmount } = render(<Probe />);
-    expect(screen.getByText("no row")).toBeTruthy();
-    unmount();
-
-    render(
-      <HeaderRowProvider>
-        <Probe />
-      </HeaderRowProvider>,
-    );
-    expect(screen.getByText("row")).toBeTruthy();
   });
 });

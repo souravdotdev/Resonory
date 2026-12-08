@@ -27,11 +27,6 @@ export function useHeaderRowSlot(): HeaderRowValue["setElement"] | undefined {
   return useContext(HeaderRowContext)?.setElement;
 }
 
-/** Whether a shell provides a header row (a page that gets none renders its controls inline). */
-export function useHasHeaderRow(): boolean {
-  return useContext(HeaderRowContext) !== null;
-}
-
 /**
  * A page's controls for the top bar's second row. Under the shell they are drawn into the header (pinned with
  * the bar, sharing its hairline); with no shell to provide a row they render in place.
