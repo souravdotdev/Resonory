@@ -16,34 +16,52 @@ export function columnWidthFor(width: number, columns: number): number {
   return width > 0 ? (width - GAP * (columns - 1)) / columns : MIN_COLUMN_WIDTH;
 }
 
-// The card's parts, in px: padding top and bottom, the gap between rows, and each row's line height.
-const PADDING = 24;
+// The card's parts, in px. Each mirrors the classes in `item-card-view.tsx`; change them together.
+/** The text block's padding: `p-3` is 12px each side. */
+const CARD_PADDING_X = 24;
+const CARD_PADDING_Y = 24;
+/** The gap between rows: `gap-2`. */
 const ROW_GAP = 8;
-const BADGE_ROW = 16;
-const TITLE_LINE = 20;
-const BODY_LINE = 20;
-const TAG_ROW = 20;
-const META_ROW = 16;
-// Rough width of one character at each size, for how many lines a text takes.
-const TITLE_CHAR = 7.4;
-const BODY_CHAR = 6.6;
-const META_CHAR = 6.6;
+/** Each row's height: the line height of its text (`leading-4` is 16, `leading-5` is 20). */
+const BADGE_ROW_HEIGHT = 16;
+const TITLE_LINE_HEIGHT = 20;
+const BODY_LINE_HEIGHT = 20;
+const TAG_ROW_HEIGHT = 20;
+const META_LINE_HEIGHT = 16;
+/** The picture's `aspect-video` ratio, height over width. */
+const PICTURE_RATIO = 9 / 16;
+/** The most lines the title and the description clamp to (`line-clamp-3`, `line-clamp-2`). */
+const TITLE_MAX_LINES = 3;
+const BODY_MAX_LINES = 2;
+// A rough width of one character at each text size (14px title, 13px body, 11px mono meta), for how many lines a text takes.
+const TITLE_CHAR_WIDTH = 7.4;
+const BODY_CHAR_WIDTH = 6.6;
+const META_CHAR_WIDTH = 6.6;
 
-function lines(text: string, charWidth: number, width: number, max: number): number {
-  const perLine = Math.max(1, Math.floor((width - 24) / charWidth));
+/** How many lines a text takes in a card this wide, at least one and at most `max`. */
+function lineCount(text: string, charWidth: number, cardWidth: number, max: number): number {
+  const perLine = Math.max(1, Math.floor((cardWidth - CARD_PADDING_X) / charWidth));
   return Math.min(max, Math.max(1, Math.ceil(text.length / perLine)));
 }
 
 /** A card's height in a column this wide, estimated from its parts: picture at 16:9, rows, clamped text. */
 export function estimateHeight(item: ItemCard, columnWidth: number): number {
-  const picture = item.thumbnailUrl ? (columnWidth * 9) / 16 : 0;
-  const rows = [BADGE_ROW];
-  rows.push(lines(item.title ?? item.sourceUrl, TITLE_CHAR, columnWidth, 3) * TITLE_LINE);
-  if (item.description) rows.push(lines(item.description, BODY_CHAR, columnWidth, 2) * BODY_LINE);
-  if (item.tags.length > 0) rows.push(TAG_ROW);
+  const picture = item.thumbnailUrl ? columnWidth * PICTURE_RATIO : 0;
+  const title = item.title ?? item.sourceUrl;
+  const rows = [BADGE_ROW_HEIGHT];
+  rows.push(lineCount(title, TITLE_CHAR_WIDTH, columnWidth, TITLE_MAX_LINES) * TITLE_LINE_HEIGHT);
+  if (item.description) {
+    rows.push(
+      lineCount(item.description, BODY_CHAR_WIDTH, columnWidth, BODY_MAX_LINES) * BODY_LINE_HEIGHT,
+    );
+  }
+  if (item.tags.length > 0) rows.push(TAG_ROW_HEIGHT);
   // The meta line isn't clamped: a long failure message wraps.
-  rows.push(lines(cardMeta(item).text, META_CHAR, columnWidth, Infinity) * META_ROW);
-  return picture + PADDING + rows.reduce((sum, h) => sum + h, 0) + ROW_GAP * (rows.length - 1);
+  rows.push(
+    lineCount(cardMeta(item).text, META_CHAR_WIDTH, columnWidth, Infinity) * META_LINE_HEIGHT,
+  );
+  const rowsHeight = rows.reduce((sum, height) => sum + height, 0);
+  return picture + CARD_PADDING_Y + rowsHeight + ROW_GAP * (rows.length - 1);
 }
 
 /**
@@ -59,7 +77,9 @@ export function placeInColumns(
   const heights = new Array<number>(columns).fill(0);
   for (const item of items) {
     let shortest = 0;
-    for (let c = 1; c < columns; c++) if (heights[c]! < heights[shortest]!) shortest = c;
+    for (let column = 1; column < columns; column++) {
+      if (heights[column]! < heights[shortest]!) shortest = column;
+    }
     stacks[shortest]!.push(item);
     heights[shortest]! += estimateHeight(item, columnWidth) + GAP;
   }
