@@ -57,14 +57,14 @@ export function ItemCardView({ item, rise }: { item: ItemCard; rise?: number }) 
           </a>
         </div>
         {item.title ? (
-          <h2 className="line-clamp-3 text-[14px] leading-5 font-[550] tracking-[-0.015em]">
+          <h2 className="line-clamp-3 text-[14px] wrap-anywhere leading-5 font-[550] tracking-[-0.015em]">
             {item.title}
           </h2>
         ) : (
           <h2 className="truncate text-[12px] leading-4 text-text-secondary">{item.sourceUrl}</h2>
         )}
         {item.description && (
-          <p className="line-clamp-2 text-[13px] leading-5 text-text-secondary">
+          <p className="line-clamp-2 text-[13px] wrap-anywhere leading-5 text-text-secondary">
             {item.description}
           </p>
         )}
