@@ -1,0 +1,13 @@
+/* The empty Library's first run: each part rises 12px into place, 60ms apart, on the one spring curve.
+   Under reduced motion base.css removes the animation, and the parts rest in their final state. */
+@keyframes el-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+.el-rise {
+  animation: el-rise 600ms var(--ease-spring) both;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
