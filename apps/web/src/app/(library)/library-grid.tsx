@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ItemCard } from "@resonory/shared/schemas/items";
 import { ItemCardView } from "./item-card-view";
 import { GAP, columnCountFor, columnWidthFor, placeInColumns } from "./library-layout";
@@ -9,10 +9,14 @@ import "./library-grid.css";
 /** How many of the first cards rise in. */
 const RISE_COUNT = 10;
 
-/** The grid's width, kept current on resize. 0 until measured, and where there is no layout or no `ResizeObserver` (jsdom). */
-function useWidth(ref: React.RefObject<HTMLElement | null>): number {
-  const [width, setWidth] = useState(0);
-  useEffect(() => {
+/**
+ * The grid's width, kept current on resize; null until first measured. It is measured in a layout effect,
+ * before the browser paints, so the cards are first drawn in the right columns. Where there is no layout
+ * or no `ResizeObserver` (jsdom) the first measure, 0, stays and the grid falls back to one column.
+ */
+function useWidth(ref: React.RefObject<HTMLElement | null>): number | null {
+  const [width, setWidth] = useState<number | null>(null);
+  useLayoutEffect(() => {
     const element = ref.current;
     if (!element) return;
     setWidth(element.getBoundingClientRect().width);
@@ -26,24 +30,33 @@ function useWidth(ref: React.RefObject<HTMLElement | null>): number {
   return width;
 }
 
-/** The Items, newest first, as a masonry: as many columns as fit, each Item in the shortest column. */
+/**
+ * The Items, newest first, as a masonry: as many columns as fit, each Item in the shortest column. Nothing
+ * is drawn until the width is known, so the cards' rise never runs on a one-column guess that then reflows.
+ */
 export function LibraryGrid({ items }: { items: ItemCard[] }) {
   const ref = useRef<HTMLElement>(null);
   const width = useWidth(ref);
-  const columns = columnCountFor(width);
+  const columns = columnCountFor(width ?? 0);
   const stacks = useMemo(
-    () => placeInColumns(items, columns, columnWidthFor(width, columns)),
+    () => (width === null ? [] : placeInColumns(items, columns, columnWidthFor(width, columns))),
     [items, columns, width],
   );
-  const order = new Map(items.map((item, i) => [item.id, i]));
+  const position = new Map(items.map((item, index) => [item.id, index]));
 
   return (
     <section ref={ref} aria-label="Items" className="flex items-start" style={{ gap: GAP }}>
-      {stacks.map((stack, c) => (
-        <div key={c} className="flex min-w-0 flex-1 flex-col" style={{ gap: GAP }}>
+      {stacks.map((stack, column) => (
+        <div key={column} className="flex min-w-0 flex-1 flex-col" style={{ gap: GAP }}>
           {stack.map((item) => {
-            const i = order.get(item.id)!;
-            return <ItemCardView key={item.id} item={item} rise={i < RISE_COUNT ? i : undefined} />;
+            const index = position.get(item.id)!;
+            return (
+              <ItemCardView
+                key={item.id}
+                item={item}
+                rise={index < RISE_COUNT ? index : undefined}
+              />
+            );
           })}
         </div>
       ))}
