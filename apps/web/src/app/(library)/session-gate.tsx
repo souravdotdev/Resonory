@@ -6,8 +6,7 @@ import { Button } from "@resonory/ui/button";
 import type { MeResponse } from "@resonory/shared/schemas/auth";
 import { fetchCurrentUser } from "@/lib/api";
 import { signInHref } from "@/lib/return-path";
-import { LogoLockup } from "@/components/logo-lockup";
-import { Spinner } from "@/components/spinner";
+import { SessionChecking } from "@/components/session-checking";
 import { AppTopBar } from "./app-top-bar";
 
 type Check = { phase: "checking" } | { phase: "failed" } | { phase: "signed-in"; user: MeResponse };
@@ -79,35 +78,25 @@ export function SessionGate({ children }: { children: React.ReactNode }) {
     );
   }
 
-  return (
-    <>
-      <header className="flex h-14 items-center px-4 sm:px-6">
-        <LogoLockup className="h-[22px] w-fit text-text-heading" />
-      </header>
-      <main className="mx-auto flex max-w-[400px] flex-col items-center gap-6 px-4 pt-24 text-center">
-        {check.phase === "failed" ? (
-          <>
-            <p role="alert" className="text-[15px] leading-6 text-text-body">
-              We couldn&apos;t check your Session just now. Nothing is lost. Check your connection
-              and try again.
-            </p>
-            <Button
-              variant="secondary"
-              onClick={() => {
-                setCheck({ phase: "checking" });
-                setAttempt((n) => n + 1);
-              }}
-            >
-              Try again
-            </Button>
-          </>
-        ) : (
-          <p role="status" className="flex items-center gap-2 text-sm/5 text-text-secondary">
-            <Spinner />
-            Checking your Session
-          </p>
-        )}
-      </main>
-    </>
-  );
+  if (check.phase === "failed") {
+    return (
+      <SessionChecking>
+        <p role="alert" className="text-[15px] leading-6 text-text-body">
+          We couldn&apos;t check your Session just now. Nothing is lost. Check your connection and
+          try again.
+        </p>
+        <Button
+          variant="secondary"
+          onClick={() => {
+            setCheck({ phase: "checking" });
+            setAttempt((n) => n + 1);
+          }}
+        >
+          Try again
+        </Button>
+      </SessionChecking>
+    );
+  }
+
+  return <SessionChecking />;
 }

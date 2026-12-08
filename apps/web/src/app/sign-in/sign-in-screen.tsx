@@ -6,6 +6,7 @@ import { Button } from "@resonory/ui/button";
 import { fetchCurrentUser, startGoogleSignIn } from "@/lib/api";
 import { navigateTo } from "@/lib/navigate";
 import { safeReturnPath, signInHref } from "@/lib/return-path";
+import { SessionChecking } from "@/components/session-checking";
 import { Spinner } from "@/components/spinner";
 import { GoogleGlyph, LogoMark } from "./glyphs";
 import { SignInDemo } from "./sign-in-demo";
@@ -107,15 +108,16 @@ export function SignInScreen() {
     });
   }
 
-  const busy = status === "checking" || status === "starting";
+  // Nothing of the screen shows until the API says nobody is signed in, so a signed-in User never sees it.
+  if (status === "checking") return <SessionChecking />;
+
+  const busy = status === "starting";
   const label =
-    status === "checking"
-      ? "Checking your Session"
-      : status === "starting"
-        ? "Opening Google"
-        : status === "error"
-          ? "Try again"
-          : "Continue with Google";
+    status === "starting"
+      ? "Opening Google"
+      : status === "error"
+        ? "Try again"
+        : "Continue with Google";
 
   return (
     <main className="mx-auto grid min-h-dvh max-w-[1440px] grid-cols-1 content-start gap-12 px-4 pt-6 pb-12 sm:px-6 lg:grid-cols-2 lg:content-stretch lg:items-center lg:gap-16 lg:px-12">

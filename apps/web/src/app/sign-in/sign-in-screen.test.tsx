@@ -48,21 +48,32 @@ describe("SignInScreen", () => {
     arriveAt("");
   });
 
-  it("shows the screen and its Google action to a signed-out visitor", async () => {
+  it("shows the screen and its Google action to a signed-out visitor once the check says so", async () => {
     fetchCurrentUser.mockResolvedValue(null);
     render(<SignInScreen />);
 
-    expect(screen.getByRole("heading", { level: 1 })).toBeTruthy();
-    const action = await screen.findByRole("button", { name: "Continue with Google" });
-    await waitFor(() => expect((action as HTMLButtonElement).disabled).toBe(false));
+    expect(await screen.findByRole("heading", { level: 1 })).toBeTruthy();
+    const action = screen.getByRole("button", { name: "Continue with Google" });
+    expect((action as HTMLButtonElement).disabled).toBe(false);
     expect(replace).not.toHaveBeenCalled();
   });
 
-  it("sends a signed-in User to their Library", async () => {
+  it("shows only the loading state, not the screen, while the Session check is pending", () => {
+    fetchCurrentUser.mockReturnValue(new Promise(() => {}));
+    render(<SignInScreen />);
+
+    expect(screen.getByRole("status").textContent).toContain("Checking your Session");
+    expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Google/ })).toBeNull();
+  });
+
+  it("sends a signed-in User to their Library and never shows them the screen", async () => {
     fetchCurrentUser.mockResolvedValue(user);
     render(<SignInScreen />);
 
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/"));
+    expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Google/ })).toBeNull();
   });
 
   it("starts Google sign-in and leaves for Google, returning to the Library on success", async () => {
