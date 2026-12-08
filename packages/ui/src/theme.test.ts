@@ -32,9 +32,9 @@ describe("the shared theme (theme.css)", () => {
     expect(themeCss).toMatch(/--ease-spring:\s*cubic-bezier\(0\.32, 0\.72, 0, 1\);/);
   });
 
-  it("sets text in Resonory Primary and recorded values in Geist Mono, with no script face", () => {
+  it("sets all text in Resonory Primary, with no monospace or script face", () => {
     expect(themeCss).toMatch(/--font-sans:\s*var\(--font-resonory-primary\)/);
-    expect(themeCss).toMatch(/--font-mono:\s*var\(--font-geist-mono\)/);
+    expect(themeCss.toLowerCase()).not.toContain("mono");
     expect(themeCss.toLowerCase()).not.toContain("caveat");
   });
 });

@@ -46,7 +46,7 @@ Internal shorthand (never page copy): "mymind makes you search. Resonory finds y
   - `#131211`: the ground.
   - `#FCFCFC`: the accent (off-white): the one primary action and an Item coming back. Also primary text.
   - Greys `#9E9E9E`, `#858585` and `#636363` for lesser text; translucent white for edges and hovers.
-- **Fonts:** Resonory Primary (self-hosted under the founder's licence) for every sentence and headline, and Geist Mono for recorded values in the product. Marketing pages use Resonory Primary alone, and no surface uses a script face (the waitlist's Caveat line is retired).
+- **Fonts:** Resonory Primary (self-hosted under the founder's licence) for every sentence, headline and recorded value. No surface uses a monospace or a script face (the waitlist's Caveat line is retired).
 - **Logo:** "a note and its echo": two identical pills, the second offset down and to the right, their overlap cut out. One solid colour only: `#FCFCFC` on dark, `#131211` on light. The kit (symbol, horizontal and stacked lockups, app icon and favicons, in SVG, PDF, PNG and WebP) is in `assets/Resonory-Logo-v2/`, with construction and usage rules in its `README.txt` and in DESIGN.md's Logo section.
 
   **Known gap:** only the waitlist (page, icons, share image and Welcome email) uses the new logo; the old kit in `assets/Resonory-Logo/` and the extension's logo files stay until it moves.
