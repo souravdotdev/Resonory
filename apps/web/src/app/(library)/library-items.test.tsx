@@ -66,6 +66,26 @@ function renderPage() {
   );
 }
 
+// An Item as the API sends it, with what a test cares about overridden.
+const card = (over: Record<string, unknown>) => ({
+  id: crypto.randomUUID(),
+  type: "article",
+  status: "ready",
+  sourceUrl: "https://example.com/a",
+  title: "A title",
+  description: null,
+  thumbnailUrl: null,
+  failureMessage: null,
+  tags: [],
+  createdAt: "2026-03-15T12:00:00.000Z",
+  ...over,
+});
+const show = async (...items: Record<string, unknown>[]) => {
+  fetchItems.mockResolvedValue(ListItemsResponseSchema.parse({ items, nextCursor: null }));
+  renderPage();
+  await screen.findByRole("region", { name: "Items" });
+};
+
 describe("LibraryItems", () => {
   beforeEach(() => {
     endSession.mockClear();
@@ -166,25 +186,6 @@ describe("LibraryItems", () => {
   });
 
   describe("the Item cards", () => {
-    const card = (over: Record<string, unknown>) => ({
-      id: crypto.randomUUID(),
-      type: "article",
-      status: "ready",
-      sourceUrl: "https://example.com/a",
-      title: "A title",
-      description: null,
-      thumbnailUrl: null,
-      failureMessage: null,
-      tags: [],
-      createdAt: "2026-03-15T12:00:00.000Z",
-      ...over,
-    });
-    const show = async (...items: Record<string, unknown>[]) => {
-      fetchItems.mockResolvedValue(ListItemsResponseSchema.parse({ items, nextCursor: null }));
-      renderPage();
-      await screen.findByRole("region", { name: "Items" });
-    };
-
     beforeEach(() => {
       vi.useFakeTimers({ toFake: ["Date"] });
       vi.setSystemTime(new Date("2026-06-10T12:00:00.000Z"));
@@ -281,6 +282,84 @@ describe("LibraryItems", () => {
       await show(card({ title: "One" }));
 
       expect(screen.getByRole("article").className).toContain("lg-rise");
+    });
+  });
+
+  describe("searching the Library", () => {
+    const tag = (name: string) => ({ id: name, name, source: "user" });
+    const search = (text: string) =>
+      userEvent.type(screen.getByRole("searchbox", { name: "Search your Library" }), text);
+    const titles = () =>
+      screen.queryAllByRole("article").map((a) => within(a).getByRole("heading").textContent);
+
+    const forgetting = card({
+      title: "Why we forget what we read",
+      description: "Memory and spaced repetition.",
+      sourceUrl: "https://blog.example.com/forgetting",
+      tags: [tag("memory")],
+    });
+    const models = card({
+      title: "Neural networks, explained",
+      sourceUrl: "https://ml.example.org/nets",
+      tags: [tag("machine-learning")],
+    });
+    const bread = card({ title: "Sourdough basics", sourceUrl: "https://bread.example.net/start" });
+
+    it("narrows the Items as the User types, by title, description, Source URL and Tag", async () => {
+      await show(forgetting, models, bread);
+      expect(titles()).toHaveLength(3);
+
+      await search("sourdough");
+      expect(titles()).toEqual(["Sourdough basics"]);
+
+      await userEvent.clear(screen.getByRole("searchbox"));
+      await search("repetition");
+      expect(titles()).toEqual(["Why we forget what we read"]);
+
+      await userEvent.clear(screen.getByRole("searchbox"));
+      await search("ml.example.org");
+      expect(titles()).toEqual(["Neural networks, explained"]);
+
+      await userEvent.clear(screen.getByRole("searchbox"));
+      await search("memory");
+      expect(titles()).toEqual(["Why we forget what we read"]);
+    });
+
+    it("needs every word to match, in any case", async () => {
+      await show(forgetting, models, bread);
+
+      await search("WHY memory");
+      expect(titles()).toEqual(["Why we forget what we read"]);
+
+      await userEvent.clear(screen.getByRole("searchbox"));
+      await search("why sourdough");
+      expect(titles()).toEqual([]);
+    });
+
+    it("finds a hyphenated Tag by the words in it, and by its whole name", async () => {
+      await show(forgetting, models, bread);
+
+      await search("machine learning");
+      expect(titles()).toEqual(["Neural networks, explained"]);
+
+      await userEvent.clear(screen.getByRole("searchbox"));
+      await search("machine-learning");
+      expect(titles()).toEqual(["Neural networks, explained"]);
+    });
+
+    it("shows every Item for an empty or all-space query", async () => {
+      await show(forgetting, models, bread);
+
+      await search("   ");
+      expect(titles()).toHaveLength(3);
+    });
+
+    it("is not offered on the empty Library", async () => {
+      fetchItems.mockResolvedValue(empty);
+      renderPage();
+      await screen.findByRole("heading", { name: /nothing saved yet/i });
+
+      expect(screen.queryByRole("searchbox")).toBeNull();
     });
   });
 

@@ -6,7 +6,10 @@ import { ApiError, fetchItems } from "@/lib/api";
 import { tryFailure } from "@/lib/notify";
 import { EmptyLibrary } from "./empty-library";
 import { hadItems, rememberHadItems } from "./had-items";
+import { HeaderRowContent } from "./header-row";
 import { LibraryGrid } from "./library-grid";
+import { itemsMatching } from "./library-search";
+import { LibrarySearchField } from "./library-search-field";
 import { useSession } from "./session-gate";
 
 /** How often an empty Library looks again for its first Item, besides when the window regains focus. */
@@ -33,6 +36,8 @@ export function LibraryItems() {
   const { endSession, user } = useSession();
   const [view, setView] = useState<View>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
+  // What the User has typed in the search. Held here only: not in the address or in storage.
+  const [query, setQuery] = useState("");
 
   // "Try again" on the failure toast: this try's toast goes, and the first load runs again from the start.
   const retry = useCallback(() => {
@@ -112,8 +117,13 @@ export function LibraryItems() {
   if (view.kind === "empty") return <EmptyLibrary quiet={view.quiet} />;
 
   return (
-    <div className="mx-auto w-full max-w-[1440px] px-4 py-8 sm:px-6">
-      <LibraryGrid items={view.items} />
-    </div>
+    <>
+      <HeaderRowContent>
+        <LibrarySearchField query={query} onChange={setQuery} />
+      </HeaderRowContent>
+      <div className="mx-auto w-full max-w-[1440px] px-4 py-8 sm:px-6">
+        <LibraryGrid items={itemsMatching(view.items, query)} />
+      </div>
+    </>
   );
 }
