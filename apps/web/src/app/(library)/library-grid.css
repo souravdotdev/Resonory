@@ -1,0 +1,24 @@
+/* The Library's cards rise 12px into place over 280ms on the one easing curve, 24ms apart (the first ten).
+   Under reduced motion base.css removes the animation, and the cards rest in their final state. */
+@keyframes lg-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+.lg-rise {
+  animation: lg-rise 280ms var(--ease-spring) both;
+  animation-delay: calc(var(--i, 0) * 24ms);
+}
+
+/* A Processing Item's meta line pulses gently. */
+@keyframes lg-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.lg-pulse {
+  animation: lg-pulse 1.6s ease-in-out infinite;
+}

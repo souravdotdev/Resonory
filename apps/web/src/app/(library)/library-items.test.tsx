@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MeResponseSchema } from "@resonory/shared/schemas/auth";
 import { ListItemsResponseSchema } from "@resonory/shared/schemas/items";
@@ -163,6 +163,125 @@ describe("LibraryItems", () => {
 
     // While the retry is in flight the old toast is gone and no new one has been raised.
     await waitFor(() => expect(toastTexts()).toEqual([]));
+  });
+
+  describe("the Item cards", () => {
+    const card = (over: Record<string, unknown>) => ({
+      id: crypto.randomUUID(),
+      type: "article",
+      status: "ready",
+      sourceUrl: "https://example.com/a",
+      title: "A title",
+      description: null,
+      thumbnailUrl: null,
+      failureMessage: null,
+      tags: [],
+      createdAt: "2026-03-15T12:00:00.000Z",
+      ...over,
+    });
+    const show = async (...items: Record<string, unknown>[]) => {
+      fetchItems.mockResolvedValue(ListItemsResponseSchema.parse({ items, nextCursor: null }));
+      renderPage();
+      await screen.findByRole("region", { name: "Items" });
+    };
+
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date("2026-06-10T12:00:00.000Z"));
+    });
+
+    it("shows each Item's title, type, source domain without www, description and month", async () => {
+      await show(
+        card({
+          title: "Why we forget",
+          description: "Memory and reading.",
+          sourceUrl: "https://www.example.com/forgetting",
+        }),
+      );
+
+      const item = within(screen.getByRole("article"));
+      expect(item.getByText("Why we forget")).toBeTruthy();
+      expect(item.getByText("Article")).toBeTruthy();
+      expect(item.getByText("example.com")).toBeTruthy();
+      expect(item.getByText("Memory and reading.")).toBeTruthy();
+      expect(item.getByText("saved in March")).toBeTruthy();
+    });
+
+    it("adds the year to the month once the Item isn't from this year", async () => {
+      await show(card({ createdAt: "2024-11-15T12:00:00.000Z" }));
+
+      expect(screen.getByText("saved in November 2024")).toBeTruthy();
+    });
+
+    it("lists Items newest first", async () => {
+      await show(card({ title: "Newest" }), card({ title: "Middle" }), card({ title: "Oldest" }));
+
+      const titles = screen
+        .getAllByRole("article")
+        .map((a) => within(a).getByText(/est|iddle/).textContent);
+      expect(titles).toEqual(["Newest", "Middle", "Oldest"]);
+    });
+
+    it("shows an image for a Thumbnail, and none when there isn't one", async () => {
+      await show(
+        card({ title: "With", thumbnailUrl: "https://cdn.example.com/t.jpg" }),
+        card({ title: "Without" }),
+      );
+
+      const [withThumb, without] = screen.getAllByRole("article");
+      const img = withThumb!.querySelector("img");
+      expect(img?.getAttribute("src")).toBe("https://cdn.example.com/t.jpg");
+      expect(img?.getAttribute("alt")).toBe("");
+      expect(without!.querySelector("img")).toBeNull();
+    });
+
+    it("shows the Source URL when there is no title, and no badge when there is no type yet", async () => {
+      await show(
+        card({ title: null, type: null, status: "processing", sourceUrl: "https://example.com/p" }),
+      );
+
+      const item = within(screen.getByRole("article"));
+      expect(item.getByText("https://example.com/p")).toBeTruthy();
+      expect(item.queryByText("Article")).toBeNull();
+    });
+
+    it("says Processing for a Processing Item and its failure message for a Failed one", async () => {
+      await show(
+        card({ title: "P", status: "processing", type: null }),
+        card({ title: "F", status: "failed", failureMessage: "The page needs a login." }),
+        card({ title: "G", status: "failed" }),
+      );
+
+      const [p, f, g] = screen.getAllByRole("article").map((a) => within(a));
+      expect(p!.getByText("Processing")).toBeTruthy();
+      expect(p!.queryByText(/saved in/)).toBeNull();
+      expect(f!.getByText("The page needs a login.")).toBeTruthy();
+      expect(g!.getByText("Couldn't save this page")).toBeTruthy();
+    });
+
+    it("shows at most three Tags and +N for the rest", async () => {
+      const tag = (name: string) => ({ id: name, name, source: "user" });
+      await show(card({ tags: ["a", "b", "c", "d", "e"].map(tag) }));
+
+      const item = within(screen.getByRole("article"));
+      expect(item.getByText("a")).toBeTruthy();
+      expect(item.getByText("c")).toBeTruthy();
+      expect(item.queryByText("d")).toBeNull();
+      expect(item.getByText("+2")).toBeTruthy();
+    });
+
+    it("renders with no ResizeObserver, as one column", async () => {
+      vi.stubGlobal("ResizeObserver", undefined);
+      await show(card({ title: "Still here" }));
+
+      expect(screen.getByText("Still here")).toBeTruthy();
+    });
+
+    it("rises the cards in, which reduced motion removes in the base styles", async () => {
+      await show(card({ title: "One" }));
+
+      expect(screen.getByRole("article").className).toContain("lg-rise");
+    });
   });
 
   describe("an empty Library", () => {

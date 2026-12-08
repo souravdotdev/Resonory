@@ -1,13 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Card } from "@resonory/ui/card";
 import type { ItemCard } from "@resonory/shared/schemas/items";
 import { ApiError, fetchItems } from "@/lib/api";
 import { tryFailure } from "@/lib/notify";
-import { itemTypeLabel } from "@/lib/item-type-label";
 import { EmptyLibrary } from "./empty-library";
 import { hadItems, rememberHadItems } from "./had-items";
+import { LibraryGrid } from "./library-grid";
 import { useSession } from "./session-gate";
 
 /** How often an empty Library looks again for its first Item, besides when the window regains focus. */
@@ -27,8 +26,8 @@ type View =
  * says the Session has ended mid-use, the gate sends the User to sign-in; any other failure of the first load
  * is an error toast with a "Try again" action that loads it again. With no Items it shows the empty Library: the first run for a new User, the quieter version for one who
  * had Items on this device (`had-items.ts`). While empty it looks again when the window regains focus and
- * every ten seconds, so the first Item replaces the empty state without a reload. Placeholder list until
- * the Library grid slice.
+ * every ten seconds, so the first Item replaces the empty state without a reload. With Items it shows
+ * them as a masonry of cards (`LibraryGrid`).
  */
 export function LibraryItems() {
   const { endSession, user } = useSession();
@@ -113,20 +112,8 @@ export function LibraryItems() {
   if (view.kind === "empty") return <EmptyLibrary quiet={view.quiet} />;
 
   return (
-    <ul
-      className="mx-auto w-full max-w-[720px] px-4 py-8 sm:px-6"
-      style={{ listStyle: "none", display: "grid", gap: "0.75rem" }}
-    >
-      {view.items.map((item) => (
-        <li key={item.id}>
-          <Card>
-            <strong>{item.title ?? item.sourceUrl}</strong>
-            <div style={{ fontSize: "0.85rem", opacity: 0.7 }}>
-              {[itemTypeLabel(item.type), item.status].filter(Boolean).join(" · ")}
-            </div>
-          </Card>
-        </li>
-      ))}
-    </ul>
+    <div className="mx-auto w-full max-w-[1440px] px-4 py-8 sm:px-6">
+      <LibraryGrid items={view.items} />
+    </div>
   );
 }
