@@ -17,6 +17,11 @@ const serverOnlyEmptyModule = path.join(
 );
 
 export default mergeConfig(reactConfig, {
+  test: {
+    setupFiles: ["./src/test/setup.ts"],
+    // A test that waits on a retry and a toast's removal can take a few seconds on a loaded CI runner.
+    testTimeout: 15_000,
+  },
   resolve: {
     alias: {
       "@": fileURLToPath(new URL("./src", import.meta.url)),

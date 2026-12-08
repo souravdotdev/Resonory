@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { render, waitFor } from "@testing-library/react";
-import { Toaster, errorToastTexts, toastTexts, toastsGone } from "@/test/toasts";
+import { Toaster, errorToastTexts, toastTexts, toastsGone, toastsSettleTo } from "@/test/toasts";
 import { tryFailure } from "./notify";
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -55,9 +55,7 @@ describe("tryFailure", () => {
       await pause(delay);
       failure.fail("Second try failed");
 
-      // Long enough for any removal of the first toast to have run its course.
-      await pause(400);
-      expect(toastTexts()).toEqual(["Second try failed"]);
+      await toastsSettleTo(["Second try failed"]);
     },
   );
 });

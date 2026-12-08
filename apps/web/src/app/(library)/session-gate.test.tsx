@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MeResponseSchema } from "@resonory/shared/schemas/auth";
 import { Toaster, errorToastTexts, toastTexts, toastsGone } from "@/test/toasts";
 
@@ -138,7 +137,7 @@ describe("SessionGate", () => {
     await waitFor(() => expect(errorToastTexts()).toHaveLength(1));
 
     fetchCurrentUser.mockResolvedValue(user);
-    await userEvent.setup().click(screen.getByRole("button", { name: "Try again" }));
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 
     expect(await screen.findByText("Your Library")).toBeTruthy();
     await toastsGone();
@@ -149,7 +148,7 @@ describe("SessionGate", () => {
     renderGate();
     await waitFor(() => expect(errorToastTexts()).toHaveLength(1));
 
-    await userEvent.setup().click(screen.getByRole("button", { name: "Try again" }));
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     await waitFor(() => expect(fetchCurrentUser).toHaveBeenCalledTimes(2));
 
     await waitFor(() => expect(errorToastTexts()).toHaveLength(1));

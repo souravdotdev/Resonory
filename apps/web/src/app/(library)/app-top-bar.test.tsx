@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MeResponseSchema } from "@resonory/shared/schemas/auth";
-import { Toaster, errorToastTexts, toastsGone } from "@/test/toasts";
+import { Toaster, errorToastTexts, toastsGone, toastsSettleTo } from "@/test/toasts";
 
 // Radix sizes, positions and focuses its menu with browser APIs jsdom does not have.
 globalThis.ResizeObserver ??= class {
@@ -153,9 +153,11 @@ describe("AppTopBar", () => {
 
     const second = await openMenu();
     await second.person.click(within(second.menu).getByRole("menuitem", { name: "Sign out" }));
-    await new Promise((resolve) => setTimeout(resolve, 400));
 
-    expect(errorToastTexts().join(" ")).toMatch(/couldn't sign you out/i);
+    // The last try's toast goes and the retry's shows, one at a time.
+    await toastsSettleTo([
+      "We couldn't sign you out just now. Check your connection and try again.",
+    ]);
     expect(replace).not.toHaveBeenCalled();
   });
 

@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event";
 import { MeResponseSchema } from "@resonory/shared/schemas/auth";
 import { ListItemsResponseSchema } from "@resonory/shared/schemas/items";
-import { Toaster, errorToastTexts, toastTexts } from "@/test/toasts";
+import { Toaster, errorToastTexts, toastTexts, toastsSettleTo } from "@/test/toasts";
 
 // The Session check is the gate's job; here the page only needs the signed-in User and a way to tell the
 // gate the API says the Session has ended.
@@ -116,7 +116,7 @@ describe("LibraryItems", () => {
     renderPage();
     await waitFor(() => expect(errorToastTexts()).toHaveLength(1));
 
-    await userEvent.setup().click(screen.getByRole("button", { name: "Try again" }));
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 
     expect(await screen.findByText("Why we forget what we read")).toBeTruthy();
     await waitFor(() => expect(toastTexts()).toEqual([]));
@@ -129,7 +129,7 @@ describe("LibraryItems", () => {
     renderPage();
     await waitFor(() => expect(errorToastTexts()).toHaveLength(1));
 
-    await userEvent.setup().click(screen.getByRole("button", { name: "Try again" }));
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 
     expect(await screen.findByRole("heading", { name: /nothing saved yet/i })).toBeTruthy();
     await waitFor(() => expect(errorToastTexts()).toEqual([]));
@@ -146,12 +146,11 @@ describe("LibraryItems", () => {
     renderPage();
     await waitFor(() => expect(errorToastTexts()).toHaveLength(1));
 
-    await userEvent.setup().click(screen.getByRole("button", { name: "Try again" }));
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     await waitFor(() => expect(fetchItems).toHaveBeenCalledTimes(2));
-    // Long enough for the last try's toast to have been removed, and for the retry's to have shown.
-    await new Promise((resolve) => setTimeout(resolve, 400));
 
-    expect(errorToastTexts()).toEqual([expect.stringMatching(/couldn't load/i)]);
+    // The last try's toast goes and the retry's shows, one at a time.
+    await toastsSettleTo([/^We couldn't load your Library just now\./]);
   });
 
   it("raises no error toast for a retry's first look, only if it fails", async () => {
@@ -160,7 +159,7 @@ describe("LibraryItems", () => {
     renderPage();
     await waitFor(() => expect(errorToastTexts()).toHaveLength(1));
 
-    await userEvent.setup().click(screen.getByRole("button", { name: "Try again" }));
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 
     // While the retry is in flight the old toast is gone and no new one has been raised.
     await waitFor(() => expect(toastTexts()).toEqual([]));

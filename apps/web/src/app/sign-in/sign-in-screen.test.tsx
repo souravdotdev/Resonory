@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MeResponseSchema } from "@resonory/shared/schemas/auth";
-import { Toaster, errorToastTexts, toastTexts, toastsGone } from "@/test/toasts";
+import { Toaster, errorToastTexts, toastTexts, toastsGone, toastsSettleTo } from "@/test/toasts";
 
 const replace = vi.fn();
 // Next's router is one stable object, so the mock hands out the same one on every render.
@@ -276,8 +276,11 @@ describe("SignInScreen", () => {
 
     it("still shows the error toast, once, when the new check fails as fast as a local API answers", async () => {
       fetchCurrentUser.mockRejectedValueOnce(unreachable());
-      fetchCurrentUser.mockReturnValueOnce(
-        new Promise((_, reject) => setTimeout(() => reject(unreachable()), 20)),
+      // Built when the screen asks, so its 20ms start then. A promise built here would start counting while
+      // the first failure is still being awaited, and on a slow machine reject before anything listens to it,
+      // which Vitest reports as an unhandled error.
+      fetchCurrentUser.mockImplementationOnce(
+        () => new Promise((_, reject) => setTimeout(() => reject(unreachable()), 20)),
       );
       const person = userEvent.setup();
       renderScreen();
@@ -285,11 +288,12 @@ describe("SignInScreen", () => {
 
       await person.click(screen.getByRole("button", { name: "Try again" }));
       await waitFor(() => expect(fetchCurrentUser).toHaveBeenCalledTimes(2));
-      // Long enough for the last try's toast to have been removed, and for this try's to have shown.
-      await new Promise((resolve) => setTimeout(resolve, 400));
 
+      // The last try's toast goes and this try's shows, one at a time.
+      await toastsSettleTo([
+        "We couldn't reach Resonory just now. Check your connection and try again.",
+      ]);
       expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
-      expect(errorToastTexts()).toEqual([expect.stringMatching(/couldn't reach Resonory/i)]);
       expect(startGoogleSignIn).not.toHaveBeenCalled();
     });
 
