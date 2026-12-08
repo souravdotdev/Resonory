@@ -2,9 +2,9 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Button } from "@resonory/ui/button";
 import type { MeResponse } from "@resonory/shared/schemas/auth";
 import { fetchCurrentUser } from "@/lib/api";
+import { tryFailure } from "@/lib/notify";
 import { signInHref } from "@/lib/return-path";
 import { SessionChecking } from "@/components/session-checking";
 import { AppTopBar } from "./app-top-bar";
@@ -26,6 +26,9 @@ export function useSession(): SessionValue {
   return value;
 }
 
+/** The gate's error toast. Each check has its own, so a retry that fails at once still shows (see `tryFailure`). */
+const checkFailure = tryFailure("session-check-failed");
+
 function currentPath(): string {
   return window.location.pathname + window.location.search + window.location.hash;
 }
@@ -34,30 +37,46 @@ function currentPath(): string {
  * Guards the signed-in pages. It asks the API who is signed in before showing anything: a loading state
  * while that is pending (so neither the pages nor sign-in flash), sign-in (and back, via `?next=`) when
  * the API says there is no Session, and the signed-in shell around the page when there is one. Any other
- * failure is shown as an error with a retry; it is never taken for being signed out.
+ * failure is an error toast with a "Try again" action and an empty page area; it is never taken for being
+ * signed out.
  */
 export function SessionGate({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [check, setCheck] = useState<Check>({ phase: "checking" });
   const [attempt, setAttempt] = useState(0);
 
+  const retry = useCallback(() => {
+    checkFailure.begin();
+    setCheck({ phase: "checking" });
+    setAttempt((n) => n + 1);
+  }, []);
+
   useEffect(() => {
     let stale = false;
     fetchCurrentUser().then(
       (user) => {
         if (stale) return;
+        checkFailure.clear();
         if (user) setCheck({ phase: "signed-in", user });
         // Stay on the loading state while the browser moves on, so the page never shows to a signed-out visitor.
         else router.replace(signInHref(currentPath()));
       },
       () => {
-        if (!stale) setCheck({ phase: "failed" });
+        if (stale) return;
+        setCheck({ phase: "failed" });
+        checkFailure.fail(
+          "We couldn't check that you're signed in just now. Nothing is lost. Check your connection and try again.",
+          { label: "Try again", onClick: retry },
+        );
       },
     );
     return () => {
       stale = true;
     };
-  }, [router, attempt]);
+  }, [router, attempt, retry]);
+
+  // The toast belongs to the gate: it goes when the gate does.
+  useEffect(() => () => checkFailure.clear(), []);
 
   const endSession = useCallback(() => {
     router.replace(signInHref(currentPath()));
@@ -71,32 +90,21 @@ export function SessionGate({ children }: { children: React.ReactNode }) {
   if (session) {
     return (
       <SessionContext.Provider value={session}>
-        <AppTopBar user={session.user} />
-        {/* The inherited pages keep their 720px column until the Library grid replaces them. */}
-        <main className="mx-auto max-w-[720px] px-4 py-8 sm:px-6">{children}</main>
+        {/* A page that holds no Items (the empty Library) centres itself in the space under the bar, by
+            auto margins in this column; a page that fills the space (a list, a form) stays at the top. */}
+        <div className="flex min-h-dvh flex-col">
+          <AppTopBar user={session.user} />
+          {/* The inherited pages keep their 720px column until the Library grid replaces them. */}
+          <main className="mx-auto flex w-full max-w-[720px] flex-1 flex-col px-4 py-8 sm:px-6">
+            {children}
+          </main>
+        </div>
       </SessionContext.Provider>
     );
   }
 
-  if (check.phase === "failed") {
-    return (
-      <SessionChecking>
-        <p role="alert" className="text-[15px] leading-6 text-text-body">
-          We couldn&apos;t check that you&apos;re signed in just now. Nothing is lost. Check your
-          connection and try again.
-        </p>
-        <Button
-          variant="secondary"
-          onClick={() => {
-            setCheck({ phase: "checking" });
-            setAttempt((n) => n + 1);
-          }}
-        >
-          Try again
-        </Button>
-      </SessionChecking>
-    );
-  }
+  // Failed: the toast says so and offers the retry; the page area stays empty rather than loading forever.
+  if (check.phase === "failed") return null;
 
   return <SessionChecking />;
 }

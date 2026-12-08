@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
 import { Button } from "@resonory/ui/button";
+import { showNotice } from "@/lib/notify";
 import { CHROME_WEB_STORE_URL } from "./extension-link";
 import "./empty-library.css";
 
@@ -13,29 +13,20 @@ import "./empty-library.css";
  * low-weight action, still.
  *
  * The action opens the Chrome Web Store listing in a new tab. There is no listing yet, so until
- * `CHROME_WEB_STORE_URL` is set it answers with a calm status line instead, and is never dead.
+ * `CHROME_WEB_STORE_URL` is set it answers with a plain toast instead, and is never dead.
  */
 export function EmptyLibrary({ quiet }: { quiet: boolean }) {
-  const [unlisted, setUnlisted] = useState(false);
-
   function getExtension() {
     if (CHROME_WEB_STORE_URL) {
       window.open(CHROME_WEB_STORE_URL, "_blank", "noopener,noreferrer");
-      setUnlisted(false);
     } else {
-      setUnlisted(true);
+      showNotice("extension-unlisted", "The Resonory extension isn’t on the Chrome Web Store yet.");
     }
   }
 
-  const notice = unlisted ? (
-    <p role="status" className="mt-3 text-[13px] leading-5 text-text-muted">
-      The Resonory extension isn&rsquo;t on the Chrome Web Store yet.
-    </p>
-  ) : null;
-
   if (quiet) {
     return (
-      <section className="mx-auto flex max-w-[400px] flex-col items-center gap-3 pt-12 text-center sm:pt-24">
+      <section className="m-auto flex w-full max-w-[400px] flex-col items-center gap-3 text-center">
         <h1 className="text-[32px] leading-[38px] font-[525] text-text-heading">Nothing here.</h1>
         <p className="text-[15px] leading-6 text-text-secondary">
           Items you save with the Chrome extension will show up here.
@@ -43,13 +34,12 @@ export function EmptyLibrary({ quiet }: { quiet: boolean }) {
         <Button variant="quiet" className="mt-3" onClick={getExtension}>
           Get the extension
         </Button>
-        {notice}
       </section>
     );
   }
 
   return (
-    <section className="mx-auto flex max-w-[400px] flex-col items-center pt-12 text-center sm:pt-24">
+    <section className="m-auto flex w-full max-w-[400px] flex-col items-center text-center">
       <h1 className="el-rise text-[32px] leading-[38px] font-[525] text-text-heading">
         Nothing saved yet.
       </h1>
@@ -65,7 +55,6 @@ export function EmptyLibrary({ quiet }: { quiet: boolean }) {
           Add to Chrome
         </Button>
       </div>
-      {notice}
       <p
         className="el-rise mt-10 max-w-[34ch] text-[13px] leading-5 text-text-muted"
         style={{ "--i": 3 } as React.CSSProperties}

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MeResponseSchema } from "@resonory/shared/schemas/auth";
+import { Toaster, errorToastTexts, toastTexts, toastsGone } from "@/test/toasts";
 
 const replace = vi.fn();
 const push = vi.fn();
@@ -33,9 +34,12 @@ function openPage(path: string) {
 
 function renderGate() {
   return render(
-    <SessionGate>
-      <p>Your Library</p>
-    </SessionGate>,
+    <>
+      <SessionGate>
+        <p>Your Library</p>
+      </SessionGate>
+      <Toaster />
+    </>,
   );
 }
 
@@ -62,11 +66,14 @@ describe("SessionGate", () => {
     expect(screen.queryByText(/checking you're signed in/i)).toBeNull();
   });
 
-  it("shows the signed-in User's Display name and avatar in the shell", async () => {
+  it("shows the signed-in User's avatar in a profile button, with no visible name and no Save button", async () => {
     fetchCurrentUser.mockResolvedValue(user);
     renderGate();
 
-    expect(await screen.findByText("Sourav Sanjay")).toBeTruthy();
+    const profile = await screen.findByRole("button", { name: /profile menu.*Sourav Sanjay/i });
+    expect(profile.querySelector("img")).toBeTruthy();
+    expect(screen.queryByText("Sourav Sanjay")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
     const avatar = document.querySelector("img");
     expect(avatar?.getAttribute("src")).toBe("https://lh3.googleusercontent.com/a/avatar");
   });
@@ -75,7 +82,7 @@ describe("SessionGate", () => {
     fetchCurrentUser.mockResolvedValue({ ...user, avatarUrl: null });
     renderGate();
 
-    expect(await screen.findByText("Sourav Sanjay")).toBeTruthy();
+    expect(await screen.findByRole("button", { name: /profile menu/i })).toBeTruthy();
     expect(document.querySelector("img")).toBeNull();
     expect(screen.getByText("S")).toBeTruthy();
   });
@@ -84,7 +91,7 @@ describe("SessionGate", () => {
     fetchCurrentUser.mockResolvedValue(user);
     renderGate();
 
-    await screen.findByText("Sourav Sanjay");
+    await screen.findByRole("button", { name: /profile menu/i });
     document.querySelector("img")?.dispatchEvent(new Event("error"));
 
     await waitFor(() => expect(document.querySelector("img")).toBeNull());
@@ -102,24 +109,50 @@ describe("SessionGate", () => {
     expect(screen.queryByText("Your Library")).toBeNull();
   });
 
-  it("sends a signed-out visitor at the Library's own address to plain sign-in", async () => {
+  it("sends a signed-out visitor at the dashboard, the Library's own address, to plain sign-in", async () => {
+    openPage("/dashboard");
     fetchCurrentUser.mockResolvedValue(null);
     renderGate();
 
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/sign-in"));
   });
 
-  it("shows an error, not sign-in, when the Session can't be checked, and checks again on request", async () => {
+  it("raises an error toast, not sign-in, when the Session can't be checked, leaving the page area empty", async () => {
     fetchCurrentUser.mockRejectedValueOnce(new Error("Failed to load the current User"));
     renderGate();
 
-    expect((await screen.findByRole("alert")).textContent).toMatch(/couldn't check/i);
+    await waitFor(() =>
+      expect(errorToastTexts()).toEqual([expect.stringMatching(/couldn't check/i)]),
+    );
     expect(replace).not.toHaveBeenCalled();
     expect(screen.queryByText("Your Library")).toBeNull();
+    // Nothing in the page: no error text, no loading state that would be misleading.
+    expect(screen.queryByRole("main")).toBeNull();
+    expect(screen.queryByText(/checking you.re signed in/i)).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("checks again from the toast's Try again action, and the toast goes once the check works", async () => {
+    fetchCurrentUser.mockRejectedValueOnce(new Error("Failed to load the current User"));
+    renderGate();
+    await waitFor(() => expect(errorToastTexts()).toHaveLength(1));
 
     fetchCurrentUser.mockResolvedValue(user);
     await userEvent.setup().click(screen.getByRole("button", { name: "Try again" }));
 
     expect(await screen.findByText("Your Library")).toBeTruthy();
+    await toastsGone();
+  });
+
+  it("raises one toast per failure: a retry that fails again replaces it rather than stacking", async () => {
+    fetchCurrentUser.mockRejectedValue(new Error("Failed to load the current User"));
+    renderGate();
+    await waitFor(() => expect(errorToastTexts()).toHaveLength(1));
+
+    await userEvent.setup().click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(fetchCurrentUser).toHaveBeenCalledTimes(2));
+
+    await waitFor(() => expect(errorToastTexts()).toHaveLength(1));
+    expect(toastTexts()).toHaveLength(1);
   });
 });

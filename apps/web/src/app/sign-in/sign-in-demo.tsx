@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { Badge, Bar, Count, Icon, Popover, Stage, Window } from "@/components/stageshow";
 import type { Act } from "@/components/stageshow";
-import { LogoMark } from "./glyphs";
+import { LogoMark } from "@/components/logo-mark";
 import "./sign-in-demo.css";
 
 /*

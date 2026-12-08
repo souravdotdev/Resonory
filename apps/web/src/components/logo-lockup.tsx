@@ -1,6 +1,7 @@
 /**
- * The horizontal lockup (the mark beside the wordmark) as inline SVG in currentColor, from the v2 logo kit:
- * the default lockup in the app's top bar (DESIGN.md "Logo"). Sized by height; the width follows.
+ * The horizontal lockup (the mark beside the wordmark) as inline SVG in currentColor, from the v2 logo kit
+ * (DESIGN.md "Logo"). The app's top bar shows the mark alone (`logo-mark.tsx`); this is the one place the app
+ * names itself in full, the loading state before a signed-in page. Sized by height; the width follows.
  */
 export function LogoLockup({ className }: { className?: string }) {
   return (

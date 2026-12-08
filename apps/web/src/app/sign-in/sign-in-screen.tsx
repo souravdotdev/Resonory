@@ -5,10 +5,13 @@ import { useRouter } from "next/navigation";
 import { Button } from "@resonory/ui/button";
 import { fetchCurrentUser, startGoogleSignIn } from "@/lib/api";
 import { navigateTo } from "@/lib/navigate";
+import { tryFailure } from "@/lib/notify";
 import { safeReturnPath, signInHref } from "@/lib/return-path";
+import { DASHBOARD_PATH } from "@/lib/routes";
 import { SessionChecking } from "@/components/session-checking";
 import { Spinner } from "@/components/spinner";
-import { GoogleGlyph, LogoMark } from "./glyphs";
+import { LogoMark } from "@/components/logo-mark";
+import { GoogleGlyph } from "./glyphs";
 import { SignInDemo } from "./sign-in-demo";
 
 type Status = "checking" | "ready" | "starting" | "error";
@@ -20,6 +23,13 @@ const MESSAGES: Record<ErrorKind, string> = {
   failed: "Google sign-in didn't finish. Try again in a moment.",
   unreachable: "We couldn't reach Resonory just now. Check your connection and try again.",
 };
+
+/** The screen's error toast. Each try at signing in has its own, so a retry that fails at once still shows (see `tryFailure`). */
+const signInFailure = tryFailure("sign-in-error");
+
+function fail(kind: ErrorKind) {
+  signInFailure.fail(MESSAGES[kind]);
+}
 
 const PRIVACY_LINE =
   "Everything in your Library is private to you. Google shares only your name, email and photo.";
@@ -37,13 +47,12 @@ function intendedPath(): string | null {
 
 /**
  * The sign-in screen. A signed-in User is sent to the page they were after (or their Library), a signed-out one can start Google sign-in
- * through the API's authentication, and a cancelled or failed attempt comes back as a calm message with a
- * retry. No token is held here: the API owns the Session cookie (ADR 0003).
+ * through the API's authentication, and a cancelled or failed attempt comes back as a calm error toast, with the
+ * primary button as the retry. No token is held here: the API owns the Session cookie (ADR 0003).
  */
 export function SignInScreen() {
   const router = useRouter();
   const [status, setStatus] = useState<Status>("checking");
-  const [error, setError] = useState<ErrorKind | null>(null);
   // The `error` the API sent us back with is read once and removed from the address (the effect runs
   // twice in development, so the first run must not be the only one to see it).
   const arrival = useRef<string | null | undefined>(undefined);
@@ -58,7 +67,7 @@ export function SignInScreen() {
       }
     }
     if (arrival.current !== null) {
-      setError(kindFromCode(arrival.current));
+      fail(kindFromCode(arrival.current));
       setStatus("error");
       return;
     }
@@ -67,13 +76,13 @@ export function SignInScreen() {
     fetchCurrentUser().then(
       (user) => {
         if (stale) return;
-        if (user) router.replace(intendedPath() ?? "/");
+        if (user) router.replace(intendedPath() ?? DASHBOARD_PATH);
         else setStatus("ready");
       },
       () => {
         // The API couldn't tell us. Say so, rather than guess that nobody is signed in.
         if (stale) return;
-        setError("unreachable");
+        fail("unreachable");
         setStatus("error");
       },
     );
@@ -81,6 +90,9 @@ export function SignInScreen() {
       stale = true;
     };
   }, [router]);
+
+  // An error toast belongs to this screen: it goes with it.
+  useEffect(() => () => signInFailure.clear(), []);
 
   // Coming back from Google with the browser's Back button restores this page mid-"starting".
   useEffect(() => {
@@ -92,18 +104,18 @@ export function SignInScreen() {
   }, []);
 
   function start() {
-    setError(null);
+    signInFailure.begin();
     setStatus("starting");
 
     // The destination rides through Google in the two addresses the API sends the browser back to: signed
     // in, it lands on the page it was after (or the Library); refused, it lands here, still remembering it.
     const destination = intendedPath();
     startGoogleSignIn({
-      callbackURL: `${window.location.origin}${destination ?? "/"}`,
-      errorCallbackURL: `${window.location.origin}${signInHref(destination ?? "/")}`,
+      callbackURL: `${window.location.origin}${destination ?? DASHBOARD_PATH}`,
+      errorCallbackURL: `${window.location.origin}${signInHref(destination ?? DASHBOARD_PATH)}`,
     }).then(navigateTo, (err: unknown) => {
       // A thrown fetch is the network; anything else is the API refusing.
-      setError(err instanceof TypeError ? "unreachable" : "failed");
+      fail(err instanceof TypeError ? "unreachable" : "failed");
       setStatus("error");
     });
   }
@@ -132,15 +144,6 @@ export function SignInScreen() {
             Sign in to your Library and the things you saved online start finding their way back to
             you.
           </p>
-
-          {error ? (
-            <p
-              role="alert"
-              className="rounded-[14px] border border-danger bg-surface-strong px-3 py-2.5 text-[13px] leading-5 text-text-body"
-            >
-              {MESSAGES[error]}
-            </p>
-          ) : null}
 
           <div className="flex flex-col gap-4">
             <Button className="w-full sm:w-fit" onClick={start} disabled={busy}>

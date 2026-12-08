@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event";
 import { MeResponseSchema } from "@resonory/shared/schemas/auth";
 import { ListItemsResponseSchema } from "@resonory/shared/schemas/items";
+import { Toaster, errorToastTexts, toastTexts } from "@/test/toasts";
 
 // The Session check is the gate's job; here the page only needs the signed-in User and a way to tell the
 // gate the API says the Session has ended.
@@ -55,6 +56,16 @@ const list = ListItemsResponseSchema.parse({
   nextCursor: null,
 });
 
+/** The page with the app's one Toaster, as the root layout mounts it. */
+function renderPage() {
+  return render(
+    <>
+      <LibraryItems />
+      <Toaster />
+    </>,
+  );
+}
+
 describe("LibraryItems", () => {
   beforeEach(() => {
     endSession.mockClear();
@@ -72,31 +83,37 @@ describe("LibraryItems", () => {
 
   it("shows the User's Items once they load", async () => {
     fetchItems.mockResolvedValue(list);
-    render(<LibraryItems />);
+    renderPage();
 
     expect(await screen.findByText("Why we forget what we read")).toBeTruthy();
   });
 
   it("sends a User whose Session has ended to sign-in instead of showing an error", async () => {
     fetchItems.mockRejectedValue(new ApiError("Not signed in", "unauthorized"));
-    render(<LibraryItems />);
+    renderPage();
 
     await waitFor(() => expect(endSession).toHaveBeenCalled());
-    expect(screen.queryByRole("alert")).toBeNull();
+    expect(errorToastTexts()).toEqual([]);
   });
 
-  it("shows an error, and does not end the Session, for any other failure", async () => {
+  it("shows an error toast, and does not end the Session, for any other failure", async () => {
     fetchItems.mockRejectedValue(new ApiError("Something broke", "internal"));
-    render(<LibraryItems />);
+    renderPage();
 
-    expect((await screen.findByRole("alert")).textContent).toMatch(/couldn't load/i);
+    await waitFor(() =>
+      expect(errorToastTexts()).toEqual([expect.stringMatching(/couldn't load/i)]),
+    );
+    // Nothing of it is in the page itself, and it is one toast however often the page re-renders.
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(document.body.textContent).toContain("couldn't load");
+    expect(toastTexts()).toHaveLength(1);
     expect(endSession).not.toHaveBeenCalled();
   });
 
   describe("an empty Library", () => {
     it("tells a new User the Library is empty and why, with the way to get the extension", async () => {
       fetchItems.mockResolvedValue(empty);
-      render(<LibraryItems />);
+      renderPage();
 
       expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe(
         "Nothing saved yet.",
@@ -106,34 +123,41 @@ describe("LibraryItems", () => {
       expect(screen.getByRole("button", { name: "Add to Chrome" })).toBeTruthy();
     });
 
-    it("says the extension isn't on the Chrome Web Store yet when there is no address to open", async () => {
+    it("says in a plain toast that the extension isn't on the Chrome Web Store yet when there is no address to open", async () => {
       fetchItems.mockResolvedValue(empty);
       const open = vi.spyOn(window, "open").mockReturnValue(null);
-      render(<LibraryItems />);
+      renderPage();
 
       await userEvent.click(await screen.findByRole("button", { name: "Add to Chrome" }));
 
-      expect((await screen.findByRole("status")).textContent).toMatch(
-        /isn.t on the Chrome Web Store yet/i,
+      await waitFor(() =>
+        expect(toastTexts()).toEqual([expect.stringMatching(/isn.t on the Chrome Web Store yet/i)]),
       );
+      // A plain toast, not an error, and not a line in the page.
+      expect(errorToastTexts()).toEqual([]);
+      expect(screen.queryByRole("status")).toBeNull();
       expect(open).not.toHaveBeenCalled();
+
+      // Pressing it again does not stack a second one.
+      await userEvent.click(screen.getByRole("button", { name: "Add to Chrome" }));
+      expect(toastTexts()).toHaveLength(1);
     });
 
     it("opens the Chrome Web Store address in a new tab once there is one", async () => {
       storeUrl = "https://chromewebstore.google.com/detail/resonory";
       fetchItems.mockResolvedValue(empty);
       const open = vi.spyOn(window, "open").mockReturnValue(null);
-      render(<LibraryItems />);
+      renderPage();
 
       await userEvent.click(await screen.findByRole("button", { name: "Add to Chrome" }));
 
       expect(open).toHaveBeenCalledWith(storeUrl, "_blank", "noopener,noreferrer");
-      expect(screen.queryByRole("status")).toBeNull();
+      expect(toastTexts()).toEqual([]);
     });
 
     it("shows the Items and not the empty state as soon as there are Items", async () => {
       fetchItems.mockResolvedValue(list);
-      render(<LibraryItems />);
+      renderPage();
 
       expect(await screen.findByText("Why we forget what we read")).toBeTruthy();
       expect(screen.queryByText("Nothing saved yet.")).toBeNull();
@@ -142,13 +166,13 @@ describe("LibraryItems", () => {
 
     it("shows the quieter version, without the tour, to a User who had Items on this device", async () => {
       fetchItems.mockResolvedValueOnce(list);
-      const first = render(<LibraryItems />);
+      const first = renderPage();
       await screen.findByText("Why we forget what we read");
       first.unmount();
 
       // Later, the User has deleted them all.
       fetchItems.mockResolvedValue(empty);
-      render(<LibraryItems />);
+      renderPage();
 
       expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe("Nothing here.");
       expect(screen.getByRole("button", { name: "Get the extension" })).toBeTruthy();
@@ -159,13 +183,13 @@ describe("LibraryItems", () => {
 
     it("keeps what a User had to that User, so another User on the same browser gets the first run", async () => {
       fetchItems.mockResolvedValueOnce(list);
-      const first = render(<LibraryItems />);
+      const first = renderPage();
       await screen.findByText("Why we forget what we read");
       first.unmount();
 
       signedIn = userOf("11111111-2222-4333-8444-555555555555");
       fetchItems.mockResolvedValue(empty);
-      render(<LibraryItems />);
+      renderPage();
 
       expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe(
         "Nothing saved yet.",
@@ -181,12 +205,12 @@ describe("LibraryItems", () => {
       });
 
       fetchItems.mockResolvedValueOnce(list);
-      const withItems = render(<LibraryItems />);
+      const withItems = renderPage();
       expect(await screen.findByText("Why we forget what we read")).toBeTruthy();
       withItems.unmount();
 
       fetchItems.mockResolvedValue(empty);
-      render(<LibraryItems />);
+      renderPage();
       expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe(
         "Nothing saved yet.",
       );
@@ -194,7 +218,7 @@ describe("LibraryItems", () => {
 
     it("replaces the empty state with the first Item when the window is focused again", async () => {
       fetchItems.mockResolvedValueOnce(empty).mockResolvedValue(list);
-      render(<LibraryItems />);
+      renderPage();
       await screen.findByText("Nothing saved yet.");
 
       fireEvent.focus(window);
@@ -206,7 +230,7 @@ describe("LibraryItems", () => {
     it("looks again every ten seconds while it is empty, and stops once there are Items", async () => {
       vi.useFakeTimers();
       fetchItems.mockResolvedValueOnce(empty).mockResolvedValue(list);
-      render(<LibraryItems />);
+      renderPage();
       await act(async () => {});
       expect(screen.getByText("Nothing saved yet.")).toBeTruthy();
 
@@ -224,7 +248,7 @@ describe("LibraryItems", () => {
     it("keeps the empty state, calmly, when a later look fails", async () => {
       vi.useFakeTimers();
       fetchItems.mockResolvedValueOnce(empty).mockRejectedValue(new ApiError("Down", "internal"));
-      render(<LibraryItems />);
+      renderPage();
       await act(async () => {});
 
       await act(async () => {
@@ -232,7 +256,7 @@ describe("LibraryItems", () => {
       });
 
       expect(screen.getByText("Nothing saved yet.")).toBeTruthy();
-      expect(screen.queryByRole("alert")).toBeNull();
+      expect(toastTexts()).toEqual([]);
     });
   });
 });

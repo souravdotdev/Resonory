@@ -1,3 +1,5 @@
+import { DASHBOARD_PATH } from "./routes";
+
 // A stand-in origin to resolve a candidate against: if it resolves anywhere else, it was not a relative path.
 const PROBE = "http://resonory.invalid";
 
@@ -20,9 +22,13 @@ export function safeReturnPath(raw: string | null | undefined): string | null {
   return url.pathname + url.search + url.hash;
 }
 
-/** The sign-in address for a visitor who was after `returnTo`; plain `/sign-in` when there is nothing to return to. */
+/**
+ * The sign-in address for a visitor who was after `returnTo`; plain `/sign-in` when there is nothing to
+ * return to. The dashboard is where sign-in lands anyway, so asking for it (or the root, which leads there)
+ * leaves nothing to remember.
+ */
 export function signInHref(returnTo: string): string {
   const path = safeReturnPath(returnTo);
-  if (path === null || path === "/") return "/sign-in";
+  if (path === null || path === "/" || path === DASHBOARD_PATH) return "/sign-in";
   return `/sign-in?next=${encodeURIComponent(path)}`;
 }

@@ -1,6 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MeResponseSchema } from "@resonory/shared/schemas/auth";
-import { ApiError, createItem, fetchCurrentUser, fetchItems, startGoogleSignIn } from "./api";
+import {
+  ApiError,
+  createItem,
+  fetchCurrentUser,
+  fetchItems,
+  signOut,
+  startGoogleSignIn,
+} from "./api";
 
 const card = {
   id: "item-1",
@@ -248,5 +255,33 @@ describe("startGoogleSignIn", () => {
     respond(200, { redirect: true });
 
     await expect(startGoogleSignIn(input)).rejects.toThrow();
+  });
+});
+
+describe("signOut", () => {
+  it("asks the API to end the current Session, sending the Session cookie", async () => {
+    respond(200, { success: true });
+
+    await signOut();
+
+    const [url, init] = fetchMock.mock.calls[0]!;
+    expect(String(url)).toMatch(/\/api\/auth\/sign-out$/);
+    expect(init?.method).toBe("POST");
+    expect(init?.credentials).toBe("include");
+  });
+
+  it("throws an ApiError carrying the code when the API refuses", async () => {
+    respond(500, { error: { code: "internal", message: "Something went wrong" } });
+
+    const error = await signOut().catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(ApiError);
+    expect((error as ApiError).code).toBe("internal");
+  });
+
+  it("throws when the API can't be reached", async () => {
+    fetchMock.mockRejectedValue(new TypeError("Failed to fetch"));
+
+    await expect(signOut()).rejects.toThrow();
   });
 });

@@ -99,3 +99,19 @@ export async function fetchCurrentUser(): Promise<MeResponse | null> {
   }
   return MeResponseSchema.parse(await res.json());
 }
+
+/**
+ * Ends the current Session. The API clears the Session cookie in its answer, so the call carries it
+ * (`credentials: "include"`). Throws if the API can't end it, so the caller never takes a failed
+ * sign-out for a finished one.
+ */
+export async function signOut(): Promise<void> {
+  const res = await fetch(`${API_URL}/api/auth/sign-out`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: "{}",
+  });
+
+  if (!res.ok) throw await toApiError(res, "Failed to sign out");
+}

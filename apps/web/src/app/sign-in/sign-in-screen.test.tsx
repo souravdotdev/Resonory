@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MeResponseSchema } from "@resonory/shared/schemas/auth";
+import { Toaster, errorToastTexts, toastTexts, toastsGone } from "@/test/toasts";
 
 const replace = vi.fn();
 // Next's router is one stable object, so the mock hands out the same one on every render.
@@ -39,6 +40,16 @@ function arriveAt(search: string) {
   window.history.replaceState(null, "", `/sign-in${search}`);
 }
 
+/** The screen with the app's one Toaster, as the root layout mounts it. */
+function renderScreen() {
+  return render(
+    <>
+      <SignInScreen />
+      <Toaster />
+    </>,
+  );
+}
+
 describe("SignInScreen", () => {
   beforeEach(() => {
     replace.mockClear();
@@ -50,7 +61,7 @@ describe("SignInScreen", () => {
 
   it("shows the screen and its Google action to a signed-out visitor once the check says so", async () => {
     fetchCurrentUser.mockResolvedValue(null);
-    render(<SignInScreen />);
+    renderScreen();
 
     expect(await screen.findByRole("heading", { level: 1 })).toBeTruthy();
     const action = screen.getByRole("button", { name: "Continue with Google" });
@@ -60,18 +71,18 @@ describe("SignInScreen", () => {
 
   it("shows only the loading state, not the screen, while the Session check is pending", () => {
     fetchCurrentUser.mockReturnValue(new Promise(() => {}));
-    render(<SignInScreen />);
+    renderScreen();
 
     expect(screen.getByRole("status").textContent).toContain("Checking you're signed in");
     expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
     expect(screen.queryByRole("button", { name: /Google/ })).toBeNull();
   });
 
-  it("sends a signed-in User to their Library and never shows them the screen", async () => {
+  it("sends a signed-in User to their dashboard and never shows them the screen", async () => {
     fetchCurrentUser.mockResolvedValue(user);
-    render(<SignInScreen />);
+    renderScreen();
 
-    await waitFor(() => expect(replace).toHaveBeenCalledWith("/"));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/dashboard"));
     expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
     expect(screen.queryByRole("button", { name: /Google/ })).toBeNull();
   });
@@ -80,14 +91,14 @@ describe("SignInScreen", () => {
     fetchCurrentUser.mockResolvedValue(null);
     startGoogleSignIn.mockResolvedValue("https://accounts.google.com/o/oauth2/v2/auth?state=abc");
     const person = userEvent.setup();
-    render(<SignInScreen />);
+    renderScreen();
 
     const action = await screen.findByRole("button", { name: "Continue with Google" });
     await waitFor(() => expect((action as HTMLButtonElement).disabled).toBe(false));
     await person.click(action);
 
     expect(startGoogleSignIn).toHaveBeenCalledWith({
-      callbackURL: `${window.location.origin}/`,
+      callbackURL: `${window.location.origin}/dashboard`,
       errorCallbackURL: `${window.location.origin}/sign-in`,
     });
     await waitFor(() =>
@@ -102,7 +113,7 @@ describe("SignInScreen", () => {
     fetchCurrentUser.mockResolvedValue(null);
     startGoogleSignIn.mockResolvedValue("https://accounts.google.com/o/oauth2/v2/auth?state=abc");
     const person = userEvent.setup();
-    render(<SignInScreen />);
+    renderScreen();
 
     const action = await screen.findByRole("button", { name: "Continue with Google" });
     await waitFor(() => expect((action as HTMLButtonElement).disabled).toBe(false));
@@ -118,7 +129,7 @@ describe("SignInScreen", () => {
   it("sends a signed-in visitor straight to the page they were after", async () => {
     arriveAt("?next=%2Fsave");
     fetchCurrentUser.mockResolvedValue(user);
-    render(<SignInScreen />);
+    renderScreen();
 
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/save"));
   });
@@ -135,7 +146,7 @@ describe("SignInScreen", () => {
     fetchCurrentUser.mockResolvedValue(null);
     startGoogleSignIn.mockResolvedValue("https://accounts.google.com/o/oauth2/v2/auth?state=abc");
     const person = userEvent.setup();
-    render(<SignInScreen />);
+    renderScreen();
 
     const action = await screen.findByRole("button", { name: "Continue with Google" });
     await waitFor(() => expect((action as HTMLButtonElement).disabled).toBe(false));
@@ -145,24 +156,24 @@ describe("SignInScreen", () => {
       callbackURL: string;
       errorCallbackURL: string;
     };
-    expect(input.callbackURL).toBe(`${window.location.origin}/`);
+    expect(input.callbackURL).toBe(`${window.location.origin}/dashboard`);
     expect(new URL(input.errorCallbackURL).origin).toBe(window.location.origin);
     expect(input.errorCallbackURL).not.toContain("evil");
   });
 
-  it("sends an already signed-in visitor with an unsafe return path to the Library", async () => {
+  it("sends an already signed-in visitor with an unsafe return path to the dashboard", async () => {
     arriveAt("?next=%2F%2Fevil.example");
     fetchCurrentUser.mockResolvedValue(user);
-    render(<SignInScreen />);
+    renderScreen();
 
-    await waitFor(() => expect(replace).toHaveBeenCalledWith("/"));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/dashboard"));
   });
 
   it("reports that it is opening Google, and can't be clicked again, while it waits", async () => {
     fetchCurrentUser.mockResolvedValue(null);
     startGoogleSignIn.mockReturnValue(new Promise(() => {}));
     const person = userEvent.setup();
-    render(<SignInScreen />);
+    renderScreen();
 
     const action = await screen.findByRole("button", { name: "Continue with Google" });
     await waitFor(() => expect((action as HTMLButtonElement).disabled).toBe(false));
@@ -173,14 +184,17 @@ describe("SignInScreen", () => {
     expect(screen.getByRole("status").textContent).toContain("Opening Google");
   });
 
-  it("explains a cancelled sign-in calmly and offers to try again", async () => {
+  it("explains a cancelled sign-in calmly in an error toast, with the same button to try again", async () => {
     arriveAt("?error=access_denied");
     fetchCurrentUser.mockResolvedValue(null);
     startGoogleSignIn.mockResolvedValue("https://accounts.google.com/o/oauth2/v2/auth?state=retry");
     const person = userEvent.setup();
-    render(<SignInScreen />);
+    renderScreen();
 
-    expect((await screen.findByRole("alert")).textContent).toMatch(/cancelled/i);
+    await waitFor(() => expect(errorToastTexts()).toEqual([expect.stringMatching(/cancelled/i)]));
+    // Nothing of the message is in the page itself.
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByRole("main").textContent).not.toMatch(/cancelled/i);
     // The error is not left in the address, so a reload starts fresh.
     expect(window.location.search).toBe("");
 
@@ -188,36 +202,54 @@ describe("SignInScreen", () => {
     await waitFor(() =>
       expect(navigateTo).toHaveBeenCalledWith(expect.stringContaining("state=retry")),
     );
+    // Trying again takes the stale error away.
+    await toastsGone();
   });
 
-  it("explains a failed sign-in calmly and offers to try again", async () => {
+  it("explains a failed sign-in calmly in an error toast and offers to try again", async () => {
     arriveAt("?error=unable_to_create_user");
     fetchCurrentUser.mockResolvedValue(null);
-    render(<SignInScreen />);
+    renderScreen();
 
-    expect((await screen.findByRole("alert")).textContent).toMatch(/didn't finish/i);
+    await waitFor(() =>
+      expect(errorToastTexts()).toEqual([expect.stringMatching(/didn't finish/i)]),
+    );
     expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("explains when Resonory can't be reached, and retries from the same button", async () => {
+  it("explains when Resonory can't be reached in an error toast, and keeps the button to retry", async () => {
     fetchCurrentUser.mockRejectedValue(new Error("Failed to load the current User"));
-    render(<SignInScreen />);
+    renderScreen();
 
-    expect((await screen.findByRole("alert")).textContent).toMatch(/couldn't reach Resonory/i);
+    await waitFor(() =>
+      expect(errorToastTexts()).toEqual([expect.stringMatching(/couldn't reach Resonory/i)]),
+    );
     expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("shows the same calm message when Google sign-in can't be started", async () => {
+  it("shows the same calm error toast when Google sign-in can't be started, once per failure", async () => {
     fetchCurrentUser.mockResolvedValue(null);
     startGoogleSignIn.mockRejectedValue(new Error("Failed to start sign-in"));
     const person = userEvent.setup();
-    render(<SignInScreen />);
+    renderScreen();
 
     const action = await screen.findByRole("button", { name: "Continue with Google" });
     await waitFor(() => expect((action as HTMLButtonElement).disabled).toBe(false));
     await person.click(action);
 
-    expect((await screen.findByRole("alert")).textContent).toMatch(/didn't finish/i);
+    await waitFor(() =>
+      expect(errorToastTexts()).toEqual([expect.stringMatching(/didn't finish/i)]),
+    );
     expect(navigateTo).not.toHaveBeenCalled();
+
+    // Failing again does not stack a second toast.
+    await person.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(startGoogleSignIn).toHaveBeenCalledTimes(2));
+    await waitFor(() =>
+      expect(errorToastTexts()).toEqual([expect.stringMatching(/didn't finish/i)]),
+    );
+    expect(toastTexts()).toHaveLength(1);
   });
 });
