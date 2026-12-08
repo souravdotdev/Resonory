@@ -4,7 +4,7 @@ import { Spinner } from "@/components/spinner";
 /**
  * The calm loading state while the API is asked who is signed in. Shown by `SessionGate` and by the
  * sign-in screen alike, so a visitor never sees a page that is not theirs to see while the check is pending.
- * Children replace the "Checking your Session" line (the gate puts its failed-check retry there).
+ * Children replace the "Checking you're signed in" line (the gate puts its failed-check retry there).
  */
 export function SessionChecking({ children }: { children?: React.ReactNode }) {
   return (
@@ -16,7 +16,7 @@ export function SessionChecking({ children }: { children?: React.ReactNode }) {
         {children ?? (
           <p role="status" className="flex items-center gap-2 text-sm/5 text-text-secondary">
             <Spinner />
-            Checking your Session
+            Checking you&apos;re signed in
           </p>
         )}
       </main>

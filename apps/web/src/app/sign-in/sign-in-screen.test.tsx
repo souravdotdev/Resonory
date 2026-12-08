@@ -62,7 +62,7 @@ describe("SignInScreen", () => {
     fetchCurrentUser.mockReturnValue(new Promise(() => {}));
     render(<SignInScreen />);
 
-    expect(screen.getByRole("status").textContent).toContain("Checking your Session");
+    expect(screen.getByRole("status").textContent).toContain("Checking you're signed in");
     expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
     expect(screen.queryByRole("button", { name: /Google/ })).toBeNull();
   });

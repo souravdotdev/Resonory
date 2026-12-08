@@ -82,8 +82,8 @@ export function SessionGate({ children }: { children: React.ReactNode }) {
     return (
       <SessionChecking>
         <p role="alert" className="text-[15px] leading-6 text-text-body">
-          We couldn&apos;t check your Session just now. Nothing is lost. Check your connection and
-          try again.
+          We couldn&apos;t check that you&apos;re signed in just now. Nothing is lost. Check your
+          connection and try again.
         </p>
         <Button
           variant="secondary"

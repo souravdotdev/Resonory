@@ -52,14 +52,14 @@ describe("SessionGate", () => {
     fetchCurrentUser.mockReturnValue(new Promise((r) => (resolve = r)));
     renderGate();
 
-    expect(screen.getByRole("status").textContent).toMatch(/checking your session/i);
+    expect(screen.getByRole("status").textContent).toMatch(/checking you're signed in/i);
     expect(screen.queryByText("Your Library")).toBeNull();
     expect(replace).not.toHaveBeenCalled();
 
     resolve(user);
 
     expect(await screen.findByText("Your Library")).toBeTruthy();
-    expect(screen.queryByText(/checking your session/i)).toBeNull();
+    expect(screen.queryByText(/checking you're signed in/i)).toBeNull();
   });
 
   it("shows the signed-in User's Display name and avatar in the shell", async () => {
