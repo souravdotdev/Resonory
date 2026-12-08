@@ -80,7 +80,7 @@ export function ItemCardView({ item, rise }: { item: ItemCard; rise?: number }) 
             {item.tags.slice(0, MAX_TAGS).map((tag) => (
               <li
                 key={tag.id}
-                className="rounded-[6px] bg-fill-hover px-1.5 text-[12px] leading-5 font-medium tracking-[0.04em] text-text-secondary"
+                className="max-w-full truncate rounded-[6px] bg-fill-hover px-1.5 text-[12px] leading-5 font-medium tracking-[0.04em] text-text-secondary"
               >
                 {tag.name}
               </li>

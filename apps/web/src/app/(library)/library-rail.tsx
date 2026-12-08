@@ -129,7 +129,7 @@ export function TagsPanel(props: TagListProps) {
     <div
       role="group"
       aria-label="Tags"
-      className="mb-6 rounded-[14px] bg-surface-strong p-3 lg:hidden"
+      className="mb-6 max-h-[60vh] overflow-y-auto rounded-[14px] bg-surface-strong p-3 lg:hidden"
     >
       <TagList {...props} />
     </div>
