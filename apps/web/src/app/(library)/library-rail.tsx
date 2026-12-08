@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { MagnifyingGlass } from "@phosphor-icons/react";
-import { ALL, findTags, sameFilter, type TagCount, type TagFilter } from "./library-tags";
+import { ALL_ITEMS, findTags, sameFilter, type RailModel, type TagFilter } from "./library-tags";
 
 const ROW =
   "flex h-9 w-full cursor-pointer items-center gap-3 rounded-[10px] px-3 text-left text-[14px] leading-5 text-text-secondary outline-offset-2 outline-text-heading transition-colors duration-150 ease-[var(--ease-spring)] hover:bg-fill-hover hover:text-text-heading focus-visible:outline-2 focus-visible:outline-solid aria-[current=true]:bg-surface-strong aria-[current=true]:font-[550] aria-[current=true]:text-text-heading";
@@ -36,11 +36,7 @@ function FilterRow({
   );
 }
 
-export interface TagListProps {
-  total: number;
-  untagged: number;
-  tags: TagCount[];
-  filter: TagFilter;
+export interface TagListProps extends RailModel {
   onPick: (filter: TagFilter) => void;
 }
 
@@ -73,7 +69,13 @@ export function TagList({ total, untagged, tags, filter, onPick }: TagListProps)
         />
       </div>
       <ul className="flex flex-col gap-0.5">
-        <FilterRow label="All Items" count={total} filter={ALL} current={filter} onPick={onPick} />
+        <FilterRow
+          label="All Items"
+          count={total}
+          filter={ALL_ITEMS}
+          current={filter}
+          onPick={onPick}
+        />
         <FilterRow
           label="Untagged"
           count={untagged}

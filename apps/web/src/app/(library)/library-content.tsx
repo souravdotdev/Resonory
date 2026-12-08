@@ -1,0 +1,57 @@
+"use client";
+
+import type { ItemCard } from "@resonory/shared/schemas/items";
+import { HeaderRowContent } from "./header-row";
+import { LibraryGrid } from "./library-grid";
+import { TagRail, TagsButton, TagsPanel, useTagsPanel } from "./library-rail";
+import { LibraryHeading, NoMatches } from "./library-results";
+import { LibrarySearchField } from "./library-search-field";
+import type { TagFilter } from "./library-tags";
+import { useLibraryView } from "./library-view";
+
+/**
+ * A Library that has Items: the search in the header, the Tag rail, the heading row and the masonry (or
+ * "Nothing here." when the search and filter leave none). The heading row stays either way, so the count
+ * is announced when it falls to 0 and the narrow screens' Tags button stays reachable.
+ */
+export function LibraryContent({ items }: { items: ItemCard[] }) {
+  const view = useLibraryView(items);
+  const [panelOpen, setPanelOpen] = useTagsPanel();
+  const query = view.query.trim();
+
+  const pickAndClosePanel = (filter: TagFilter) => {
+    view.setFilter(filter);
+    setPanelOpen(false);
+  };
+
+  return (
+    <>
+      <HeaderRowContent>
+        <LibrarySearchField query={view.query} onChange={view.setQuery} />
+      </HeaderRowContent>
+      <div className="mx-auto flex w-full max-w-[1440px] gap-6 px-4 sm:px-6">
+        <TagRail {...view.rail} onPick={view.setFilter} />
+        <div className="min-w-0 flex-1 py-8">
+          <LibraryHeading
+            query={view.searching ? query : ""}
+            filter={view.filterName}
+            count={view.shown.length}
+            trailing={<TagsButton open={panelOpen} onToggle={() => setPanelOpen(!panelOpen)} />}
+            onClear={view.clearAll}
+          />
+          {panelOpen && <TagsPanel {...view.rail} onPick={pickAndClosePanel} />}
+          {view.shown.length === 0 ? (
+            <NoMatches
+              query={query}
+              filter={view.filterName}
+              onClear={view.searching ? view.clearSearch : view.showAll}
+            />
+          ) : (
+            // Keyed by the search and the filter, so the cards rise in again when either changes.
+            <LibraryGrid key={view.gridKey} items={view.shown} />
+          )}
+        </div>
+      </div>
+    </>
+  );
+}

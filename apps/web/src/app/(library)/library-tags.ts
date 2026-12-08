@@ -3,7 +3,8 @@ import type { ItemCard } from "@resonory/shared/schemas/items";
 /** What the Library is narrowed to by Tag: everything, the Items with no Tags, or one Tag (by Tag name). One at a time. */
 export type TagFilter = { kind: "all" } | { kind: "untagged" } | { kind: "tag"; name: string };
 
-export const ALL: TagFilter = { kind: "all" };
+/** The filter that narrows nothing. */
+export const ALL_ITEMS: TagFilter = { kind: "all" };
 
 /** A Tag in the rail: its Tag name and how many of the Items it is counted over carry it. */
 export interface TagCount {
@@ -27,6 +28,24 @@ export function itemsFilteredBy(items: ItemCard[], filter: TagFilter): ItemCard[
   if (filter.kind === "all") return items;
   if (filter.kind === "untagged") return items.filter((item) => item.tags.length === 0);
   return items.filter((item) => item.tags.some((tag) => tag.name === filter.name));
+}
+
+/** What the Tag rail and the Tags panel list: the counts of the Items the search leaves, and the current filter. */
+export interface RailModel {
+  total: number;
+  untagged: number;
+  tags: TagCount[];
+  filter: TagFilter;
+}
+
+/** The rail's content for the Items a search leaves, with the selected Tag kept in the list. */
+export function railModel(matching: ItemCard[], filter: TagFilter): RailModel {
+  return {
+    total: matching.length,
+    untagged: itemsFilteredBy(matching, { kind: "untagged" }).length,
+    tags: tagCounts(matching, filter.kind === "tag" ? filter.name : undefined),
+    filter,
+  };
 }
 
 /**

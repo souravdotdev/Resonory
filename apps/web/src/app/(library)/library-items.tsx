@@ -6,13 +6,7 @@ import { ApiError, fetchItems } from "@/lib/api";
 import { tryFailure } from "@/lib/notify";
 import { EmptyLibrary } from "./empty-library";
 import { hadItems, rememberHadItems } from "./had-items";
-import { HeaderRowContent } from "./header-row";
-import { LibraryGrid } from "./library-grid";
-import { TagRail, TagsButton, TagsPanel, useTagsPanel } from "./library-rail";
-import { LibraryHeading, NoMatches } from "./library-results";
-import { itemsMatching, queryWords } from "./library-search";
-import { LibrarySearchField } from "./library-search-field";
-import { ALL, filterLabel, itemsFilteredBy, tagCounts, type TagFilter } from "./library-tags";
+import { LibraryContent } from "./library-content";
 import { useSession } from "./session-gate";
 
 /** How often an empty Library looks again for its first Item, besides when the window regains focus. */
@@ -39,18 +33,12 @@ export function LibraryItems() {
   const { endSession, user } = useSession();
   const [view, setView] = useState<View>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
-  // What the User has typed in the search. Held here only: not in the address or in storage.
-  const [query, setQuery] = useState("");
-  // Which Tag (or Untagged, or none) the Library is narrowed to. Held here only, like the search.
-  const [filter, setFilter] = useState<TagFilter>(ALL);
-  // Whether the narrow screens' Tags panel is open.
-  const [panelOpen, setPanelOpen] = useTagsPanel();
 
   // "Try again" on the failure toast: this try's toast goes, and the first load runs again from the start.
   const retry = useCallback(() => {
     loadFailure.begin();
     setView({ kind: "loading" });
-    setAttempt((n) => n + 1);
+    setAttempt((count) => count + 1);
   }, []);
 
   const load = useCallback(
@@ -123,61 +111,5 @@ export function LibraryItems() {
   if (view.kind === "loading" || view.kind === "failed") return null;
   if (view.kind === "empty") return <EmptyLibrary quiet={view.quiet} />;
 
-  // The Items the search leaves: the list the rail's counts and the Tag filter work from, so both follow
-  // the search. The filter then narrows it to what the grid shows.
-  const matching = itemsMatching(view.items, query);
-  const searching = queryWords(query).length > 0;
-  const shown = itemsFilteredBy(matching, filter);
-  const label = filterLabel(filter);
-  const selectedTag = filter.kind === "tag" ? filter.name : undefined;
-  const rail = {
-    total: matching.length,
-    untagged: itemsFilteredBy(matching, { kind: "untagged" }).length,
-    tags: tagCounts(matching, selectedTag),
-    filter,
-    onPick: setFilter,
-  };
-  const pick = (next: TagFilter) => {
-    setFilter(next);
-    setPanelOpen(false);
-  };
-  const clearSearch = () => setQuery("");
-  const showAll = () => setFilter(ALL);
-
-  return (
-    <>
-      <HeaderRowContent>
-        <LibrarySearchField query={query} onChange={setQuery} />
-      </HeaderRowContent>
-      <div className="mx-auto flex w-full max-w-[1440px] gap-6 px-4 sm:px-6">
-        <TagRail {...rail} />
-        <div className="min-w-0 flex-1 py-8">
-          <LibraryHeading
-            query={searching ? query.trim() : ""}
-            filter={label}
-            count={shown.length}
-            trailing={<TagsButton open={panelOpen} onToggle={() => setPanelOpen((o) => !o)} />}
-            onClear={() => {
-              if (searching) clearSearch();
-              if (!searching || filter.kind !== "all") showAll();
-            }}
-          />
-          {panelOpen && <TagsPanel {...rail} onPick={pick} />}
-          {shown.length === 0 ? (
-            <NoMatches
-              query={query.trim()}
-              filter={label}
-              onClear={searching ? clearSearch : showAll}
-            />
-          ) : (
-            // Keyed by the search and the filter, so the cards rise in again when either changes.
-            <LibraryGrid
-              key={`${queryWords(query).join(" ")}|${filter.kind}|${selectedTag ?? ""}`}
-              items={shown}
-            />
-          )}
-        </div>
-      </div>
-    </>
-  );
+  return <LibraryContent items={view.items} />;
 }
