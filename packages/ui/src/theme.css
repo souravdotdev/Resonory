@@ -3,8 +3,7 @@
  * apps/waitlist and apps/web (`@import "@resonory/ui/theme.css";` after
  * `@import "tailwindcss";`). DESIGN.md is the source; `theme.test.ts` holds this
  * file to it. Fonts are loaded by each app's layout through next/font/local from
- * `packages/ui/fonts`, which sets the --font-resonory-primary and
- * --font-geist-mono variables used below.
+ * `packages/ui/fonts`, which sets the --font-resonory-primary variable used below.
  */
 
 @theme {
@@ -12,9 +11,6 @@
   --font-sans:
     var(--font-resonory-primary), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Helvetica,
     Arial, sans-serif;
-  /* Geist Mono sets recorded values only (a domain, a URL, a time, a count, a key). */
-  --font-mono:
-    var(--font-geist-mono), ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
 
   /* DESIGN.md's colours, by its token names. Mirrored for non-CSS code in apps/waitlist/src/brand/colors.ts. */
   /* Surfaces: the ground, then tonal steps up. */

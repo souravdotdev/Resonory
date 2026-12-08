@@ -14,16 +14,15 @@ Saving isn't the failure. **Retrieval is.** Every existing tool assumes you'll r
 
 ## 3. The Solution
 
-Resonory is a "save anything, never organise" library (like [mymind](https://mymind.com)) whose core job is **Resurfacing**: bringing forgotten saves back at the right moment. It resurfaces in four distinct ways:
+Resonory is a "save anything, never organise" library (like [mymind](https://mymind.com)) whose core job is **Resurfacing**: bringing forgotten saves back at the right moment. You save the page you're on with one click of the browser extension. It resurfaces in three ways:
 
-| Form                  | Triggered by                                               | Example                                                                             |
-| --------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| **Cue**               | What you're doing _outside_ Resonory (searching, browsing) | You search "agile retrospective" and a small card says "You saved 2 things on this" |
-| **Related Items**     | What you're looking at _inside_ Resonory                   | Opening or saving an Item shows "You saved 3 similar things"                        |
-| **Rediscover digest** | Time                                                       | A weekly email with a handful of forgotten Items worth a second look                |
-| **Reminder**          | A moment _you_ chose                                       | "Remind me about this in 2 weeks"                                                   |
+| Form              | Triggered by                               | Example                                                                        |
+| ----------------- | ------------------------------------------ | ------------------------------------------------------------------------------ |
+| **Cue**           | What you're doing _outside_ Resonory       | You search "agile retrospective" and a panel says "You saved 2 things on this" |
+| **Related Items** | What you're looking at, or have just saved | Opening or saving an Item shows "You saved 3 similar things"                   |
+| **Reminder**      | A moment _you_ chose                       | "Remind me about this in 2 weeks"                                              |
 
-All four run on one idea: every Item is understood **by meaning** (AI tags plus embeddings), so "agile principles" and "coding principles" are recognised as related even when no words overlap.
+All three run on one idea: every Item is understood **by meaning** (AI tags plus embeddings), so "agile principles" and "coding principles" are recognised as related even when no words overlap.
 
 ## 4. Target User
 
@@ -31,11 +30,11 @@ All four run on one idea: every Item is understood **by meaning** (AI tags plus 
 
 ## 5. Product Pillars
 
-| Pillar                 | What it means                                                               | When           |
-| ---------------------- | --------------------------------------------------------------------------- | -------------- |
-| **Effortless capture** | Paste any link today, then one click from any page, then share from any app | V1 → V1.x → V3 |
-| **Resurfacing**        | Saved Items come back when relevant: Related Items and digest, then Cues    | V1 → V1.x      |
-| **Knowledge graph**    | See how everything you saved connects: clusters, graph view, smart spaces   | V2             |
+| Pillar                   | What it means                                                       | When           |
+| ------------------------ | ------------------------------------------------------------------- | -------------- |
+| **Effortless capture**   | One click on any page, then your highlights and notes, then mobile  | V1 → V1.3 → V3 |
+| **Resurfacing**          | Saved Items come back when relevant: Related Items, Cues, Reminders | V1.0 → V1.2    |
+| **Using what you saved** | Research trails, answers from your Library, basic analytics         | V2             |
 
 No folders, ever: organisation is AI tags plus your own tags. There are no Collections to maintain.
 
@@ -51,60 +50,41 @@ No folders, ever: organisation is AI tags plus your own tags. There are no Colle
 
 **The wedge:** nobody resurfaces your saves _in the moment you're working on the topic_. Cues are the reason to switch, and the reason to pay.
 
-## 7. V1 — Launch scope (web app)
+## 7. V1.0 — Launch scope
+
+A public paid launch, targeted about 8–10 weeks from December 2026. The [roadmap](./docs/roadmap.md) says what is already built.
 
 **In scope:**
 
-- Accounts: Google sign-in.
-- **Link capture** in the web app: paste any URL (article, X post, Instagram post, YouTube video, PDF link, any page).
+- Accounts: Google sign-in, and User deletion.
+- **Capture:** the Chrome extension, listed on the Chrome Web Store, connected without creating a key by hand.
 - **Async processing**: type detection, metadata (title, description, thumbnail), readable text extraction.
 - **AI tags**, which you can add to or remove. Manual tags work too.
-- **Embeddings** for every Item, powering:
-  - **Semantic search**: find by meaning, not only keywords. It also surfaces related-but-not-matching Items when you search.
-  - **Related Items** on every Item and right after saving.
-- **Rediscover digest**: a weekly email of forgotten Items.
-- Grid view of your library, filterable by tag.
+- **Embeddings** for every Item, powering **search by meaning** and **Related Items** (on the Item view and right after saving).
+- Library grid filterable by tag, an Item view, and Item deletion.
+- Billing, with a capped free tier.
 
-**Explicitly out of V1** (discipline that keeps launch shippable):
+**Explicitly out of V1.0:** Cues (V1.1), Reminders (V1.2), highlights and notes (V1.3), mobile (V3).
 
-- Browser extension and Cues (V1.x)
-- Reminders (V1.x)
-- File uploads (images, PDFs, documents) and text notes (V1.x)
-- Collections / folders (never, by design)
-- Knowledge graph, clustering (V2)
-- Mobile apps and share sheet (V3)
+## 8. Roadmap after V1.0
 
-## 8. Roadmap after V1
+| Version  | Theme                | Features                                                                   |
+| -------- | -------------------- | -------------------------------------------------------------------------- |
+| **V1.1** | It finds you         | Search Cues (panel or desktop notification), "not useful" feedback         |
+| **V1.2** | More ways back       | "Already saved" marker, Reminders, opt-in Cues from page titles            |
+| **V1.3** | Your moment with it  | Highlights, a "why I saved it" note, the moment in a video                 |
+| **V2**   | Use what you saved   | Research trails, Ask your Library, basic analytics                         |
+| **V3**   | Everywhere, and kept | Kept copy of pages, mobile apps, Safari and Firefox, imports, AI summaries |
 
-**V1.x — Cues (the differentiator)**
-
-- **Chrome extension**: one-click save from any page, plus **Cues**. When your search query or the page you're on matches saved Items, the extension icon shows a badge. For strong matches, a small card slides in, rate-limited so it never nags.
-- **Reminders**: pick a moment for an Item to come back.
-- **Uploads**: images, PDFs, documents. **Text notes**.
-- Cue feedback ("not useful") to tune matching.
-
-**V2 — Knowledge graph**
-
-- Topic clustering across your library.
-- Graph view of how Items connect.
-- Smart spaces (auto-grouped topics, not folders you maintain).
-- Bidirectional links between Items.
-
-**V3 — Capture everywhere**
-
-- Mobile apps with a share sheet (where most X and Instagram saving actually happens).
-- Safari and Firefox extensions.
-- AI summaries (TL;DR), OCR for images, import tools (browser bookmarks, Pocket export, Pinterest).
+The [roadmap](./docs/roadmap.md) also lists what comes later and what was removed.
 
 ## 9. Core User Flows
 
-**Save:** paste a URL → the Item appears instantly as _Processing_ → a worker detects the type, fetches metadata and text, generates AI tags and an embedding → the Item becomes _Ready_ and Related Items appear.
+**Save:** click the extension on a page → it sends the page → the Item appears as _Processing_ → a worker reads its type, metadata and text, adds AI tags and an embedding → the Item becomes _Ready_ and Related Items appear.
 
-**Related Items:** open any Item → see the most similar saved Items by meaning.
+**Related Items:** open or save an Item → see the most similar saved Items by meaning.
 
-**Rediscover digest:** once a week → pick a few Ready Items the User hasn't opened in a while, varied across topics → email → one click opens the Item.
-
-**Cue (V1.x):** the User searches or opens a page → the extension sends only the search query or page title → the server embeds it and compares it with the User's Items → above a confidence threshold, and within rate limits, it returns matches → badge count, plus a corner card for strong matches → click opens the Item. Every Cue records whether it was shown and whether it was opened.
+**Cue (V1.1):** the User searches → the extension sends only the search query (or, if opted in from V1.2, the page title) → the server embeds it and compares it with the User's Items → above a confidence threshold, and within rate limits, it returns matches → a panel beside the results, or a desktop notification → click opens the Item.
 
 ## 10. Data Model (core entities)
 
@@ -112,9 +92,8 @@ No folders, ever: organisation is AI tags plus your own tags. There are no Colle
 - **Item**: Source URL, Item type, status (Processing / Ready / Failed), title, description, Thumbnail, extracted text.
 - **Tag**: per User, applied to Items by the AI or by the User.
 - **Embedding**: meaning vector for each Item, which powers search, Related Items and Cues.
-- **Cue** (V1.x): which Item was surfaced, what triggered it (a query or page title, stored minimally), and whether it was shown, opened or dismissed.
-- **Reminder** (V1.x): an Item plus the moment chosen, and whether it was sent.
-- **Digest**: which Items were sent to a User and when, so they aren't repeated and opens can be measured.
+- **Cue** (V1.1): which Item was surfaced, what triggered it (a query or page title, stored minimally), and whether it was marked not useful. Whether it was opened is recorded from V2.
+- **Reminder** (V1.2): an Item plus the moment chosen, and whether it was sent.
 
 There are no Collections. Organisation is tags only.
 
@@ -122,28 +101,28 @@ There are no Collections. Organisation is tags only.
 
 - **Web app**: Next.js.
 - **API**: Fastify. Every request and response goes through the shared zod schemas in `packages/shared` (ADR 0001). The API is organised by layer, with use-case classes wired by an InversifyJS container (ADR 0004).
-- **Worker**: BullMQ on Redis. It handles processing, AI tagging, embeddings, digest sending, and Reminders later. Saving never waits on slow work.
+- **Worker**: BullMQ on Redis. It handles processing, AI tagging, embeddings, and Reminders later. Saving never waits on slow work.
 - **Postgres + pgvector**: all structured data plus embeddings. No separate vector database at this scale.
-- **Object storage** (S3-compatible, private bucket): Thumbnails, served through short-lived signed URLs, and uploads later.
-- **Chrome extension** (V1.x): saves Items and sends Cue signals (search queries and page titles only, see ADR 0002). Matching runs on the server against the User's embeddings.
-- **Email**: a transactional provider for the digest and, later, Reminders.
+- **Object storage** (S3-compatible, private bucket): Thumbnails, served through short-lived signed URLs.
+- **Chrome extension**: saves Items, and from V1.1 sends Cue signals (search queries and page titles only, see ADR 0002). Matching runs on the server against the User's embeddings.
+- **Email**: a transactional provider for Reminders (V1.2).
 
 ## 12. Privacy Principles
 
 A product that watches what you browse only works if it earns trust:
 
 - No ads, no tracking SDKs, no selling data.
-- The extension sends **only search queries and page titles**, never page content. It's off in incognito, with a site blocklist and a one-click pause (ADR 0002).
+- A page is sent only when you click save. For Cues, the extension sends **only search queries and page titles**, never page content. Cues are off in incognito, with a site blocklist and a one-click pause (ADR 0002).
 - Your library is private: private storage, signed links that expire, and data scoped to each User.
 - User deletion is real: 30-day grace period, then permanent purge.
 
 ## 13. Business Model — Freemium
 
-**Free:** capped library (for example 100–150 Items), AI tags, semantic search, Related Items, Rediscover digest.
+**Free:** the extension and every resurfacing feature, with a capped Library.
 
-**Paid (about $6–10 / month):** unlimited Items, **the extension and Cues**, Reminders, priority processing, and upcoming features (graph, uploads).
+**Paid:** unlimited Items.
 
-The free tier proves the pain ("I really do forget what I save"). Cues are the moment the product feels magical, and that's what people pay for. Validate the price against real AI and embedding cost per User once there's usage data.
+The cap and the price are **undecided**, and both are needed before billing is built. Validate the price against real AI and embedding cost per User once there's usage data.
 
 ## 14. Key Risks
 
@@ -151,12 +130,15 @@ The free tier proves the pain ("I really do forget what I save"). Cues are the m
 - **Extension trust and store review**: a browsing-aware extension faces scrutiny from both Users and the Chrome Web Store. The narrow data boundary (ADR 0002) and clear permission copy are essential.
 - **Extraction reliability**: paywalls, JS-heavy pages, and X and Instagram login walls or terms of service. This is the unglamorous 40% of the build.
 - **AI cost per Item**: tagging plus embedding for every save, and an embedding for every Cue signal. Batch, cache, and watch margins.
-- **Scope creep**: V1 already contains semantic search, Related Items and the digest. Cues must wait for V1.x.
+- **Scope creep**: V1.0 already holds search by meaning, Related Items, billing and a store review. Cues wait for V1.1.
+- **No evidence during V1**: opens aren't recorded until V2, so nothing shows whether resurfacing works before then.
 
 ## 15. Success Metrics
 
-- **North star: resurfaced-and-opened rate.** The share of resurfaced Items (Cues, Related Items, digest, Reminders) the User opens. It directly measures "saved things come back when useful".
+- **North star: resurfaced-and-opened rate.** The share of resurfaced Items (Cues, Related Items, Reminders) the User opens. It directly measures "saved things come back when useful".
 - Weekly active savers (Users who save at least one Item a week).
 - Week-4 retention.
-- Cue dismiss rate (a fatigue guardrail, V1.x).
-- Free-to-paid conversion after the first Cue (V1.x).
+- Cue "not useful" rate (a fatigue guardrail, from V1.1).
+- Free-to-paid conversion.
+
+The resurfaced-and-opened rate can only be measured from V2, when opens are first recorded.

@@ -8,7 +8,7 @@
         "rule": "bounce-easing",
         "value": "var(--ease-spring)",
         "createdAt": "2026-12-07T15:54:09.505Z",
-        "reason": "false positive: the token resolves to cubic-bezier(0.32, 0.72, 0, 1) (packages/ui/src/theme.css), an overshoot-free ease-out that DESIGN.md names as the project's one easing curve; the rule matched the word 'spring' in the token name"
+        "reason": "Project token: DESIGN.md's one easing curve, cubic-bezier(0.32,0.72,0,1) in packages/ui/src/theme.css. Control points stay within 0..1, so it is a smooth ease-out with no overshoot; only its name reads as a bounce. Decided from the project's design system, not user-confirmed."
       }
     ]
   }

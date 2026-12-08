@@ -1,0 +1,14 @@
+# The Library is searched and filtered by Tag in the browser, over all of it
+
+The web Library's search and its Tag filter run in the browser over the Items `GET /items` returns. That endpoint returns the User's whole Library with no query parameters (it rejects any), so the browser already holds every Item card, and matching a few words against titles, descriptions, Source URLs and Tags is instant and needs no round trip. The rail's counts are worked out the same way, from the Items the search leaves, so each number says how many Items a click would show.
+
+## Considered Options
+
+- **Server-side search and Tag filter now**: scales past a large Library, but needs query parameters, an index or full-text search, a request per keystroke and counts per Tag per search. That is a large API change for a Library that today is small, and it would slow the typing the Library is meant to feel instant for.
+- **Filtering in the browser (chosen)**: no API change, results update as the User types, and the rail's counts follow the search for free.
+
+## Consequences
+
+- It holds only while the Library has no upper bound on what one request returns. #225 (no cap or pagination, and Thumbnail links re-signed on every load) is the follow-up: once the list is capped or paged, the browser no longer holds every Item, so search and the Tag filter must move to the server in the same change (#289).
+- Search covers only what an Item card carries: title, description, Source URL and Tags. From the Source URL it reads the domain and path, not the scheme, ending or query string, which would match nearly every Item. Matching on an Item's Text, or by meaning, is a server concern and out of scope here.
+- The query and the filter live in the page's state, not in the address or storage, so a reload clears them.

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MeResponseSchema } from "@resonory/shared/schemas/auth";
 import { ListItemsResponseSchema } from "@resonory/shared/schemas/items";
@@ -65,6 +65,26 @@ function renderPage() {
     </>,
   );
 }
+
+// An Item as the API sends it, with what a test cares about overridden.
+const card = (over: Record<string, unknown>) => ({
+  id: crypto.randomUUID(),
+  type: "article",
+  status: "ready",
+  sourceUrl: "https://example.com/a",
+  title: "A title",
+  description: null,
+  thumbnailUrl: null,
+  failureMessage: null,
+  tags: [],
+  createdAt: "2026-03-15T12:00:00.000Z",
+  ...over,
+});
+const show = async (...items: Record<string, unknown>[]) => {
+  fetchItems.mockResolvedValue(ListItemsResponseSchema.parse({ items, nextCursor: null }));
+  renderPage();
+  await screen.findByRole("region", { name: "Items" });
+};
 
 describe("LibraryItems", () => {
   beforeEach(() => {
@@ -163,6 +183,549 @@ describe("LibraryItems", () => {
 
     // While the retry is in flight the old toast is gone and no new one has been raised.
     await waitFor(() => expect(toastTexts()).toEqual([]));
+  });
+
+  describe("the Item cards", () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date("2026-06-10T12:00:00.000Z"));
+    });
+
+    it("shows each Item's title, type, source domain without www, description and month", async () => {
+      await show(
+        card({
+          title: "Why we forget",
+          description: "Memory and reading.",
+          sourceUrl: "https://www.example.com/forgetting",
+        }),
+      );
+
+      const item = within(screen.getByRole("article"));
+      expect(item.getByText("Why we forget")).toBeTruthy();
+      expect(item.getByText("Article")).toBeTruthy();
+      expect(item.getByText("Memory and reading.")).toBeTruthy();
+      expect(item.getByText("March 15 2026")).toBeTruthy();
+    });
+
+    it("shows the exact day the Item was saved, with the year, whatever year it is", async () => {
+      await show(card({ createdAt: "2024-11-05T12:00:00.000Z" }));
+
+      expect(screen.getByText("November 5 2024")).toBeTruthy();
+    });
+
+    it("makes the source domain a link that opens the Source URL in a new tab", async () => {
+      await show(card({ title: "T", sourceUrl: "https://www.example.com/forgetting" }));
+
+      const link = within(screen.getByRole("article")).getByRole("link", { name: /example\.com/ });
+      expect(link.getAttribute("href")).toBe("https://www.example.com/forgetting");
+      expect(link.getAttribute("target")).toBe("_blank");
+      expect(link.getAttribute("rel")).toContain("noopener");
+    });
+
+    it("lists Items newest first", async () => {
+      await show(card({ title: "Newest" }), card({ title: "Middle" }), card({ title: "Oldest" }));
+
+      const titles = screen
+        .getAllByRole("article")
+        .map((a) => within(a).getByText(/est|iddle/).textContent);
+      expect(titles).toEqual(["Newest", "Middle", "Oldest"]);
+    });
+
+    it("shows an image for a Thumbnail, and none when there isn't one", async () => {
+      await show(
+        card({ title: "With", thumbnailUrl: "https://cdn.example.com/t.jpg" }),
+        card({ title: "Without" }),
+      );
+
+      const [withThumb, without] = screen.getAllByRole("article");
+      const img = withThumb!.querySelector("img");
+      expect(img?.getAttribute("src")).toBe("https://cdn.example.com/t.jpg");
+      expect(img?.getAttribute("alt")).toBe("");
+      expect(without!.querySelector("img")).toBeNull();
+    });
+
+    it("shows the Source URL when there is no title, and no badge when there is no type yet", async () => {
+      await show(
+        card({ title: null, type: null, status: "processing", sourceUrl: "https://example.com/p" }),
+      );
+
+      const item = within(screen.getByRole("article"));
+      expect(item.getByText("https://example.com/p")).toBeTruthy();
+      expect(item.queryByText("Article")).toBeNull();
+    });
+
+    it("says Processing for a Processing Item and its failure message for a Failed one", async () => {
+      await show(
+        card({ title: "P", status: "processing", type: null }),
+        card({ title: "F", status: "failed", failureMessage: "The page needs a login." }),
+        card({ title: "G", status: "failed" }),
+      );
+
+      const [p, f, g] = screen.getAllByRole("article").map((a) => within(a));
+      expect(p!.getByText("Processing")).toBeTruthy();
+      expect(p!.queryByText(/\d{4}$/)).toBeNull();
+      expect(f!.getByText("The page needs a login.")).toBeTruthy();
+      expect(g!.getByText("Couldn't save this page")).toBeTruthy();
+    });
+
+    it("shows at most three Tags and +N for the rest", async () => {
+      const tag = (name: string) => ({ id: name, name, source: "user" });
+      await show(card({ tags: ["a", "b", "c", "d", "e"].map(tag) }));
+
+      const item = within(screen.getByRole("article"));
+      expect(item.getByText("a")).toBeTruthy();
+      expect(item.getByText("c")).toBeTruthy();
+      expect(item.queryByText("d")).toBeNull();
+      expect(item.getByText("+2")).toBeTruthy();
+    });
+
+    it("renders with no ResizeObserver, as one column", async () => {
+      vi.stubGlobal("ResizeObserver", undefined);
+      await show(card({ title: "Still here" }));
+
+      expect(screen.getByText("Still here")).toBeTruthy();
+    });
+
+    it("rises the cards in, which reduced motion removes in the base styles", async () => {
+      await show(card({ title: "One" }));
+
+      expect(screen.getByRole("article").className).toContain("lg-rise");
+    });
+  });
+
+  describe("searching the Library", () => {
+    const tag = (name: string) => ({ id: name, name, source: "user" });
+    const search = (text: string) =>
+      userEvent.type(screen.getByRole("searchbox", { name: "Search your Library" }), text);
+    const titles = () =>
+      screen.queryAllByRole("article").map((a) => within(a).getByRole("heading").textContent);
+
+    const forgetting = card({
+      title: "Why we forget what we read",
+      description: "Memory and spaced repetition.",
+      sourceUrl: "https://blog.example.com/forgetting",
+      tags: [tag("memory")],
+    });
+    const models = card({
+      title: "Neural networks, explained",
+      sourceUrl: "https://ml.example.org/nets",
+      tags: [tag("machine-learning")],
+    });
+    const bread = card({ title: "Sourdough basics", sourceUrl: "https://bread.example.net/start" });
+
+    it("narrows the Items as the User types, by title, description, Source URL and Tag", async () => {
+      await show(forgetting, models, bread);
+      expect(titles()).toHaveLength(3);
+
+      await search("sourdough");
+      expect(titles()).toEqual(["Sourdough basics"]);
+
+      await userEvent.clear(screen.getByRole("searchbox"));
+      await search("repetition");
+      expect(titles()).toEqual(["Why we forget what we read"]);
+
+      await userEvent.clear(screen.getByRole("searchbox"));
+      await search("ml.example.org");
+      expect(titles()).toEqual(["Neural networks, explained"]);
+
+      await userEvent.clear(screen.getByRole("searchbox"));
+      await search("memory");
+      expect(titles()).toEqual(["Why we forget what we read"]);
+    });
+
+    it("needs every word to match, in any case", async () => {
+      await show(forgetting, models, bread);
+
+      await search("WHY memory");
+      expect(titles()).toEqual(["Why we forget what we read"]);
+
+      await userEvent.clear(screen.getByRole("searchbox"));
+      await search("why sourdough");
+      expect(titles()).toEqual([]);
+    });
+
+    it("finds a hyphenated Tag by the words in it, and by its whole name", async () => {
+      await show(forgetting, models, bread);
+
+      await search("machine learning");
+      expect(titles()).toEqual(["Neural networks, explained"]);
+
+      await userEvent.clear(screen.getByRole("searchbox"));
+      await search("machine-learning");
+      expect(titles()).toEqual(["Neural networks, explained"]);
+    });
+
+    it("shows every Item for an empty or all-space query", async () => {
+      await show(forgetting, models, bread);
+
+      await search("   ");
+      expect(titles()).toHaveLength(3);
+    });
+
+    describe("the heading and the no-match state", () => {
+      it("names the search and counts the matches, announcing the count politely", async () => {
+        await show(forgetting, models, bread);
+        expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("All Items");
+
+        await search("example");
+        const heading = screen.getByRole("heading", { level: 1 });
+        expect(heading.textContent).toBe("Results for “example”");
+        const count = screen.getByRole("status");
+        expect(count.textContent).toBe("3 Items");
+        expect(count.getAttribute("aria-live")).toBe("polite");
+
+        await userEvent.type(screen.getByRole("searchbox"), " memory");
+        expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
+          "Results for “example memory”",
+        );
+        expect(screen.getByRole("status").textContent).toBe("1 Item");
+      });
+
+      it("restores the Library with Clear search", async () => {
+        await show(forgetting, bread);
+        await search("memory");
+
+        await userEvent.click(screen.getByRole("button", { name: "Clear search" }));
+
+        expect(titles()).toHaveLength(2);
+        expect((screen.getByRole("searchbox") as HTMLInputElement).value).toBe("");
+        expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("All Items");
+      });
+
+      it("says Nothing here when no Item matches, with a working Clear search", async () => {
+        await show(forgetting, bread);
+        await search("zebra");
+
+        expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Nothing here.");
+        expect(screen.getByText("No Items match “zebra”.")).toBeTruthy();
+        expect(screen.queryByRole("article")).toBeNull();
+        // The search stays, so the User can keep typing.
+        expect(screen.getByRole("searchbox")).toBeTruthy();
+
+        await userEvent.click(screen.getByRole("button", { name: "Clear search" }));
+
+        expect(titles()).toHaveLength(2);
+        expect(screen.queryByText("Nothing here.")).toBeNull();
+      });
+    });
+
+    describe("when nothing matches", () => {
+      it("announces 0 Items in the status region that was already there", async () => {
+        await show(forgetting, bread);
+        const status = screen.getByRole("status");
+
+        await search("zebra");
+
+        expect(screen.getByRole("status")).toBe(status);
+        expect(status.textContent).toBe("0 Items");
+      });
+
+      it("keeps the Tags button reachable, with one Clear search on screen", async () => {
+        await show(forgetting, bread);
+        await search("zebra");
+
+        await userEvent.click(screen.getByRole("button", { name: "Tags" }));
+
+        expect(screen.getByRole("group", { name: "Tags" })).toBeTruthy();
+        expect(screen.getAllByRole("button", { name: "Clear search" })).toHaveLength(1);
+      });
+    });
+
+    describe("from the keyboard and the field's own controls", () => {
+      const field = () => screen.getByRole("searchbox", { name: "Search your Library" });
+
+      it("focuses the field when / is pressed outside a field", async () => {
+        await show(forgetting, bread);
+        expect(document.activeElement).not.toBe(field());
+
+        await userEvent.keyboard("/");
+
+        expect(document.activeElement).toBe(field());
+        // The key press focuses the field; it doesn't type a slash into it.
+        expect((field() as HTMLInputElement).value).toBe("");
+      });
+
+      it("leaves / alone inside a field, and with a modifier held", async () => {
+        await show(forgetting, bread);
+
+        await userEvent.keyboard("{Control>}/{/Control}");
+        expect(document.activeElement).not.toBe(field());
+
+        await userEvent.type(field(), "a/b");
+        expect((field() as HTMLInputElement).value).toBe("a/b");
+      });
+
+      it("clears a non-empty query on Escape, then leaves the field on the next", async () => {
+        await show(forgetting, bread);
+        await search("memory");
+        expect(titles()).toHaveLength(1);
+
+        await userEvent.keyboard("{Escape}");
+        expect((field() as HTMLInputElement).value).toBe("");
+        expect(titles()).toHaveLength(2);
+        expect(document.activeElement).toBe(field());
+
+        await userEvent.keyboard("{Escape}");
+        expect(document.activeElement).not.toBe(field());
+      });
+
+      it("clears the query with the × button, which only shows once there is text", async () => {
+        await show(forgetting, bread);
+        expect(screen.queryByRole("button", { name: "Clear search field" })).toBeNull();
+
+        await search("memory");
+        await userEvent.click(screen.getByRole("button", { name: "Clear search field" }));
+
+        expect((field() as HTMLInputElement).value).toBe("");
+        expect(titles()).toHaveLength(2);
+        expect(document.activeElement).toBe(field());
+        expect(screen.queryByRole("button", { name: "Clear search field" })).toBeNull();
+      });
+
+      it("hints at the / shortcut while the field is empty and not focused", async () => {
+        await show(forgetting, bread);
+        expect(screen.getByText("/")).toBeTruthy();
+
+        await userEvent.click(field());
+        expect(screen.queryByText("/")).toBeNull();
+
+        await userEvent.tab();
+        expect(screen.getByText("/")).toBeTruthy();
+
+        await userEvent.click(field());
+        await userEvent.keyboard("a");
+        await userEvent.tab();
+        expect(screen.queryByText("/")).toBeNull();
+      });
+    });
+
+    it("is not offered on the empty Library", async () => {
+      fetchItems.mockResolvedValue(empty);
+      renderPage();
+      await screen.findByRole("heading", { name: /nothing saved yet/i });
+
+      expect(screen.queryByRole("searchbox")).toBeNull();
+    });
+  });
+
+  describe("filtering by Tag", () => {
+    const tag = (name: string) => ({ id: name, name, source: "user" });
+    const titles = () =>
+      screen.queryAllByRole("article").map((a) => within(a).getByRole("heading").textContent);
+    const rail = () => screen.getByRole("complementary", { name: "Tags" });
+    const row = (name: RegExp | string) => within(rail()).getByRole("button", { name });
+    const rows = () =>
+      within(rail())
+        .getAllByRole("button")
+        .map((b) => b.textContent);
+    const search = (text: string) =>
+      userEvent.type(screen.getByRole("searchbox", { name: "Search your Library" }), text);
+
+    const a = card({
+      sourceUrl: "https://x.test/1",
+      title: "Alpha",
+      tags: [tag("memory"), tag("reading")],
+    });
+    const b = card({
+      sourceUrl: "https://x.test/2",
+      title: "Beta",
+      tags: [tag("reading"), tag("design")],
+    });
+    const c = card({
+      sourceUrl: "https://x.test/3",
+      title: "Gamma",
+      tags: [tag("reading"), tag("memory")],
+    });
+    const d = card({ sourceUrl: "https://x.test/4", title: "Delta", tags: [] });
+    const e = card({
+      sourceUrl: "https://x.test/5",
+      title: "Epsilon",
+      tags: [tag("design")],
+      description: "needle",
+    });
+
+    it("lists All Items, Untagged and the Tags with counts, most used first then by name", async () => {
+      await show(a, b, c, d, e);
+
+      expect(rows()).toEqual(["All Items5", "Untagged1", "reading3", "design2", "memory2"]);
+    });
+
+    it("shows only a Tag's Items and names it in the heading, until Show all", async () => {
+      await show(a, b, c, d, e);
+      expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("All Items");
+      expect(screen.queryByRole("button", { name: "Show all" })).toBeNull();
+
+      await userEvent.click(row(/^design/));
+
+      expect(titles()).toEqual(["Beta", "Epsilon"]);
+      expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("design");
+      expect(screen.getByRole("status").textContent).toBe("2 Items");
+      expect(row(/^design/).getAttribute("aria-current")).toBe("true");
+
+      await userEvent.click(screen.getByRole("button", { name: "Show all" }));
+
+      expect(titles()).toHaveLength(5);
+      expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("All Items");
+    });
+
+    it("keeps a Tag selected when it is chosen again (no toggle)", async () => {
+      await show(a, b, c, d, e);
+      await userEvent.click(row(/^design/));
+      await userEvent.click(row(/^design/));
+
+      expect(titles()).toEqual(["Beta", "Epsilon"]);
+    });
+
+    it("shows only Items with no Tags for Untagged", async () => {
+      await show(a, b, c, d, e);
+
+      await userEvent.click(row(/^Untagged/));
+
+      expect(titles()).toEqual(["Delta"]);
+      expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Untagged");
+      expect(screen.getByRole("status").textContent).toBe("1 Item");
+    });
+
+    it("combines with the search: counts and Tags follow it, and the heading says in <Tag>", async () => {
+      await show(a, b, c, d, e);
+
+      await search("a");
+      // Alpha, Beta, Gamma, Delta match "a"; Epsilon (needle, no a? "Epsilon" has none) does not.
+      expect(rows()).toEqual(["All Items4", "Untagged1", "reading3", "memory2", "design1"]);
+
+      await userEvent.clear(screen.getByRole("searchbox"));
+      await search("needle");
+      // Only Epsilon: Tags nothing in it carries are left out.
+      expect(rows()).toEqual(["All Items1", "Untagged0", "design1"]);
+
+      await userEvent.clear(screen.getByRole("searchbox"));
+      await search("memory");
+      await userEvent.click(row(/^reading/));
+      expect(titles()).toEqual(["Alpha", "Gamma"]);
+      expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Results for “memory”");
+      expect(screen.getByText("in reading")).toBeTruthy();
+      expect(screen.getByRole("status").textContent).toBe("2 Items");
+    });
+
+    it("keeps the selected Tag in the rail even when no search result carries it", async () => {
+      await show(a, b, c, d, e);
+      await userEvent.click(row(/^design/));
+
+      await search("alpha");
+
+      expect(rows()).toContain("design0");
+    });
+
+    it("finds a Tag by name in the rail, typing it the way Tag names are written", async () => {
+      await show(a, b, c, d, e);
+      const find = screen.getByRole("textbox", { name: "Find a Tag" });
+
+      await userEvent.type(find, "  READ");
+      expect(rows()).toEqual(["All Items5", "Untagged1", "reading3"]);
+
+      await userEvent.clear(find);
+      await userEvent.type(find, "zebra");
+      expect(screen.getByText("No Tag matches “zebra”.")).toBeTruthy();
+    });
+
+    it("says what didn't match in the Tag when a search finds nothing there, and Clear search keeps the Tag", async () => {
+      await show(a, b, c, d, e);
+      await userEvent.click(row(/^design/));
+      await search("alpha");
+
+      expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Nothing here.");
+      expect(screen.getByText("No Items match “alpha” in design.")).toBeTruthy();
+
+      await userEvent.click(screen.getByRole("button", { name: "Clear search" }));
+
+      expect(titles()).toEqual(["Beta", "Epsilon"]);
+      expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("design");
+    });
+
+    it("says in Untagged for the Untagged filter, and Clear on the heading drops both", async () => {
+      await show(a, b, c, d, e);
+      await userEvent.click(row(/^Untagged/));
+      await search("delta");
+      expect(screen.getByText("in Untagged")).toBeTruthy();
+
+      await userEvent.click(screen.getByRole("button", { name: "Clear" }));
+
+      expect(titles()).toHaveLength(5);
+      expect(
+        (screen.getByRole("searchbox", { name: "Search your Library" }) as HTMLInputElement).value,
+      ).toBe("");
+      expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("All Items");
+    });
+
+    it("is not offered on the empty Library", async () => {
+      fetchItems.mockResolvedValue(empty);
+      renderPage();
+      await screen.findByRole("heading", { name: /nothing saved yet/i });
+
+      expect(screen.queryByRole("complementary", { name: "Tags" })).toBeNull();
+    });
+  });
+
+  describe("the Tags button on narrow screens", () => {
+    const tag = (name: string) => ({ id: name, name, source: "user" });
+    const x = card({ sourceUrl: "https://x.test/1", title: "Alpha", tags: [tag("memory")] });
+    const y = card({ sourceUrl: "https://x.test/2", title: "Beta", tags: [] });
+
+    it("opens the same list in a panel, and closes it on picking a row", async () => {
+      await show(x, y);
+      const button = screen.getByRole("button", { name: "Tags" });
+      expect(button.getAttribute("aria-expanded")).toBe("false");
+      expect(screen.queryByRole("group", { name: "Tags" })).toBeNull();
+
+      await userEvent.click(button);
+
+      expect(button.getAttribute("aria-expanded")).toBe("true");
+      const panel = screen.getByRole("group", { name: "Tags" });
+      expect(within(panel).getByRole("textbox", { name: "Find a Tag" })).toBeTruthy();
+      expect(within(panel).getByRole("button", { name: "Untagged1" })).toBeTruthy();
+
+      await userEvent.click(within(panel).getByRole("button", { name: "memory1" }));
+
+      expect(button.getAttribute("aria-expanded")).toBe("false");
+      expect(screen.queryByRole("group", { name: "Tags" })).toBeNull();
+      expect(screen.getAllByRole("article")).toHaveLength(1);
+      expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("memory");
+    });
+
+    it("stays closed when the screen goes wide and narrow again", async () => {
+      let wide = false;
+      const listeners = new Set<() => void>();
+      vi.stubGlobal("matchMedia", (query: string) => ({
+        get matches() {
+          return query.includes("min-width") && wide;
+        },
+        addEventListener: (_: string, fn: () => void) => listeners.add(fn),
+        removeEventListener: (_: string, fn: () => void) => listeners.delete(fn),
+      }));
+      await show(x, y);
+      await userEvent.click(screen.getByRole("button", { name: "Tags" }));
+      expect(screen.getByRole("group", { name: "Tags" })).toBeTruthy();
+
+      act(() => {
+        wide = true;
+        listeners.forEach((fn) => fn());
+      });
+      act(() => {
+        wide = false;
+        listeners.forEach((fn) => fn());
+      });
+
+      expect(screen.queryByRole("group", { name: "Tags" })).toBeNull();
+    });
+
+    it("closes again when the button is pressed a second time", async () => {
+      await show(x, y);
+      const button = screen.getByRole("button", { name: "Tags" });
+      await userEvent.click(button);
+      await userEvent.click(button);
+
+      expect(screen.queryByRole("group", { name: "Tags" })).toBeNull();
+    });
   });
 
   describe("an empty Library", () => {

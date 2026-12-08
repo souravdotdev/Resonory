@@ -29,15 +29,16 @@ Internal shorthand (never page copy): "mymind makes you search. Resonory finds y
 ## Capabilities and Constraints
 
 - **Resurfacing forms:**
-  - **Related Items** (V1): open one Item and see the similar ones.
-  - **Rediscover digest** (V1): a weekly email of a few forgotten Items.
-  - **Reminder** (V1.x, shown as "Next"): an Item comes back at a moment the User chose.
-  - **Cue** (V1.x, shown as "Next"): while the User searches or browses, a small card says they already saved things on this topic.
+  - **Related Items** (V1): open or save one Item and see the similar ones.
+  - **Cue** (V1.1, shown as "Next"): while the User searches or browses, a small card says they already saved things on this topic.
+  - **Reminder** (V1.2, shown as "Next"): an Item comes back at a moment the User chose.
 - **V1 capture:** a Chrome/Chromium browser extension, one click on the current tab — the only way to save. The extension sends the already-rendered page along with its address, so capture works even on pages that block a server-side fetch (bot-walled or login-gated sites). Async processing detects the type, gets the title, description and thumbnail, and extracts the text. Items also get AI tags, which the User can add to or remove, plus manual tags, semantic search, and a grid library filtered by tag. Covers five Item types: Article, Post, Link, Video and Audio.
 - **No folders, ever.** Organisation is tags only.
-- **Not in V1:** Firefox/Safari extensions, saving a link without opening it, Cues, Reminders, uploads, and mobile apps (no extension exists on mobile, so there's no V1 capture path there).
+- **Not in V1:** Firefox/Safari extensions, saving a link without opening it, Cues, Reminders, and mobile apps (no extension exists on mobile, so there's no V1 capture path there).
+- **Never planned:** uploads, text notes and shareable spaces. [The roadmap](docs/roadmap.md) has the version plan.
 - **Waitlist:** email only. The promise is two emails, nothing else: a welcome email when you join and one when early access opens. A Waitlist Entry stores the email, its source and the signup time.
-- **Undecided:** pricing amounts, the launch date, and the free tier's limits.
+- **Business model:** V1 is a public paid launch. Free Users get every feature with a capped Library; paid removes the cap.
+- **Undecided:** pricing amounts, the launch date, and the free tier's cap.
 
 ## Brand Commitments
 
@@ -46,7 +47,7 @@ Internal shorthand (never page copy): "mymind makes you search. Resonory finds y
   - `#131211`: the ground.
   - `#FCFCFC`: the accent (off-white): the one primary action and an Item coming back. Also primary text.
   - Greys `#9E9E9E`, `#858585` and `#636363` for lesser text; translucent white for edges and hovers.
-- **Fonts:** Resonory Primary (self-hosted under the founder's licence) for every sentence and headline, and Geist Mono for recorded values in the product. Marketing pages use Resonory Primary alone, and no surface uses a script face (the waitlist's Caveat line is retired).
+- **Fonts:** Resonory Primary (self-hosted under the founder's licence) for every sentence, headline and recorded value. No surface uses a monospace or a script face (the waitlist's Caveat line is retired).
 - **Logo:** "a note and its echo": two identical pills, the second offset down and to the right, their overlap cut out. One solid colour only: `#FCFCFC` on dark, `#131211` on light. The kit (symbol, horizontal and stacked lockups, app icon and favicons, in SVG, PDF, PNG and WebP) is in `assets/Resonory-Logo-v2/`, with construction and usage rules in its `README.txt` and in DESIGN.md's Logo section.
 
   **Known gap:** only the waitlist (page, icons, share image and Welcome email) uses the new logo; the old kit in `assets/Resonory-Logo/` and the extension's logo files stay until it moves.
