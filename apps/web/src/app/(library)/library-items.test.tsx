@@ -110,6 +110,62 @@ describe("LibraryItems", () => {
     expect(endSession).not.toHaveBeenCalled();
   });
 
+  it("offers a Try again action on that toast, which loads the Library again and takes the toast away", async () => {
+    fetchItems.mockRejectedValueOnce(new ApiError("Something broke", "internal"));
+    fetchItems.mockResolvedValue(list);
+    renderPage();
+    await waitFor(() => expect(errorToastTexts()).toHaveLength(1));
+
+    await userEvent.setup().click(screen.getByRole("button", { name: "Try again" }));
+
+    expect(await screen.findByText("Why we forget what we read")).toBeTruthy();
+    await waitFor(() => expect(toastTexts()).toEqual([]));
+    expect(fetchItems).toHaveBeenCalledTimes(2);
+  });
+
+  it("shows the empty Library when the retry finds no Items", async () => {
+    fetchItems.mockRejectedValueOnce(new ApiError("Something broke", "internal"));
+    fetchItems.mockResolvedValue(empty);
+    renderPage();
+    await waitFor(() => expect(errorToastTexts()).toHaveLength(1));
+
+    await userEvent.setup().click(screen.getByRole("button", { name: "Try again" }));
+
+    expect(await screen.findByRole("heading", { name: /nothing saved yet/i })).toBeTruthy();
+    await waitFor(() => expect(errorToastTexts()).toEqual([]));
+  });
+
+  it("still shows a toast when a retry fails as fast as a local API answers, one at a time", async () => {
+    // Each try fails about 20ms after it starts: inside the window in which the last try's toast is removed.
+    fetchItems.mockImplementation(
+      () =>
+        new Promise((_, reject) =>
+          setTimeout(() => reject(new ApiError("Something broke", "internal")), 20),
+        ),
+    );
+    renderPage();
+    await waitFor(() => expect(errorToastTexts()).toHaveLength(1));
+
+    await userEvent.setup().click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(fetchItems).toHaveBeenCalledTimes(2));
+    // Long enough for the last try's toast to have been removed, and for the retry's to have shown.
+    await new Promise((resolve) => setTimeout(resolve, 400));
+
+    expect(errorToastTexts()).toEqual([expect.stringMatching(/couldn't load/i)]);
+  });
+
+  it("raises no error toast for a retry's first look, only if it fails", async () => {
+    fetchItems.mockRejectedValueOnce(new ApiError("Something broke", "internal"));
+    fetchItems.mockReturnValue(new Promise(() => {}));
+    renderPage();
+    await waitFor(() => expect(errorToastTexts()).toHaveLength(1));
+
+    await userEvent.setup().click(screen.getByRole("button", { name: "Try again" }));
+
+    // While the retry is in flight the old toast is gone and no new one has been raised.
+    await waitFor(() => expect(toastTexts()).toEqual([]));
+  });
+
   describe("an empty Library", () => {
     it("tells a new User the Library is empty and why, with the way to get the extension", async () => {
       fetchItems.mockResolvedValue(empty);
