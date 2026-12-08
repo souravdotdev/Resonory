@@ -8,10 +8,10 @@
   /* The waitlist illustrations' own steps: tab strip #1a1918, toolbar and active tab #262422, window
      body #232120, the page Soft, and the extension button #33302d. The page is the ground, no plate. */
   --ss-canvas: #1a1918;
-  --ss-surface: #181716;
+  --ss-surface: var(--color-surface-soft);
   --ss-chrome: #262422;
-  --ss-raised: #201f1d;
-  --ss-well: #131211;
+  --ss-raised: var(--color-surface-strong);
+  --ss-well: var(--color-canvas);
   --ss-line: rgb(255 255 255 / 0.1);
   --ss-line-faint: rgb(255 255 255 / 0.06);
   --ss-ink-1: rgb(255 255 255 / 0.04);
@@ -20,17 +20,17 @@
   --ss-ink-4: rgb(255 255 255 / 0.14);
   --ss-ink-5: rgb(255 255 255 / 0.2);
   /* Primary, Secondary, Tertiary. */
-  --ss-text-strong: #fcfcfc;
+  --ss-text-strong: var(--color-text-heading);
   --ss-text: #9e9e9e;
   --ss-text-faint: #858585;
   --ss-icon: #9e9e9e;
   --ss-icon-faint: #636363;
   /* The one accent is off-white. Green means success, here a saved page. */
-  --ss-accent: #fcfcfc;
-  --ss-accent-2: #fcfcfc;
+  --ss-accent: var(--color-accent);
+  --ss-accent-2: var(--color-accent);
   --ss-accent-soft: rgb(255 255 255 / 0.12);
-  --ss-accent-text: #fcfcfc;
-  --ss-success: #00c972;
+  --ss-accent-text: var(--color-accent);
+  --ss-success: var(--color-success);
   --ss-font:
     var(--font-resonory-primary), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Helvetica,
     Arial, sans-serif;
@@ -38,7 +38,6 @@
   --ss-radius-md: 10px;
   --ss-radius-lg: 14px;
   --ss-radius-window: 14px;
-  --si-ease: cubic-bezier(0.32, 0.72, 0, 1);
   background: transparent;
   overflow: hidden;
 }
@@ -53,11 +52,11 @@
   /* It steps back to 40% when the time card comes forward, and drops out of the crop to start over. */
   will-change: transform;
   transition:
-    opacity 0.3s ease,
-    transform 600ms var(--si-ease);
+    opacity 300ms var(--ease-spring),
+    transform 600ms var(--ease-spring);
   border: 1px solid rgb(255 255 255 / 0.06);
   background: #232120;
-  box-shadow: 0 24px 48px -24px rgb(0 0 0 / 0.9);
+  box-shadow: var(--shadow-illustration-panel);
 }
 
 .si .ss-stage[data-layout="compact"] .si-win {
@@ -79,7 +78,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   opacity: 0;
-  transition: opacity 300ms var(--si-ease);
+  transition: opacity 300ms var(--ease-spring);
 }
 
 .si-tab > span[data-on] {
@@ -115,7 +114,7 @@
   gap: 6px;
   min-width: 0;
   opacity: 0;
-  transition: opacity 200ms var(--si-ease);
+  transition: opacity 200ms var(--ease-spring);
 }
 
 .si-addr__layer[data-on] {
@@ -149,7 +148,7 @@
   border-radius: 6px;
   background: #33302d;
   color: var(--ss-text-strong);
-  transition: transform 300ms var(--si-ease);
+  transition: transform 300ms var(--ease-spring);
 }
 
 .si-ext[data-pressed] {
@@ -179,8 +178,8 @@
   /* A page keeps its own layer, so its words don't hop as the move ends. */
   will-change: transform;
   transition:
-    opacity 300ms var(--si-ease),
-    transform 300ms var(--si-ease);
+    opacity 300ms var(--ease-spring),
+    transform 300ms var(--ease-spring);
 }
 
 .si-page[data-on] {
@@ -256,7 +255,7 @@
 /* Body copy: Body on Soft, quiet beside the headline and the Cue. */
 .si-body {
   margin: 0;
-  color: rgb(240 240 240 / 0.74);
+  color: var(--color-text-body);
   font-size: 13px;
   line-height: 20px;
 }
@@ -275,7 +274,7 @@
 
 /* The extension popup, as the waitlist draws it: the canvas, a hairline of white at 10%, a notch. */
 .si-popup {
-  --ss-popover-bg: #131211;
+  --ss-popover-bg: var(--color-canvas);
   position: absolute;
   top: 92px;
   right: 22px;
@@ -306,7 +305,7 @@
   height: 10px;
   border-top: 1px solid rgb(255 255 255 / 0.1);
   border-left: 1px solid rgb(255 255 255 / 0.1);
-  background: #131211;
+  background: var(--color-canvas);
   transform: rotate(45deg);
 }
 
@@ -338,7 +337,7 @@
 
 /* The gap between the save and the search: a card, on the stage, over the receded window. */
 .si-time {
-  --ss-popover-bg: #201f1d;
+  --ss-popover-bg: var(--color-surface-strong);
   position: absolute;
   top: 190px;
   left: 150px;
@@ -384,7 +383,7 @@
 /* The Cue, built as the waitlist builds it: Raised fill, 12px radius, no edge, a soft drop shadow, the
    Item's own photo, the mark and a line, the title in Secondary. It overlaps the page top-right. */
 .si-cue {
-  --ss-popover-bg: #201f1d;
+  --ss-popover-bg: var(--color-surface-strong);
   position: absolute;
   top: 98px;
   right: 22px;
