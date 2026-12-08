@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${resonoryPrimary.variable}`}>
+    <html lang="en" className={resonoryPrimary.variable}>
       <body className="min-h-dvh bg-canvas font-sans text-text-heading antialiased">
         {children}
         <Toaster />
