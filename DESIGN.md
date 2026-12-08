@@ -551,7 +551,13 @@ A section at the foot of the detail panel: the heading "Related Items" in `headi
 
 ### Empty state
 
-When the Library has no Items, or a Tag filter matches none, the grid's place holds a centred column up to 400px wide, 96px from the top: one line in `display` (Resonory Primary 525, 32/38) in Primary ("Nothing saved yet." or "Nothing tagged that yet."), a sentence in `body` Secondary 12px below saying what to do next, and, for the empty Library, a secondary "Save your first link" button 24px below (the top bar's Save stays the one off-white fill). No illustration, no icon in a circle.
+When the Library has no Items, or a Tag filter matches none, the grid's place holds a centred column up to 400px wide, 96px from the top (48px below 640px): one line in `display` (Resonory Primary 525, 32/38) in Primary, then a sentence in `body` Secondary 12px below saying what to do next.
+
+- **Empty Library, first run** (a new User): "Nothing saved yet." and a sentence saying Items are saved with the Resonory extension for Chrome, then a secondary "Add to Chrome" button 24px below (the top bar's Save stays the one off-white fill), and, 40px below that, one line in `body-sm` Tertiary on Resurfacing ("Later, Resonory brings back the ones you forgot, at the moment they're useful."). The four parts rise 12px in turn on arrival, 600ms on the spring, 60ms apart; under reduced motion they are simply there. The button opens the extension's Chrome Web Store listing in a new tab; until a listing exists (`CHROME_WEB_STORE_URL` in `apps/web/src/app/(library)/extension-link.ts` is null) it shows "The Resonory extension isn't on the Chrome Web Store yet." as a `body-sm` Tertiary status line beneath it.
+- **Empty Library, had Items** (a User who deleted them all): the quieter version, still: "Nothing here.", one line ("Items you save with the Chrome extension will show up here.") and a ghost "Get the extension" button. No Resurfacing line. The two are told apart per browser: the Library remembers, in `localStorage` under the User's id, that it has shown an Item (`had-items.ts`); another browser or device, or cleared storage, shows the first run again.
+- **No Tag match:** "Nothing tagged that yet." and its sentence, with no button.
+
+No illustration, no icon in a circle. The Library's list replaces the empty state as soon as an Item exists: the empty Library looks again when the window regains focus and every 10 seconds.
 
 ### Delete-confirm dialog
 
