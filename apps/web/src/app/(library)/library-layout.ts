@@ -23,7 +23,7 @@ const CARD_PADDING_Y = 24;
 /** The gap between rows: `gap-2`. */
 const ROW_GAP = 8;
 /** Each row's height: the line height of its text (`leading-4` is 16, `leading-5` is 20). */
-const BADGE_ROW_HEIGHT = 16;
+const BADGE_ROW_HEIGHT = 20;
 const TITLE_LINE_HEIGHT = 20;
 const BODY_LINE_HEIGHT = 20;
 const TAG_ROW_HEIGHT = 20;

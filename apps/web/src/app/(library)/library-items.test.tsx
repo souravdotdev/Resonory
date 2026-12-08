@@ -203,15 +203,23 @@ describe("LibraryItems", () => {
       const item = within(screen.getByRole("article"));
       expect(item.getByText("Why we forget")).toBeTruthy();
       expect(item.getByText("Article")).toBeTruthy();
-      expect(item.getByText("example.com")).toBeTruthy();
       expect(item.getByText("Memory and reading.")).toBeTruthy();
-      expect(item.getByText("saved in March")).toBeTruthy();
+      expect(item.getByText("March 15 2026")).toBeTruthy();
     });
 
-    it("adds the year to the month once the Item isn't from this year", async () => {
-      await show(card({ createdAt: "2024-11-15T12:00:00.000Z" }));
+    it("shows the exact day the Item was saved, with the year, whatever year it is", async () => {
+      await show(card({ createdAt: "2024-11-05T12:00:00.000Z" }));
 
-      expect(screen.getByText("saved in November 2024")).toBeTruthy();
+      expect(screen.getByText("November 5 2024")).toBeTruthy();
+    });
+
+    it("makes the source domain a link that opens the Source URL in a new tab", async () => {
+      await show(card({ title: "T", sourceUrl: "https://www.example.com/forgetting" }));
+
+      const link = within(screen.getByRole("article")).getByRole("link", { name: /example\.com/ });
+      expect(link.getAttribute("href")).toBe("https://www.example.com/forgetting");
+      expect(link.getAttribute("target")).toBe("_blank");
+      expect(link.getAttribute("rel")).toContain("noopener");
     });
 
     it("lists Items newest first", async () => {
@@ -255,7 +263,7 @@ describe("LibraryItems", () => {
 
       const [p, f, g] = screen.getAllByRole("article").map((a) => within(a));
       expect(p!.getByText("Processing")).toBeTruthy();
-      expect(p!.queryByText(/saved in/)).toBeNull();
+      expect(p!.queryByText(/\d{4}$/)).toBeNull();
       expect(f!.getByText("The page needs a login.")).toBeTruthy();
       expect(g!.getByText("Couldn't save this page")).toBeTruthy();
     });

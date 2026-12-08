@@ -1,3 +1,4 @@
+import { ArrowUpRight } from "@phosphor-icons/react";
 import type { ItemCard } from "@resonory/shared/schemas/items";
 import { itemTypeLabel } from "@/lib/item-type-label";
 import { cardMeta } from "./item-card-meta";
@@ -44,9 +45,16 @@ export function ItemCardView({ item, rise }: { item: ItemCard; rise?: number }) 
               {type}
             </span>
           )}
-          <span className="truncate text-[12px] leading-4 text-text-muted">
-            {sourceDomain(item.sourceUrl)}
-          </span>
+          <a
+            href={item.sourceUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            title={item.sourceUrl}
+            className="flex min-w-0 items-center gap-1 rounded-[4px] text-[13px] leading-5 font-medium text-text-heading underline decoration-text-muted underline-offset-4 outline-offset-2 outline-text-heading hover:decoration-text-heading focus-visible:outline-2 focus-visible:outline-solid"
+          >
+            <span className="truncate">{sourceDomain(item.sourceUrl)}</span>
+            <ArrowUpRight size={14} aria-hidden className="shrink-0" />
+          </a>
         </div>
         {item.title ? (
           <h2 className="line-clamp-3 text-[14px] leading-5 font-[550] tracking-[-0.015em]">
