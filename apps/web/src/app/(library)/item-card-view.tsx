@@ -44,7 +44,7 @@ export function ItemCardView({ item, rise }: { item: ItemCard; rise?: number }) 
               {type}
             </span>
           )}
-          <span className="truncate font-mono text-[11px] leading-4 text-text-muted">
+          <span className="truncate text-[12px] leading-4 text-text-muted">
             {sourceDomain(item.sourceUrl)}
           </span>
         </div>
@@ -53,9 +53,7 @@ export function ItemCardView({ item, rise }: { item: ItemCard; rise?: number }) 
             {item.title}
           </h2>
         ) : (
-          <h2 className="truncate font-mono text-[11px] leading-4 text-text-secondary">
-            {item.sourceUrl}
-          </h2>
+          <h2 className="truncate text-[12px] leading-4 text-text-secondary">{item.sourceUrl}</h2>
         )}
         {item.description && (
           <p className="line-clamp-2 text-[13px] leading-5 text-text-secondary">
@@ -77,9 +75,7 @@ export function ItemCardView({ item, rise }: { item: ItemCard; rise?: number }) 
             )}
           </ul>
         )}
-        <p
-          className={`font-mono text-[11px] leading-4 text-text-muted ${meta.processing ? "lg-pulse" : ""}`}
-        >
+        <p className={`text-[12px] leading-4 text-text-muted ${meta.processing ? "lg-pulse" : ""}`}>
           {meta.text}
         </p>
       </div>

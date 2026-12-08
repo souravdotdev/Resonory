@@ -87,7 +87,7 @@ export function LibrarySearchField({
         {!hasText && !focused && (
           <kbd
             aria-hidden
-            className="pointer-events-none absolute top-1/2 right-3 grid h-[22px] min-w-[22px] -translate-y-1/2 place-items-center rounded-[6px] border border-hairline bg-surface-strong px-1.5 font-mono text-[13px] leading-5 text-text-secondary"
+            className="pointer-events-none absolute top-1/2 right-3 grid h-[22px] min-w-[22px] -translate-y-1/2 place-items-center rounded-[6px] border border-hairline bg-surface-strong px-1.5 text-[13px] leading-5 text-text-secondary"
           >
             /
           </kbd>

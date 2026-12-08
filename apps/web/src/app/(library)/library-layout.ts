@@ -33,7 +33,7 @@ const PICTURE_RATIO = 9 / 16;
 /** The most lines the title and the description clamp to (`line-clamp-3`, `line-clamp-2`). */
 const TITLE_MAX_LINES = 3;
 const BODY_MAX_LINES = 2;
-// A rough width of one character at each text size (14px title, 13px body, 11px mono meta), for how many lines a text takes.
+// A rough width of one character at each text size (14px title, 13px body, 12px meta), for how many lines a text takes.
 const TITLE_CHAR_WIDTH = 7.4;
 const BODY_CHAR_WIDTH = 6.6;
 const META_CHAR_WIDTH = 6.6;

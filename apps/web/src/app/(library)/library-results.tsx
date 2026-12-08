@@ -13,7 +13,7 @@ export function clearLabel(searching: boolean, filtered: boolean): string {
 
 /**
  * The heading row (DESIGN.md "Library"): "All Items", "Untagged", the Tag's name or `Results for “<query>”`,
- * the result count in mono (a polite status, so a change to "0 Items" is announced), "in <filter>" when a
+ * the result count in Resonory Primary (a polite status, so a change to "0 Items" is announced), "in <filter>" when a
  * search and a filter are both on, and a quiet "Show all" / "Clear search" / "Clear" when anything is on.
  * `trailing` is whatever sits at the row's right (the narrow screens' Tags button).
  *
@@ -41,11 +41,7 @@ export function LibraryHeading({
       {hasResults && (
         <h1 className="text-[20px] leading-[26px] font-[525] text-text-heading">{title}</h1>
       )}
-      <p
-        role="status"
-        aria-live="polite"
-        className="font-mono text-[13px] leading-5 text-text-muted"
-      >
+      <p role="status" aria-live="polite" className="text-[13px] leading-5 text-text-muted">
         {itemCount(count)}
       </p>
       {hasResults && searching && filter !== null && (

@@ -35,7 +35,7 @@ function FilterRow({
         className={ROW}
       >
         <span className="min-w-0 flex-1 truncate">{label}</span>
-        <span className="font-mono text-[12px] text-text-muted">{count}</span>
+        <span className="text-[12px] text-text-muted">{count}</span>
       </button>
     </li>
   );
