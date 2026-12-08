@@ -121,7 +121,7 @@ _Avoid_: Items queue, the queue, AI queue
 ### Resurfacing
 
 **Resurfacing**:
-Bringing a forgotten Item back to the User at a moment it's likely to be useful. Cues, Related Items, the Rediscover digest and Reminders are its four forms.
+Bringing a forgotten Item back to the User at a moment it's likely to be useful. Cues, Related Items and Reminders are its three forms.
 _Avoid_: Recommendation, feed
 
 **Cue**:
@@ -129,13 +129,13 @@ A Resurfacing triggered by what the User is doing outside Resonory, such as a se
 _Avoid_: Nudge, suggestion, notification, reminder
 
 **Related Items**:
-Items similar in meaning to the one the User is looking at inside Resonory.
-_Avoid_: Recommendations, similar posts
-
-**Rediscover digest**:
-A periodic email that brings back a few Items the User hasn't looked at in a while.
-_Avoid_: Newsletter, summary, recap
+Items similar in meaning to the one the User is looking at inside Resonory, or has just saved.
+_Avoid_: Recommendations, similar posts, echo
 
 **Reminder**:
 A Resurfacing at a moment the User chose for an Item.
 _Avoid_: Cue, alarm, alert
+
+**Research trail**:
+Items a User saved in one sitting about the same thing, grouped by Resonory so they can pick it up later.
+_Avoid_: Collection, folder, space, session

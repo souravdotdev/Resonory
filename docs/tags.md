@@ -127,7 +127,7 @@ Ownership doesn't depend on the use cases alone: `item_tags` has composite forei
 - **Tagging from the extension**, at save time or later. The API refuses API keys on these routes on purpose (see above).
 - **Renaming, deleting and merging Tags.** Renaming onto an existing name would hit `tags_user_id_name_unique`, so a rename will need a merge rule.
 - **Searching by Tag, built in the web Library.** The Library's search field matches the words in an Item's Tags, in the browser over the whole Library: each Tag counts as its Tag name and as the words in it (hyphens read as spaces), so "machine learning" finds `machine-learning` (`apps/web/src/app/(library)/library-search.ts`). There is no server search.
-- **Filtering Items by Tag on the server** (roadmap item 9). The web Library already filters by Tag in the browser, from a rail of the User's Tags with counts, over the whole Library `GET /items` returns (root ADR 0008); a server-side filter waits on #225. The `item_tags_tag_id_idx` index already serves "every Item with this Tag".
+- **Filtering Items by Tag on the server** (the [roadmap](./roadmap.md)'s V1.0). The web Library already filters by Tag in the browser, from a rail of the User's Tags with counts, over the whole Library `GET /items` returns (root ADR 0008); a server-side filter waits on #225. The `item_tags_tag_id_idx` index already serves "every Item with this Tag".
 
 ## AI tagging
 

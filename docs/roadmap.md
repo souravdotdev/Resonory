@@ -1,54 +1,78 @@
 # Feature Roadmap
 
-Versions match the [product plan](../product-plan.md). Resonory is a mymind-style "save anything, never organise" library whose differentiator is **Resurfacing**: bringing forgotten saves back when they're relevant.
+Versions match the [product plan](../product-plan.md). Resonory is a "save anything, never organise" library whose differentiator is **Resurfacing**: bringing forgotten saves back when they're relevant. Saving happens through the browser extension ([ADR 0007](./adr/0007-v1-capture-is-a-browser-extension-not-paste-a-link.md)). Organisation is Tags only: no folders, no Collections.
 
-## V1 — Launch (web app)
+## V1.0 — Save and find (public paid launch)
 
-1. **Accounts** — Google sign-in
-2. **Link capture** — paste any URL (article, X post, Instagram post, YouTube video, PDF link, any page); every Item starts from a URL
-3. **Async processing** — Item type, title, description, Thumbnail, readable text
-4. **AI tags + manual tags** — no folders, no Collections. Manual tags are built ([Tags](./tags.md)), and so is AI tagging of newly Ready Items ([Tags → AI tagging](./tags.md#ai-tagging), issue #176, including deleting Tags only the AI used)
-5. **Embeddings** for every Item
-6. **Semantic search** — find by meaning, including related-but-not-matching Items
-7. **Related Items** — similar saves shown on every Item and right after saving
-8. **Rediscover digest** — weekly email of forgotten Items
-9. **Grid view UI**, filterable by tag
+Target: about 8–10 weeks from December 2026.
 
-## V1.x — Cues (the differentiator)
+| Feature                                                    | State                                |
+| ---------------------------------------------------------- | ------------------------------------ |
+| Google sign-in                                             | Built                                |
+| Chrome extension: one-click save of the current page       | Built                                |
+| Processing: Item type, title, description, Thumbnail, Text | Built                                |
+| AI tagging                                                 | Built ([Tags](./tags.md#ai-tagging)) |
+| Library grid with word search and Tag filter               | In review (PR #288)                  |
+| Add and remove Tags in the web app                         | API built, no screen                 |
+| Delete an Item in the web app                              | API built, no screen (#232)          |
+| Connect the extension without creating an API key by hand  | Not built                            |
+| Chrome Web Store listing                                   | Not built                            |
+| Item view                                                  | Not built                            |
+| Embeddings and search by meaning                           | Not built                            |
+| Related Items, on the Item view and right after saving     | Not built                            |
+| Billing and a capped free tier (cap and price undecided)   | Not built                            |
+| User deletion with its permanent purge                     | Not built                            |
 
-10. **Chrome extension** — one-click save from any page
-11. **Cues** — the extension notices your search queries and page titles and surfaces matching saved Items (badge + rate-limited corner card)
-12. **Cue feedback** — "not useful" to tune matching
-13. **Reminders** — pick a moment for an Item to come back
-14. **Uploads** — images, PDFs, documents
-15. **Text notes** — Items with no Source URL
-16. **Saving highlighted text** — capture a highlight + backlink to its source
-17. **Richer Text** — speech-to-text for Videos and Audio without captions, captions beyond YouTube (Vimeo, TikTok, Instagram), podcast transcripts from RSS (`podcast:transcript`), dedicated Post extractors beyond X (Reddit, LinkedIn, Bluesky, Mastodon, Threads)
+## V1.1 — It finds you (about 4 weeks after V1.0)
 
-## V2 — Knowledge graph
+- **Search Cues:** when a search on Google, Bing or DuckDuckGo matches something saved, show it in a panel beside the results, or as a desktop notification if the User prefers. Free Users get Cues too.
+- **Cue feedback:** "not useful", to tune matching.
 
-18. **Topic clustering** across the library
-19. **Graph view** of how Items connect
-20. **Smart spaces** — auto-grouped topics, never folders you maintain
-21. **Bidirectional links** between Items
-22. **Duplicate detection**
+## V1.2 — More ways back
 
-## V3 — Capture everywhere
+- **"Already saved" marker:** the extension icon shows that the current page is in the Library. The check runs on the User's computer, so addresses aren't sent. Chrome will warn that the extension can read browsing history.
+- **Reminders:** by email or browser notification, the User's choice.
+- **Cues from page titles,** opt-in ([ADR 0002](./adr/0002-cues-send-only-search-queries-and-page-titles.md)).
 
-23. **Mobile apps** (iOS, Android) with **share sheet** capture
-24. **Safari and Firefox extensions**
-25. **AI summaries (TL;DR)**
-26. **Text recognition from images (OCR)**
-27. **Import tools** — browser bookmarks, Pocket export, Pinterest, Instagram
-28. **Save entire articles** (reader-mode archive) and full-page screenshots
+## V1.3 — Your moment with it
 
-## Later — long tail
+- Save highlighted text
+- A one-line "why I saved it" note
+- The moment in a video
 
-- Search by date/brand/colour, pins / top of mind, focus mode
-- Recipe, product and handwriting recognition
-- Shareable spaces (public read-only links)
+## V2 — Use what you saved
+
+- **Research trails:** Items saved in one sitting about the same thing, grouped automatically
+- **Ask your Library:** answers written only from the User's own saves, with sources
+- **Basic analytics:** how much was saved, resurfaced and opened. Recording opens starts here, not earlier.
+
+## V3 — Everywhere, and kept
+
+- A kept copy of each saved page
+- Mobile apps with share sheet capture
+- Safari and Firefox extensions
+- Import tools (browser bookmarks and others)
+- AI summaries
+- Richer Text: speech-to-text, captions beyond YouTube, podcast transcripts, more Post extractors
+
+## Later
+
+- Search by date, brand or colour
+- Recipe, product, handwriting and image-text recognition
+- Pins, focus mode
 - Offline access, Apple Shortcuts and widgets
+
+## Removed
+
+Decided in December 2026, so they aren't proposed again without a new reason:
+
+- Weekly Rediscover digest email
+- New-tab rediscovery
+- Graph view and links between Items
+- Uploads and text notes
+- Shareable spaces
+- Topic clustering, Smart spaces and duplicate detection (Research trails and the "already saved" marker cover the need)
 
 ## Not a version — day-one principles
 
-**Privacy-first, no ads, no tracking.** It shapes the data model and business model from V1: private storage with expiring links, data scoped to each User, real User deletion, and an extension that sends only search queries and page titles ([ADR 0002](./adr/0002-cues-send-only-search-queries-and-page-titles.md)).
+**Privacy-first, no ads, no tracking.** It shapes the data model and business model from V1: private storage with expiring links, data scoped to each User, real User deletion, and Cues that send only search queries and page titles ([ADR 0002](./adr/0002-cues-send-only-search-queries-and-page-titles.md)).
