@@ -4,10 +4,12 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@resonory/ui/button";
 import { CreateItemSchema } from "@resonory/shared/schemas/items";
-import { createItem } from "@/lib/api";
+import { ApiError, createItem } from "@/lib/api";
+import { useSession } from "../session-gate";
 
 export function SaveForm() {
   const router = useRouter();
+  const { endSession } = useSession();
   const [url, setUrl] = useState("");
   const [status, setStatus] = useState<"idle" | "saving" | "error">("idle");
   const [error, setError] = useState<string | null>(null);
@@ -32,6 +34,11 @@ export function SaveForm() {
       router.push("/");
       router.refresh();
     } catch (err) {
+      // The Session has ended: sign in again and come back here, rather than a form error.
+      if (err instanceof ApiError && err.code === "unauthorized") {
+        endSession();
+        return;
+      }
       setStatus("error");
       setError(err instanceof Error ? err.message : "Something went wrong");
       return;

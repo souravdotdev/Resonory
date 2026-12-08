@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 const push = vi.fn();
@@ -8,9 +8,18 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push, refresh }),
 }));
 
-const createItem = vi.fn();
-vi.mock("@/lib/api", () => ({ createItem: (url: string) => createItem(url) }));
+// The Session gate owns the check; the form only needs the way to tell it the Session has ended.
+const endSession = vi.fn();
+vi.mock("../session-gate", () => ({ useSession: () => ({ endSession }) }));
 
+// `ApiError` stays real so the form reads the same error codes as the app.
+const createItem = vi.fn();
+vi.mock("@/lib/api", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/api")>()),
+  createItem: (url: string) => createItem(url),
+}));
+
+const { ApiError } = await import("@/lib/api");
 const { SaveForm } = await import("./save-form");
 
 describe("SaveForm", () => {
@@ -18,6 +27,7 @@ describe("SaveForm", () => {
     push.mockClear();
     refresh.mockClear();
     createItem.mockReset();
+    endSession.mockClear();
   });
 
   it("saves the pasted URL and navigates back to the feed", async () => {
@@ -43,6 +53,31 @@ describe("SaveForm", () => {
 
     expect(await screen.findByText("Failed to save item")).toBeTruthy();
     expect(push).not.toHaveBeenCalled();
+  });
+
+  it("ends the Session and goes to sign-in when the API says it has ended, with no form error", async () => {
+    createItem.mockRejectedValue(new ApiError("Sign in to continue", "unauthorized"));
+    const user = userEvent.setup();
+    render(<SaveForm />);
+
+    await user.type(screen.getByPlaceholderText("Paste a link…"), "https://example.com/article");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(endSession).toHaveBeenCalledTimes(1));
+    expect(screen.queryByText("Sign in to continue")).toBeNull();
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("still shows the form error for another API failure", async () => {
+    createItem.mockRejectedValue(new ApiError("Too many requests", "rate_limited"));
+    const user = userEvent.setup();
+    render(<SaveForm />);
+
+    await user.type(screen.getByPlaceholderText("Paste a link…"), "https://example.com/article");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(await screen.findByText("Too many requests")).toBeTruthy();
+    expect(endSession).not.toHaveBeenCalled();
   });
 
   it("trims spaces from the pasted link before saving", async () => {
