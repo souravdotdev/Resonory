@@ -1,0 +1,171 @@
+/*
+ * Show it back: the pile of saved Items and the one that comes back. The waitlist's Item card look
+ * (Raised fill, 12px radius, no edge, a soft drop shadow, a photograph, Resonory Primary, no mono). The
+ * lit state is colour, lift and a dot; never an outline or a glow. Every move is opacity, transform or colour,
+ * on the spring. Under reduced motion base.css removes the animation and transition, and the rules below
+ * are written so the resting state is the final one: lit, in place, dot risen.
+ */
+
+.sib-pile {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  max-width: 400px;
+  margin-inline: auto;
+}
+
+.sib-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--color-surface-strong);
+  box-shadow: var(--shadow-illustration-panel);
+  /* The pile is a loose stack, not a grid. */
+  transform: translateX(calc((var(--i) - 1) * 14px));
+  animation: sib-drop 600ms var(--ease-spring) both;
+  animation-delay: calc(var(--i) * 80ms);
+}
+
+.sib-photo {
+  width: 64px;
+  height: 64px;
+  flex: none;
+  border-radius: 8px;
+  object-fit: cover;
+  /* At rest every saved Item is dim and without colour; the one that comes back regains both. */
+  filter: grayscale(1);
+  opacity: 0.5;
+}
+
+.sib-text {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sib-title {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 550;
+  color: var(--color-text-muted);
+}
+
+.sib-meta {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-text-faint);
+}
+
+.sib-dot {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  opacity: 0;
+  transform: translateY(6px);
+}
+
+/* The lit pile: after the cards have dropped in, the one marked back comes back (animations, so they
+   run on arrival; each holds its last frame). */
+.sib-pile[data-lit] .sib-card[data-back] {
+  animation:
+    sib-drop 600ms var(--ease-spring) 80ms both,
+    sib-lift 900ms var(--ease-spring) 1100ms forwards;
+}
+
+.sib-pile[data-lit] .sib-card[data-back] .sib-photo {
+  animation: sib-colour 900ms var(--ease-spring) 1100ms forwards;
+}
+
+.sib-pile[data-lit] .sib-card[data-back] .sib-title {
+  animation: sib-title 900ms var(--ease-spring) 1100ms forwards;
+}
+
+.sib-pile[data-lit] .sib-card[data-back] .sib-meta {
+  animation: sib-meta 900ms var(--ease-spring) 1100ms forwards;
+}
+
+.sib-pile[data-lit] .sib-card[data-back] .sib-dot {
+  animation: sib-dot 900ms var(--ease-spring) 1300ms forwards;
+}
+
+@keyframes sib-lift {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes sib-colour {
+  to {
+    filter: none;
+    opacity: 1;
+  }
+}
+
+@keyframes sib-title {
+  to {
+    color: var(--color-text-heading);
+  }
+}
+
+@keyframes sib-meta {
+  to {
+    color: var(--color-text-secondary);
+  }
+}
+
+@keyframes sib-dot {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Reduced motion: nothing moves, and the pile shows its final state, already lit. */
+@media (prefers-reduced-motion: reduce) {
+  .sib-pile[data-lit] .sib-card[data-back] {
+    transform: translateY(-5px);
+  }
+  .sib-pile[data-lit] .sib-card[data-back] .sib-photo {
+    filter: none;
+    opacity: 1;
+  }
+  .sib-pile[data-lit] .sib-card[data-back] .sib-title {
+    color: var(--color-text-heading);
+  }
+  .sib-pile[data-lit] .sib-card[data-back] .sib-meta {
+    color: var(--color-text-secondary);
+  }
+  .sib-pile[data-lit] .sib-card[data-back] .sib-dot {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes sib-drop {
+  from {
+    opacity: 0;
+    transform: translateX(calc((var(--i) - 1) * 14px)) translateY(-12px) scale(0.96);
+  }
+}
+
+@media (min-width: 1024px) {
+  .sib-pile {
+    margin-inline: 0;
+  }
+}
