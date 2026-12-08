@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { FORCED, type Forced } from "./library-view";
+import { FORCED, type Forced } from "./states";
 import { Harness } from "./harness";
 
 export const metadata: Metadata = { title: "Prototype: empty first-run Library" };

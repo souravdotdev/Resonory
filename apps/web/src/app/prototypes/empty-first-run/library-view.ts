@@ -4,21 +4,12 @@ import { useCallback, useEffect, useState } from "react";
 import { ListItemsResponseSchema, type ItemCard } from "@resonory/shared/schemas/items";
 import { ApiError, fetchItems } from "@/lib/api";
 import { CHROME_WEB_STORE_URL } from "./extension-link";
+import type { Forced } from "./states";
 
 /*
  * The logic every variant shares, so the variants differ in presentation, teaching model and motion and
  * never in behaviour: which of the three states the Library is in, and what the extension action does.
  */
-
-/** What the harness forces. "live" asks the API; the rest are fixed so every state can be looked at. */
-export type Forced = "live" | "first-run" | "emptied" | "with-items";
-
-export const FORCED: { id: Forced; label: string }[] = [
-  { id: "live", label: "Live API" },
-  { id: "first-run", label: "First-run" },
-  { id: "emptied", label: "Emptied" },
-  { id: "with-items", label: "With Items" },
-];
 
 export type LibraryView =
   | { kind: "loading" }
