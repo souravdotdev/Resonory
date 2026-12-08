@@ -12,6 +12,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@phosphor-icons/react": "^2.1.10",
     "@radix-ui/react-dropdown-menu": "^2.2.4",
     "@resonory/logger": "workspace:*",
     "@resonory/shared": "workspace:*",
