@@ -9,6 +9,6 @@ The web Library's search and its Tag filter run in the browser over the Items `G
 
 ## Consequences
 
-- It holds only while the Library has no upper bound on what one request returns. #225 (no cap or pagination, and Thumbnail links re-signed on every load) is the follow-up: once the list is capped or paged, the browser no longer holds every Item, so search and the Tag filter must move to the server in the same change.
+- It holds only while the Library has no upper bound on what one request returns. #225 (no cap or pagination, and Thumbnail links re-signed on every load) is the follow-up: once the list is capped or paged, the browser no longer holds every Item, so search and the Tag filter must move to the server in the same change (#289).
 - Search covers only what an Item card carries: title, description, Source URL and Tags. From the Source URL it reads the domain and path, not the scheme, ending or query string, which would match nearly every Item. Matching on an Item's Text, or by meaning, is a server concern and out of scope here.
 - The query and the filter live in the page's state, not in the address or storage, so a reload clears them.
