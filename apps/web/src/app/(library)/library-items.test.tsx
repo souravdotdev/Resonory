@@ -357,7 +357,7 @@ describe("LibraryItems", () => {
     describe("the heading and the no-match state", () => {
       it("names the search and counts the matches, announcing the count politely", async () => {
         await show(forgetting, models, bread);
-        expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
+        expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("All Items");
 
         await search("example");
         const heading = screen.getByRole("heading", { level: 1 });
@@ -381,7 +381,7 @@ describe("LibraryItems", () => {
 
         expect(titles()).toHaveLength(2);
         expect((screen.getByRole("searchbox") as HTMLInputElement).value).toBe("");
-        expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
+        expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("All Items");
       });
 
       it("says Nothing here when no Item matches, with a working Clear search", async () => {
@@ -475,6 +475,135 @@ describe("LibraryItems", () => {
       await screen.findByRole("heading", { name: /nothing saved yet/i });
 
       expect(screen.queryByRole("searchbox")).toBeNull();
+    });
+  });
+
+  describe("filtering by Tag", () => {
+    const tag = (name: string) => ({ id: name, name, source: "user" });
+    const titles = () =>
+      screen.queryAllByRole("article").map((a) => within(a).getByRole("heading").textContent);
+    const rail = () => screen.getByRole("complementary", { name: "Tags" });
+    const row = (name: RegExp | string) => within(rail()).getByRole("button", { name });
+    const rows = () =>
+      within(rail())
+        .getAllByRole("button")
+        .map((b) => b.textContent);
+    const search = (text: string) =>
+      userEvent.type(screen.getByRole("searchbox", { name: "Search your Library" }), text);
+
+    const a = card({
+      sourceUrl: "https://x.test/1",
+      title: "Alpha",
+      tags: [tag("memory"), tag("reading")],
+    });
+    const b = card({
+      sourceUrl: "https://x.test/2",
+      title: "Beta",
+      tags: [tag("reading"), tag("design")],
+    });
+    const c = card({
+      sourceUrl: "https://x.test/3",
+      title: "Gamma",
+      tags: [tag("reading"), tag("memory")],
+    });
+    const d = card({ sourceUrl: "https://x.test/4", title: "Delta", tags: [] });
+    const e = card({
+      sourceUrl: "https://x.test/5",
+      title: "Epsilon",
+      tags: [tag("design")],
+      description: "needle",
+    });
+
+    it("lists All Items, Untagged and the Tags with counts, most used first then by name", async () => {
+      await show(a, b, c, d, e);
+
+      expect(rows()).toEqual(["All Items5", "Untagged1", "reading3", "design2", "memory2"]);
+    });
+
+    it("shows only a Tag's Items and names it in the heading, until Show all", async () => {
+      await show(a, b, c, d, e);
+      expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("All Items");
+      expect(screen.queryByRole("button", { name: "Show all" })).toBeNull();
+
+      await userEvent.click(row(/^design/));
+
+      expect(titles()).toEqual(["Beta", "Epsilon"]);
+      expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("design");
+      expect(screen.getByRole("status").textContent).toBe("2 Items");
+      expect(row(/^design/).getAttribute("aria-current")).toBe("true");
+
+      await userEvent.click(screen.getByRole("button", { name: "Show all" }));
+
+      expect(titles()).toHaveLength(5);
+      expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("All Items");
+    });
+
+    it("keeps a Tag selected when it is chosen again (no toggle)", async () => {
+      await show(a, b, c, d, e);
+      await userEvent.click(row(/^design/));
+      await userEvent.click(row(/^design/));
+
+      expect(titles()).toEqual(["Beta", "Epsilon"]);
+    });
+
+    it("shows only Items with no Tags for Untagged", async () => {
+      await show(a, b, c, d, e);
+
+      await userEvent.click(row(/^Untagged/));
+
+      expect(titles()).toEqual(["Delta"]);
+      expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Untagged");
+      expect(screen.getByRole("status").textContent).toBe("1 Item");
+    });
+
+    it("combines with the search: counts and Tags follow it, and the heading says in <Tag>", async () => {
+      await show(a, b, c, d, e);
+
+      await search("a");
+      // Alpha, Beta, Gamma, Delta match "a"; Epsilon (needle, no a? "Epsilon" has none) does not.
+      expect(rows()).toEqual(["All Items4", "Untagged1", "reading3", "memory2", "design1"]);
+
+      await userEvent.clear(screen.getByRole("searchbox"));
+      await search("needle");
+      // Only Epsilon: Tags nothing in it carries are left out.
+      expect(rows()).toEqual(["All Items1", "Untagged0", "design1"]);
+
+      await userEvent.clear(screen.getByRole("searchbox"));
+      await search("memory");
+      await userEvent.click(row(/^reading/));
+      expect(titles()).toEqual(["Alpha", "Gamma"]);
+      expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Results for “memory”");
+      expect(screen.getByText("in reading")).toBeTruthy();
+      expect(screen.getByRole("status").textContent).toBe("2 Items");
+    });
+
+    it("keeps the selected Tag in the rail even when no search result carries it", async () => {
+      await show(a, b, c, d, e);
+      await userEvent.click(row(/^design/));
+
+      await search("alpha");
+
+      expect(rows()).toContain("design0");
+    });
+
+    it("finds a Tag by name in the rail, typing it the way Tag names are written", async () => {
+      await show(a, b, c, d, e);
+      const find = screen.getByRole("textbox", { name: "Find a Tag" });
+
+      await userEvent.type(find, "  READ");
+      expect(rows()).toEqual(["All Items5", "Untagged1", "reading3"]);
+
+      await userEvent.clear(find);
+      await userEvent.type(find, "zebra");
+      expect(screen.getByText("No Tag matches “zebra”.")).toBeTruthy();
+    });
+
+    it("is not offered on the empty Library", async () => {
+      fetchItems.mockResolvedValue(empty);
+      renderPage();
+      await screen.findByRole("heading", { name: /nothing saved yet/i });
+
+      expect(screen.queryByRole("complementary", { name: "Tags" })).toBeNull();
     });
   });
 

@@ -8,9 +8,11 @@ import { EmptyLibrary } from "./empty-library";
 import { hadItems, rememberHadItems } from "./had-items";
 import { HeaderRowContent } from "./header-row";
 import { LibraryGrid } from "./library-grid";
-import { NoMatches, ResultsHeading } from "./library-results";
+import { TagRail } from "./library-rail";
+import { LibraryHeading, NoMatches } from "./library-results";
 import { itemsMatching, queryWords } from "./library-search";
 import { LibrarySearchField } from "./library-search-field";
+import { ALL, filterLabel, itemsFilteredBy, tagCounts, type TagFilter } from "./library-tags";
 import { useSession } from "./session-gate";
 
 /** How often an empty Library looks again for its first Item, besides when the window regains focus. */
@@ -39,6 +41,8 @@ export function LibraryItems() {
   const [attempt, setAttempt] = useState(0);
   // What the User has typed in the search. Held here only: not in the address or in storage.
   const [query, setQuery] = useState("");
+  // Which Tag (or Untagged, or none) the Library is narrowed to. Held here only, like the search.
+  const [filter, setFilter] = useState<TagFilter>(ALL);
 
   // "Try again" on the failure toast: this try's toast goes, and the first load runs again from the start.
   const retry = useCallback(() => {
@@ -117,29 +121,56 @@ export function LibraryItems() {
   if (view.kind === "loading" || view.kind === "failed") return null;
   if (view.kind === "empty") return <EmptyLibrary quiet={view.quiet} />;
 
-  // The Items the search leaves: what the grid shows, and the list a Tag filter and the rail's counts will
-  // work from (#286), so they follow the search.
+  // The Items the search leaves: the list the rail's counts and the Tag filter work from, so both follow
+  // the search. The filter then narrows it to what the grid shows.
   const matching = itemsMatching(view.items, query);
   const searching = queryWords(query).length > 0;
+  const shown = itemsFilteredBy(matching, filter);
+  const label = filterLabel(filter);
+  const selectedTag = filter.kind === "tag" ? filter.name : undefined;
+  const rail = {
+    total: matching.length,
+    untagged: itemsFilteredBy(matching, { kind: "untagged" }).length,
+    tags: tagCounts(matching, selectedTag),
+    filter,
+    onPick: setFilter,
+  };
   const clearSearch = () => setQuery("");
+  const showAll = () => setFilter(ALL);
 
   return (
     <>
       <HeaderRowContent>
         <LibrarySearchField query={query} onChange={setQuery} />
       </HeaderRowContent>
-      <div className="mx-auto w-full max-w-[1440px] px-4 py-8 sm:px-6">
-        {searching && matching.length === 0 ? (
-          <NoMatches query={query.trim()} onClear={clearSearch} />
-        ) : (
-          <>
-            {searching && (
-              <ResultsHeading query={query.trim()} count={matching.length} onClear={clearSearch} />
-            )}
-            {/* Keyed by the search, so the cards rise in again when it changes. */}
-            <LibraryGrid key={queryWords(query).join(" ")} items={matching} />
-          </>
-        )}
+      <div className="mx-auto flex w-full max-w-[1440px] gap-6 px-4 sm:px-6">
+        <TagRail {...rail} />
+        <div className="min-w-0 flex-1 py-8">
+          {shown.length === 0 ? (
+            <NoMatches
+              query={query.trim()}
+              filter={label}
+              onClear={searching ? clearSearch : showAll}
+            />
+          ) : (
+            <>
+              <LibraryHeading
+                query={searching ? query.trim() : ""}
+                filter={label}
+                count={shown.length}
+                onClear={() => {
+                  if (searching) clearSearch();
+                  if (!searching || filter.kind !== "all") showAll();
+                }}
+              />
+              {/* Keyed by the search and the filter, so the cards rise in again when either changes. */}
+              <LibraryGrid
+                key={`${queryWords(query).join(" ")}|${filter.kind}|${selectedTag ?? ""}`}
+                items={shown}
+              />
+            </>
+          )}
+        </div>
       </div>
     </>
   );
