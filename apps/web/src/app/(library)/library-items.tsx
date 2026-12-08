@@ -8,7 +8,8 @@ import { EmptyLibrary } from "./empty-library";
 import { hadItems, rememberHadItems } from "./had-items";
 import { HeaderRowContent } from "./header-row";
 import { LibraryGrid } from "./library-grid";
-import { itemsMatching } from "./library-search";
+import { NoMatches, ResultsHeading } from "./library-results";
+import { itemsMatching, queryWords } from "./library-search";
 import { LibrarySearchField } from "./library-search-field";
 import { useSession } from "./session-gate";
 
@@ -116,13 +117,29 @@ export function LibraryItems() {
   if (view.kind === "loading" || view.kind === "failed") return null;
   if (view.kind === "empty") return <EmptyLibrary quiet={view.quiet} />;
 
+  // The Items the search leaves: what the grid shows, and the list a Tag filter and the rail's counts will
+  // work from (#286), so they follow the search.
+  const matching = itemsMatching(view.items, query);
+  const searching = queryWords(query).length > 0;
+  const clearSearch = () => setQuery("");
+
   return (
     <>
       <HeaderRowContent>
         <LibrarySearchField query={query} onChange={setQuery} />
       </HeaderRowContent>
       <div className="mx-auto w-full max-w-[1440px] px-4 py-8 sm:px-6">
-        <LibraryGrid items={itemsMatching(view.items, query)} />
+        {searching && matching.length === 0 ? (
+          <NoMatches query={query.trim()} onClear={clearSearch} />
+        ) : (
+          <>
+            {searching && (
+              <ResultsHeading query={query.trim()} count={matching.length} onClear={clearSearch} />
+            )}
+            {/* Keyed by the search, so the cards rise in again when it changes. */}
+            <LibraryGrid key={queryWords(query).join(" ")} items={matching} />
+          </>
+        )}
       </div>
     </>
   );

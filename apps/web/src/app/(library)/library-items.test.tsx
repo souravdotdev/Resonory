@@ -354,6 +354,53 @@ describe("LibraryItems", () => {
       expect(titles()).toHaveLength(3);
     });
 
+    describe("the heading and the no-match state", () => {
+      it("names the search and counts the matches, announcing the count politely", async () => {
+        await show(forgetting, models, bread);
+        expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
+
+        await search("example");
+        const heading = screen.getByRole("heading", { level: 1 });
+        expect(heading.textContent).toBe("Results for “example”");
+        const count = screen.getByRole("status");
+        expect(count.textContent).toBe("3 Items");
+        expect(count.getAttribute("aria-live")).toBe("polite");
+
+        await userEvent.type(screen.getByRole("searchbox"), " memory");
+        expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
+          "Results for “example memory”",
+        );
+        expect(screen.getByRole("status").textContent).toBe("1 Item");
+      });
+
+      it("restores the Library with Clear search", async () => {
+        await show(forgetting, bread);
+        await search("memory");
+
+        await userEvent.click(screen.getByRole("button", { name: "Clear search" }));
+
+        expect(titles()).toHaveLength(2);
+        expect((screen.getByRole("searchbox") as HTMLInputElement).value).toBe("");
+        expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
+      });
+
+      it("says Nothing here when no Item matches, with a working Clear search", async () => {
+        await show(forgetting, bread);
+        await search("zebra");
+
+        expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Nothing here.");
+        expect(screen.getByText("No Items match “zebra”.")).toBeTruthy();
+        expect(screen.queryByRole("article")).toBeNull();
+        // The search stays, so the User can keep typing.
+        expect(screen.getByRole("searchbox")).toBeTruthy();
+
+        await userEvent.click(screen.getByRole("button", { name: "Clear search" }));
+
+        expect(titles()).toHaveLength(2);
+        expect(screen.queryByText("Nothing here.")).toBeNull();
+      });
+    });
+
     describe("from the keyboard and the field's own controls", () => {
       const field = () => screen.getByRole("searchbox", { name: "Search your Library" });
 
