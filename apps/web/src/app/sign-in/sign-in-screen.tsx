@@ -48,11 +48,16 @@ function intendedPath(): string | null {
 /**
  * The sign-in screen. A signed-in User is sent to the page they were after (or their Library), a signed-out one can start Google sign-in
  * through the API's authentication, and a cancelled or failed attempt comes back as a calm error toast, with the
- * primary button as the retry. No token is held here: the API owns the Session cookie (ADR 0003).
+ * primary button as the retry: it starts Google again, or, if it was asking who is signed in that failed
+ * (the API couldn't be reached), it asks again first. No token is held here: the API owns the Session cookie (ADR 0003).
  */
 export function SignInScreen() {
   const router = useRouter();
   const [status, setStatus] = useState<Status>("checking");
+  // What "Try again" repeats: asking who is signed in, when that is what failed (the API couldn't be
+  // reached), otherwise starting Google sign-in. `attempt` runs the check again.
+  const [failedCheck, setFailedCheck] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   // The `error` the API sent us back with is read once and removed from the address (the effect runs
   // twice in development, so the first run must not be the only one to see it).
   const arrival = useRef<string | null | undefined>(undefined);
@@ -83,13 +88,14 @@ export function SignInScreen() {
         // The API couldn't tell us. Say so, rather than guess that nobody is signed in.
         if (stale) return;
         fail("unreachable");
+        setFailedCheck(true);
         setStatus("error");
       },
     );
     return () => {
       stale = true;
     };
-  }, [router]);
+  }, [router, attempt]);
 
   // An error toast belongs to this screen: it goes with it.
   useEffect(() => () => signInFailure.clear(), []);
@@ -103,8 +109,18 @@ export function SignInScreen() {
     return () => window.removeEventListener("pageshow", onPageShow);
   }, []);
 
+  // "Try again" after the check couldn't reach the API: ask who is signed in again, from the start. A User
+  // who is signed in goes on without Google; one who isn't gets the screen.
+  function recheck() {
+    signInFailure.begin();
+    setFailedCheck(false);
+    setStatus("checking");
+    setAttempt((n) => n + 1);
+  }
+
   function start() {
     signInFailure.begin();
+    setFailedCheck(false);
     setStatus("starting");
 
     // The destination rides through Google in the two addresses the API sends the browser back to: signed
@@ -146,7 +162,11 @@ export function SignInScreen() {
           </p>
 
           <div className="flex flex-col gap-4">
-            <Button className="w-full sm:w-fit" onClick={start} disabled={busy}>
+            <Button
+              className="w-full sm:w-fit"
+              onClick={status === "error" && failedCheck ? recheck : start}
+              disabled={busy}
+            >
               {busy ? <Spinner /> : <GoogleGlyph className="size-[18px]" />}
               {label}
             </Button>

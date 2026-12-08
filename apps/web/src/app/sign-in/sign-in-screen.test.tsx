@@ -229,6 +229,92 @@ describe("SignInScreen", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
+  describe("Try again after the Session check couldn't reach the API", () => {
+    const unreachable = () => new Error("Failed to load the current User");
+
+    it("checks the Session again rather than starting Google sign-in, and shows the screen if nobody is signed in", async () => {
+      fetchCurrentUser.mockRejectedValueOnce(unreachable()).mockResolvedValue(null);
+      const person = userEvent.setup();
+      renderScreen();
+      await waitFor(() => expect(errorToastTexts()).toHaveLength(1));
+
+      await person.click(screen.getByRole("button", { name: "Try again" }));
+
+      const action = await screen.findByRole("button", { name: "Continue with Google" });
+      expect((action as HTMLButtonElement).disabled).toBe(false);
+      expect(fetchCurrentUser).toHaveBeenCalledTimes(2);
+      expect(startGoogleSignIn).not.toHaveBeenCalled();
+      await toastsGone();
+    });
+
+    it("sends the User on, without Google, when the new check finds them signed in", async () => {
+      fetchCurrentUser.mockRejectedValueOnce(unreachable()).mockResolvedValue(user);
+      const person = userEvent.setup();
+      renderScreen();
+      await waitFor(() => expect(errorToastTexts()).toHaveLength(1));
+
+      await person.click(screen.getByRole("button", { name: "Try again" }));
+
+      await waitFor(() => expect(replace).toHaveBeenCalledWith("/dashboard"));
+      expect(startGoogleSignIn).not.toHaveBeenCalled();
+      expect(screen.queryByRole("button", { name: /Google/ })).toBeNull();
+    });
+
+    it("shows the checking state, with the old error toast gone, while it asks again", async () => {
+      fetchCurrentUser.mockRejectedValueOnce(unreachable());
+      fetchCurrentUser.mockReturnValueOnce(new Promise(() => {}));
+      const person = userEvent.setup();
+      renderScreen();
+      await waitFor(() => expect(errorToastTexts()).toHaveLength(1));
+
+      await person.click(screen.getByRole("button", { name: "Try again" }));
+
+      expect(screen.getByRole("status").textContent).toContain("Checking you're signed in");
+      expect(screen.queryByRole("button", { name: /Google|Try again/ })).toBeNull();
+      await toastsGone();
+    });
+
+    it("still shows the error toast, once, when the new check fails as fast as a local API answers", async () => {
+      fetchCurrentUser.mockRejectedValueOnce(unreachable());
+      fetchCurrentUser.mockReturnValueOnce(
+        new Promise((_, reject) => setTimeout(() => reject(unreachable()), 20)),
+      );
+      const person = userEvent.setup();
+      renderScreen();
+      await waitFor(() => expect(errorToastTexts()).toHaveLength(1));
+
+      await person.click(screen.getByRole("button", { name: "Try again" }));
+      await waitFor(() => expect(fetchCurrentUser).toHaveBeenCalledTimes(2));
+      // Long enough for the last try's toast to have been removed, and for this try's to have shown.
+      await new Promise((resolve) => setTimeout(resolve, 400));
+
+      expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+      expect(errorToastTexts()).toEqual([expect.stringMatching(/couldn't reach Resonory/i)]);
+      expect(startGoogleSignIn).not.toHaveBeenCalled();
+    });
+
+    it("goes back to starting Google sign-in on Try again once the check has worked", async () => {
+      fetchCurrentUser.mockRejectedValueOnce(unreachable()).mockResolvedValue(null);
+      startGoogleSignIn.mockRejectedValue(new Error("Failed to start sign-in"));
+      const person = userEvent.setup();
+      renderScreen();
+      await waitFor(() => expect(errorToastTexts()).toHaveLength(1));
+      await person.click(screen.getByRole("button", { name: "Try again" }));
+      const action = await screen.findByRole("button", { name: "Continue with Google" });
+      await waitFor(() => expect((action as HTMLButtonElement).disabled).toBe(false));
+      await person.click(action);
+      await waitFor(() =>
+        expect(errorToastTexts()).toEqual([expect.stringMatching(/didn't finish/i)]),
+      );
+
+      // A failed Google start retries Google, not the check.
+      await person.click(screen.getByRole("button", { name: "Try again" }));
+
+      await waitFor(() => expect(startGoogleSignIn).toHaveBeenCalledTimes(2));
+      expect(fetchCurrentUser).toHaveBeenCalledTimes(2);
+    });
+  });
+
   it("shows the same calm error toast when Google sign-in can't be started, once per failure", async () => {
     fetchCurrentUser.mockResolvedValue(null);
     startGoogleSignIn.mockRejectedValue(new Error("Failed to start sign-in"));
