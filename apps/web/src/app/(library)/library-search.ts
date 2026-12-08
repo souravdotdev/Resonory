@@ -55,8 +55,18 @@ function searchableText(item: ItemCard, addressWords: string): string {
 }
 
 /**
+ * Whether a query word with a dot, read as an address without its scheme or `www.`, is in the whole address.
+ * A word that is only a scheme or `www.` leaves nothing to look for, and matches nothing.
+ */
+function matchesAddress(word: string, fullAddress: string): boolean {
+  if (!word.includes(".")) return false;
+  const rest = word.replace(/^(https?:\/\/)?(www\.)?/, "");
+  return rest !== "" && fullAddress.includes(rest);
+}
+
+/**
  * Whether every word of the query appears in the Item (case-insensitive substring). A word with a dot is
- * also read as an address, without its scheme or `www.`. An empty query matches everything.
+ * also read as an address. An empty query matches everything.
  */
 export function matchesQuery(item: ItemCard, query: string): boolean {
   const words = queryWords(query);
@@ -64,11 +74,7 @@ export function matchesQuery(item: ItemCard, query: string): boolean {
   const { words: addressWords, full } = address(item.sourceUrl);
   const text = searchableText(item, addressWords);
   const fullAddress = full.toLowerCase();
-  return words.every(
-    (word) =>
-      text.includes(word) ||
-      (word.includes(".") && fullAddress.includes(word.replace(/^(https?:\/\/)?(www\.)?/, ""))),
-  );
+  return words.every((word) => text.includes(word) || matchesAddress(word, fullAddress));
 }
 
 /** The Items a query matches, in their order. The one list the Library shows and (later) the Tag rail counts from. */

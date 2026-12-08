@@ -37,6 +37,13 @@ describe("searching an Item's address", () => {
     },
   );
 
+  it.each(["www.", "https://www.", "http://www."])(
+    "doesn't find it by %s, which leaves no address to match",
+    (word) => {
+      expect(matchesQuery(item("https://example.org/a"), word)).toBe(false);
+    },
+  );
+
   it("leaves out a two-part ending", () => {
     const news = item("https://bbc.co.uk/news");
 
