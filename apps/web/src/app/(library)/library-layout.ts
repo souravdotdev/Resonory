@@ -28,6 +28,8 @@ const TITLE_LINE_HEIGHT = 20;
 const BODY_LINE_HEIGHT = 20;
 const TAG_ROW_HEIGHT = 20;
 const META_LINE_HEIGHT = 16;
+/** An untitled Item shows its Source URL in its place, on one truncated line (`leading-4`). */
+const UNTITLED_LINE_HEIGHT = 16;
 /** The picture's `aspect-video` ratio, height over width. */
 const PICTURE_RATIO = 9 / 16;
 /** The most lines the title and the description clamp to (`line-clamp-3`, `line-clamp-2`). */
@@ -38,18 +40,32 @@ const TITLE_CHAR_WIDTH = 7.4;
 const BODY_CHAR_WIDTH = 6.6;
 const META_CHAR_WIDTH = 6.6;
 
+/** Characters drawn about twice as wide as a Latin letter: CJK, Hangul, full-width forms and emoji. */
+const WIDE_CHARACTER =
+  /[\u1100-\u115F\u2E80-\uA4CF\uAC00-\uD7A3\uF900-\uFAFF\uFE30-\uFE4F\uFF00-\uFF60\uFFE0-\uFFE6\u{20000}-\u{3FFFD}]|\p{Emoji_Presentation}/u;
+
+/** A text's length in Latin letters, a wide character counting as two. */
+function textUnits(text: string): number {
+  let units = 0;
+  for (const character of text) units += WIDE_CHARACTER.test(character) ? 2 : 1;
+  return units;
+}
+
 /** How many lines a text takes in a card this wide, at least one and at most `max`. */
 function lineCount(text: string, charWidth: number, cardWidth: number, max: number): number {
   const perLine = Math.max(1, Math.floor((cardWidth - CARD_PADDING_X) / charWidth));
-  return Math.min(max, Math.max(1, Math.ceil(text.length / perLine)));
+  return Math.min(max, Math.max(1, Math.ceil(textUnits(text) / perLine)));
 }
 
 /** A card's height in a column this wide, estimated from its parts: picture at 16:9, rows, clamped text. */
 export function estimateHeight(item: ItemCard, columnWidth: number): number {
   const picture = item.thumbnailUrl ? columnWidth * PICTURE_RATIO : 0;
-  const title = item.title ?? item.sourceUrl;
   const rows = [BADGE_ROW_HEIGHT];
-  rows.push(lineCount(title, TITLE_CHAR_WIDTH, columnWidth, TITLE_MAX_LINES) * TITLE_LINE_HEIGHT);
+  rows.push(
+    item.title
+      ? lineCount(item.title, TITLE_CHAR_WIDTH, columnWidth, TITLE_MAX_LINES) * TITLE_LINE_HEIGHT
+      : UNTITLED_LINE_HEIGHT,
+  );
   if (item.description) {
     rows.push(
       lineCount(item.description, BODY_CHAR_WIDTH, columnWidth, BODY_MAX_LINES) * BODY_LINE_HEIGHT,

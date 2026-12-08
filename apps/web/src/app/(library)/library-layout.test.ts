@@ -27,4 +27,18 @@ describe("estimateHeight", () => {
 
     expect(estimateHeight(long, 280)).toBeGreaterThan(estimateHeight(short, 280));
   });
+
+  it("counts wide characters as double, so a CJK title takes more lines than a Latin one as long", () => {
+    const latin = item({ title: "a".repeat(30) });
+    const cjk = item({ title: "東".repeat(30) });
+
+    expect(estimateHeight(cjk, 280)).toBeGreaterThan(estimateHeight(latin, 280));
+  });
+
+  it("counts an untitled Item's address as one line, however long", () => {
+    const short = item({ title: null });
+    const long = item({ title: null, sourceUrl: `https://example.com/${"a".repeat(200)}` });
+
+    expect(estimateHeight(long, 280)).toBe(estimateHeight(short, 280));
+  });
 });
