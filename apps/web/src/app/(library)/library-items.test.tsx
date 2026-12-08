@@ -598,12 +598,77 @@ describe("LibraryItems", () => {
       expect(screen.getByText("No Tag matches “zebra”.")).toBeTruthy();
     });
 
+    it("says what didn't match in the Tag when a search finds nothing there, and Clear search keeps the Tag", async () => {
+      await show(a, b, c, d, e);
+      await userEvent.click(row(/^design/));
+      await search("alpha");
+
+      expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Nothing here.");
+      expect(screen.getByText("No Items match “alpha” in design.")).toBeTruthy();
+
+      await userEvent.click(screen.getByRole("button", { name: "Clear search" }));
+
+      expect(titles()).toEqual(["Beta", "Epsilon"]);
+      expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("design");
+    });
+
+    it("says in Untagged for the Untagged filter, and Clear on the heading drops both", async () => {
+      await show(a, b, c, d, e);
+      await userEvent.click(row(/^Untagged/));
+      await search("delta");
+      expect(screen.getByText("in Untagged")).toBeTruthy();
+
+      await userEvent.click(screen.getByRole("button", { name: "Clear" }));
+
+      expect(titles()).toHaveLength(5);
+      expect(
+        (screen.getByRole("searchbox", { name: "Search your Library" }) as HTMLInputElement).value,
+      ).toBe("");
+      expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("All Items");
+    });
+
     it("is not offered on the empty Library", async () => {
       fetchItems.mockResolvedValue(empty);
       renderPage();
       await screen.findByRole("heading", { name: /nothing saved yet/i });
 
       expect(screen.queryByRole("complementary", { name: "Tags" })).toBeNull();
+    });
+  });
+
+  describe("the Tags button on narrow screens", () => {
+    const tag = (name: string) => ({ id: name, name, source: "user" });
+    const x = card({ sourceUrl: "https://x.test/1", title: "Alpha", tags: [tag("memory")] });
+    const y = card({ sourceUrl: "https://x.test/2", title: "Beta", tags: [] });
+
+    it("opens the same list in a panel, and closes it on picking a row", async () => {
+      await show(x, y);
+      const button = screen.getByRole("button", { name: "Tags" });
+      expect(button.getAttribute("aria-expanded")).toBe("false");
+      expect(screen.queryByRole("group", { name: "Tags" })).toBeNull();
+
+      await userEvent.click(button);
+
+      expect(button.getAttribute("aria-expanded")).toBe("true");
+      const panel = screen.getByRole("group", { name: "Tags" });
+      expect(within(panel).getByRole("textbox", { name: "Find a Tag" })).toBeTruthy();
+      expect(within(panel).getByRole("button", { name: "Untagged1" })).toBeTruthy();
+
+      await userEvent.click(within(panel).getByRole("button", { name: "memory1" }));
+
+      expect(button.getAttribute("aria-expanded")).toBe("false");
+      expect(screen.queryByRole("group", { name: "Tags" })).toBeNull();
+      expect(screen.getAllByRole("article")).toHaveLength(1);
+      expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("memory");
+    });
+
+    it("closes again when the button is pressed a second time", async () => {
+      await show(x, y);
+      const button = screen.getByRole("button", { name: "Tags" });
+      await userEvent.click(button);
+      await userEvent.click(button);
+
+      expect(screen.queryByRole("group", { name: "Tags" })).toBeNull();
     });
   });
 

@@ -109,6 +109,33 @@ export function TagList({ total, untagged, tags, filter, onPick }: TagListProps)
   );
 }
 
+/** Below 1024px, the "Tags" pill at the right of the heading row that opens the rail's list as a panel. */
+export function TagsButton({ open, onToggle }: { open: boolean; onToggle: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-expanded={open}
+      onClick={onToggle}
+      className="inline-flex h-8 cursor-pointer items-center rounded-full border border-control-border px-3.5 text-[14px] leading-5 text-text-heading outline-offset-2 outline-text-heading transition-colors duration-150 ease-[var(--ease-spring)] hover:bg-fill-hover focus-visible:outline-2 focus-visible:outline-solid aria-expanded:bg-surface-strong lg:hidden"
+    >
+      Tags
+    </button>
+  );
+}
+
+/** The same list as the rail in a 14px-radius Raised panel above the grid; the caller closes it when a row is picked. */
+export function TagsPanel(props: TagListProps) {
+  return (
+    <div
+      role="group"
+      aria-label="Tags"
+      className="mb-6 rounded-[14px] bg-surface-strong p-3 lg:hidden"
+    >
+      <TagList {...props} />
+    </div>
+  );
+}
+
 /** The rail from 1024px: 240px, sticky under the 108px header, the rest of the viewport tall, with its own scroll. */
 export function TagRail(props: TagListProps) {
   return (

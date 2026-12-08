@@ -8,7 +8,7 @@ import { EmptyLibrary } from "./empty-library";
 import { hadItems, rememberHadItems } from "./had-items";
 import { HeaderRowContent } from "./header-row";
 import { LibraryGrid } from "./library-grid";
-import { TagRail } from "./library-rail";
+import { TagRail, TagsButton, TagsPanel } from "./library-rail";
 import { LibraryHeading, NoMatches } from "./library-results";
 import { itemsMatching, queryWords } from "./library-search";
 import { LibrarySearchField } from "./library-search-field";
@@ -43,6 +43,8 @@ export function LibraryItems() {
   const [query, setQuery] = useState("");
   // Which Tag (or Untagged, or none) the Library is narrowed to. Held here only, like the search.
   const [filter, setFilter] = useState<TagFilter>(ALL);
+  // Whether the narrow screens' Tags panel is open.
+  const [panelOpen, setPanelOpen] = useState(false);
 
   // "Try again" on the failure toast: this try's toast goes, and the first load runs again from the start.
   const retry = useCallback(() => {
@@ -135,6 +137,10 @@ export function LibraryItems() {
     filter,
     onPick: setFilter,
   };
+  const pick = (next: TagFilter) => {
+    setFilter(next);
+    setPanelOpen(false);
+  };
   const clearSearch = () => setQuery("");
   const showAll = () => setFilter(ALL);
 
@@ -158,11 +164,13 @@ export function LibraryItems() {
                 query={searching ? query.trim() : ""}
                 filter={label}
                 count={shown.length}
+                trailing={<TagsButton open={panelOpen} onToggle={() => setPanelOpen((o) => !o)} />}
                 onClear={() => {
                   if (searching) clearSearch();
                   if (!searching || filter.kind !== "all") showAll();
                 }}
               />
+              {panelOpen && <TagsPanel {...rail} onPick={pick} />}
               {/* Keyed by the search and the filter, so the cards rise in again when either changes. */}
               <LibraryGrid
                 key={`${queryWords(query).join(" ")}|${filter.kind}|${selectedTag ?? ""}`}
