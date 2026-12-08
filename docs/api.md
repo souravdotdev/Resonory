@@ -17,7 +17,7 @@ Every request and response between `apps/web` and `apps/api` is defined once, as
 
 Naming: zod schemas end in `Schema` and their inferred TypeScript types drop the suffix (for example `CreateItemSchema` / `CreateItemInput`, `ItemCardSchema` / `ItemCard`). A plain `Item` is always the domain entity in `apps/api/src/domain/entities`, never a wire shape.
 
-The same schema is used on both sides. For example, the web save form validates a pasted link with `CreateItemSchema` before it calls the API, and `POST /items` validates the request body with that schema too. So the form and the server never disagree. That schema trims the link, requires a valid `http` or `https` URL, and allows at most 2048 characters.
+The same schema is used on both sides. For example, the web app's API client parses `GET /items` with `ListItemsResponseSchema`, the schema the API answers with, and the browser extension types its `POST /items` request as the shared `CreateItemInput` and takes its size limits from the same package that `POST /items` validates with. So the callers and the server never disagree. `CreateItemSchema` trims the link, requires a valid `http` or `https` URL, and allows at most 2048 characters.
 
 ### How the API uses the schemas
 

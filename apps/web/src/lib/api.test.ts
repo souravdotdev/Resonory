@@ -1,13 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MeResponseSchema } from "@resonory/shared/schemas/auth";
-import {
-  ApiError,
-  createItem,
-  fetchCurrentUser,
-  fetchItems,
-  signOut,
-  startGoogleSignIn,
-} from "./api";
+import { ApiError, fetchCurrentUser, fetchItems, signOut, startGoogleSignIn } from "./api";
 
 const card = {
   id: "item-1",
@@ -114,47 +107,6 @@ describe("fetchItems", () => {
   });
 });
 
-describe("createItem", () => {
-  it("posts the link and returns the new Item's card", async () => {
-    respond(201, card);
-
-    expect(await createItem("https://example.com/article")).toEqual(card);
-    const [, init] = fetchMock.mock.calls[0]!;
-    expect(init?.method).toBe("POST");
-    expect(JSON.parse(String(init?.body))).toEqual({ url: "https://example.com/article" });
-  });
-
-  it("sends the Session cookie, not a development User header", async () => {
-    respond(201, card);
-
-    await createItem("https://example.com/article");
-
-    const [, init] = fetchMock.mock.calls[0]!;
-    expect(init?.credentials).toBe("include");
-    expect(new Headers(init?.headers).has("x-user-id")).toBe(false);
-  });
-
-  it("throws when the saved Item breaks the card contract", async () => {
-    respond(201, { ...card, status: "archived" });
-
-    await expect(createItem("https://example.com/article")).rejects.toThrow();
-  });
-
-  it("throws the error envelope's message when saving fails", async () => {
-    respond(400, {
-      error: { code: "validation_failed", message: "Enter a valid http(s) link", details: [] },
-    });
-
-    await expect(createItem("ftp://example.com")).rejects.toThrow("Enter a valid http(s) link");
-  });
-
-  it("throws a generic message when a failure has no error envelope", async () => {
-    fetchMock.mockResolvedValue(new Response("Bad Gateway", { status: 502 }));
-
-    await expect(createItem("https://example.com/article")).rejects.toThrow("Failed to save item");
-  });
-});
-
 describe("failed calls", () => {
   it("expose the error envelope's code to the caller", async () => {
     respond(401, { error: { code: "unauthorized", message: "Sign in to see your Items" } });
@@ -168,11 +120,11 @@ describe("failed calls", () => {
   it("carry no code when the body isn't an error envelope", async () => {
     fetchMock.mockResolvedValue(new Response("Bad Gateway", { status: 502 }));
 
-    const error = await createItem("https://example.com/article").catch((e: unknown) => e);
+    const error = await fetchItems().catch((e: unknown) => e);
 
     expect(error).toBeInstanceOf(ApiError);
     expect((error as ApiError).code).toBeNull();
-    expect((error as ApiError).message).toBe("Failed to save item");
+    expect((error as ApiError).message).toBe("Failed to load items");
   });
 });
 

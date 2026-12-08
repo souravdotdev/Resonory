@@ -1,11 +1,6 @@
 import { MeResponseSchema, type MeResponse } from "@resonory/shared/schemas/auth";
 import { ErrorResponseSchema, type ErrorCode } from "@resonory/shared/schemas/common";
-import {
-  CreateItemResponseSchema,
-  ListItemsResponseSchema,
-  type CreateItemResponse,
-  type ListItemsResponse,
-} from "@resonory/shared/schemas/items";
+import { ListItemsResponseSchema, type ListItemsResponse } from "@resonory/shared/schemas/items";
 import { z } from "zod";
 import { env } from "../env";
 
@@ -41,20 +36,6 @@ export async function fetchItems(): Promise<ListItemsResponse> {
 
   if (!res.ok) throw await toApiError(res, "Failed to load items");
   return ListItemsResponseSchema.parse(await res.json());
-}
-
-/** Saves a link and returns the new Item's card. Throws if the response breaks the contract. */
-export async function createItem(url: string): Promise<CreateItemResponse> {
-  const res = await fetch(`${API_URL}/items`, {
-    method: "POST",
-    // The API knows the User from the Session cookie (ADR 0003).
-    credentials: "include",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ url }),
-  });
-
-  if (!res.ok) throw await toApiError(res, "Failed to save item");
-  return CreateItemResponseSchema.parse(await res.json());
 }
 
 // What Better Auth's social sign-in answers with: Google's authorization address (it also says `redirect`).

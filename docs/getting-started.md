@@ -125,7 +125,7 @@ What runs today is auth, saving a URL and detecting its Item type from the URL (
 
 ## Signing in and creating an API key from the browser console
 
-There's no sign-in page anywhere in `apps/web` yet (see [#143](https://github.com/souravdotdev/Resonory/issues/143)) — Google is the only sign-in method, and the API key the extension needs is created by calling its endpoint directly, not through any UI. Until a real sign-in page and key-management UI exist, this is how to get a Session and a key locally.
+The web app has a sign-in screen at `http://localhost:3000/sign-in` (Google is the only sign-in method), and its avatar menu has "Sign out", so signing in and out needs no console. There is still no key-management UI (see [#143](https://github.com/souravdotdev/Resonory/issues/143)): the API key the extension needs is created by calling its endpoint directly. Until that UI exists, this is how to get a key locally; the sign-in steps below are for a Session on the API's own origin, which the key request needs.
 
 1. **Open a new tab at the API's own origin**, not the web app: `http://localhost:4000` (any path is fine, even a 404 page — you just need a JS context on that origin). Doing this same-origin avoids a CORS preflight on the JSON POST below, which `app.ts`'s origin allow-list (`WEB_ORIGIN` + `EXTENSION_ORIGIN`) would otherwise block.
 

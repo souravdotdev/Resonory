@@ -99,12 +99,12 @@ describe("SessionGate", () => {
   });
 
   it("sends a signed-out visitor to sign-in, remembering the page they asked for", async () => {
-    openPage("/save?from=extension");
+    openPage("/settings?from=extension");
     fetchCurrentUser.mockResolvedValue(null);
     renderGate();
 
     await waitFor(() =>
-      expect(replace).toHaveBeenCalledWith("/sign-in?next=%2Fsave%3Ffrom%3Dextension"),
+      expect(replace).toHaveBeenCalledWith("/sign-in?next=%2Fsettings%3Ffrom%3Dextension"),
     );
     expect(screen.queryByText("Your Library")).toBeNull();
   });

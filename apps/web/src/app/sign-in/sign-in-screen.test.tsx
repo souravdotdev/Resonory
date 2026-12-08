@@ -109,7 +109,7 @@ describe("SignInScreen", () => {
   });
 
   it("carries the page the visitor was after through Google and back", async () => {
-    arriveAt("?next=%2Fsave%3Ffrom%3Dextension");
+    arriveAt("?next=%2Fsettings%3Ffrom%3Dextension");
     fetchCurrentUser.mockResolvedValue(null);
     startGoogleSignIn.mockResolvedValue("https://accounts.google.com/o/oauth2/v2/auth?state=abc");
     const person = userEvent.setup();
@@ -121,17 +121,17 @@ describe("SignInScreen", () => {
 
     // Signed in: back on the page. Refused or cancelled: back here, still remembering the page.
     expect(startGoogleSignIn).toHaveBeenCalledWith({
-      callbackURL: `${window.location.origin}/save?from=extension`,
-      errorCallbackURL: `${window.location.origin}/sign-in?next=%2Fsave%3Ffrom%3Dextension`,
+      callbackURL: `${window.location.origin}/settings?from=extension`,
+      errorCallbackURL: `${window.location.origin}/sign-in?next=%2Fsettings%3Ffrom%3Dextension`,
     });
   });
 
   it("sends a signed-in visitor straight to the page they were after", async () => {
-    arriveAt("?next=%2Fsave");
+    arriveAt("?next=%2Fsettings");
     fetchCurrentUser.mockResolvedValue(user);
     renderScreen();
 
-    await waitFor(() => expect(replace).toHaveBeenCalledWith("/save"));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/settings"));
   });
 
   it.each([
