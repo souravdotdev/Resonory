@@ -354,6 +354,74 @@ describe("LibraryItems", () => {
       expect(titles()).toHaveLength(3);
     });
 
+    describe("from the keyboard and the field's own controls", () => {
+      const field = () => screen.getByRole("searchbox", { name: "Search your Library" });
+
+      it("focuses the field when / is pressed outside a field", async () => {
+        await show(forgetting, bread);
+        expect(document.activeElement).not.toBe(field());
+
+        await userEvent.keyboard("/");
+
+        expect(document.activeElement).toBe(field());
+        // The key press focuses the field; it doesn't type a slash into it.
+        expect((field() as HTMLInputElement).value).toBe("");
+      });
+
+      it("leaves / alone inside a field, and with a modifier held", async () => {
+        await show(forgetting, bread);
+
+        await userEvent.keyboard("{Control>}/{/Control}");
+        expect(document.activeElement).not.toBe(field());
+
+        await userEvent.type(field(), "a/b");
+        expect((field() as HTMLInputElement).value).toBe("a/b");
+      });
+
+      it("clears a non-empty query on Escape, then leaves the field on the next", async () => {
+        await show(forgetting, bread);
+        await search("memory");
+        expect(titles()).toHaveLength(1);
+
+        await userEvent.keyboard("{Escape}");
+        expect((field() as HTMLInputElement).value).toBe("");
+        expect(titles()).toHaveLength(2);
+        expect(document.activeElement).toBe(field());
+
+        await userEvent.keyboard("{Escape}");
+        expect(document.activeElement).not.toBe(field());
+      });
+
+      it("clears the query with the × button, which only shows once there is text", async () => {
+        await show(forgetting, bread);
+        expect(screen.queryByRole("button", { name: "Clear search field" })).toBeNull();
+
+        await search("memory");
+        await userEvent.click(screen.getByRole("button", { name: "Clear search field" }));
+
+        expect((field() as HTMLInputElement).value).toBe("");
+        expect(titles()).toHaveLength(2);
+        expect(document.activeElement).toBe(field());
+        expect(screen.queryByRole("button", { name: "Clear search field" })).toBeNull();
+      });
+
+      it("hints at the / shortcut while the field is empty and not focused", async () => {
+        await show(forgetting, bread);
+        expect(screen.getByText("/")).toBeTruthy();
+
+        await userEvent.click(field());
+        expect(screen.queryByText("/")).toBeNull();
+
+        await userEvent.tab();
+        expect(screen.getByText("/")).toBeTruthy();
+
+        await userEvent.click(field());
+        await userEvent.keyboard("a");
+        await userEvent.tab();
+        expect(screen.queryByText("/")).toBeNull();
+      });
+    });
+
     it("is not offered on the empty Library", async () => {
       fetchItems.mockResolvedValue(empty);
       renderPage();
