@@ -12,7 +12,7 @@ Target: about 8–10 weeks from December 2026.
 | Chrome extension: one-click save of the current page       | Built                                |
 | Processing: Item type, title, description, Thumbnail, Text | Built                                |
 | AI tagging                                                 | Built ([Tags](./tags.md#ai-tagging)) |
-| Library grid with word search and Tag filter               | In review (PR #288)                  |
+| Library grid with word search and Tag filter               | Built                                |
 | Add and remove Tags in the web app                         | API built, no screen                 |
 | Delete an Item in the web app                              | API built, no screen (#232)          |
 | Connect the extension without creating an API key by hand  | Not built                            |
