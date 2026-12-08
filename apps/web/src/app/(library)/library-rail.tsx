@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { MagnifyingGlass } from "@phosphor-icons/react";
 import { ALL, findTags, sameFilter, type TagCount, type TagFilter } from "./library-tags";
 
@@ -107,6 +107,27 @@ export function TagList({ total, untagged, tags, filter, onPick }: TagListProps)
       )}
     </div>
   );
+}
+
+/** The width from which the rail replaces the Tags button and panel (Tailwind's `lg`). */
+const RAIL_QUERY = "(min-width: 1024px)";
+
+/**
+ * Whether the narrow screens' Tags panel is open. It closes when the screen goes wide, so it doesn't
+ * come back open on shrinking again. Where there is no `matchMedia` (jsdom) it just stays as set.
+ */
+export function useTagsPanel(): [boolean, (open: boolean) => void] {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") return;
+    const wide = window.matchMedia(RAIL_QUERY);
+    const closeWhenWide = () => {
+      if (wide.matches) setOpen(false);
+    };
+    wide.addEventListener("change", closeWhenWide);
+    return () => wide.removeEventListener("change", closeWhenWide);
+  }, []);
+  return [open, setOpen];
 }
 
 /** Below 1024px, the "Tags" pill at the right of the heading row that opens the rail's list as a panel. */

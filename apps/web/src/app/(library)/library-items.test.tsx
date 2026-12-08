@@ -401,6 +401,28 @@ describe("LibraryItems", () => {
       });
     });
 
+    describe("when nothing matches", () => {
+      it("announces 0 Items in the status region that was already there", async () => {
+        await show(forgetting, bread);
+        const status = screen.getByRole("status");
+
+        await search("zebra");
+
+        expect(screen.getByRole("status")).toBe(status);
+        expect(status.textContent).toBe("0 Items");
+      });
+
+      it("keeps the Tags button reachable, with one Clear search on screen", async () => {
+        await show(forgetting, bread);
+        await search("zebra");
+
+        await userEvent.click(screen.getByRole("button", { name: "Tags" }));
+
+        expect(screen.getByRole("group", { name: "Tags" })).toBeTruthy();
+        expect(screen.getAllByRole("button", { name: "Clear search" })).toHaveLength(1);
+      });
+    });
+
     describe("from the keyboard and the field's own controls", () => {
       const field = () => screen.getByRole("searchbox", { name: "Search your Library" });
 
@@ -660,6 +682,32 @@ describe("LibraryItems", () => {
       expect(screen.queryByRole("group", { name: "Tags" })).toBeNull();
       expect(screen.getAllByRole("article")).toHaveLength(1);
       expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("memory");
+    });
+
+    it("stays closed when the screen goes wide and narrow again", async () => {
+      let wide = false;
+      const listeners = new Set<() => void>();
+      vi.stubGlobal("matchMedia", (query: string) => ({
+        get matches() {
+          return query.includes("min-width") && wide;
+        },
+        addEventListener: (_: string, fn: () => void) => listeners.add(fn),
+        removeEventListener: (_: string, fn: () => void) => listeners.delete(fn),
+      }));
+      await show(x, y);
+      await userEvent.click(screen.getByRole("button", { name: "Tags" }));
+      expect(screen.getByRole("group", { name: "Tags" })).toBeTruthy();
+
+      act(() => {
+        wide = true;
+        listeners.forEach((fn) => fn());
+      });
+      act(() => {
+        wide = false;
+        listeners.forEach((fn) => fn());
+      });
+
+      expect(screen.queryByRole("group", { name: "Tags" })).toBeNull();
     });
 
     it("closes again when the button is pressed a second time", async () => {

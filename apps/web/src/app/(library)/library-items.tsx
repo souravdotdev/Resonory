@@ -8,7 +8,7 @@ import { EmptyLibrary } from "./empty-library";
 import { hadItems, rememberHadItems } from "./had-items";
 import { HeaderRowContent } from "./header-row";
 import { LibraryGrid } from "./library-grid";
-import { TagRail, TagsButton, TagsPanel } from "./library-rail";
+import { TagRail, TagsButton, TagsPanel, useTagsPanel } from "./library-rail";
 import { LibraryHeading, NoMatches } from "./library-results";
 import { itemsMatching, queryWords } from "./library-search";
 import { LibrarySearchField } from "./library-search-field";
@@ -44,7 +44,7 @@ export function LibraryItems() {
   // Which Tag (or Untagged, or none) the Library is narrowed to. Held here only, like the search.
   const [filter, setFilter] = useState<TagFilter>(ALL);
   // Whether the narrow screens' Tags panel is open.
-  const [panelOpen, setPanelOpen] = useState(false);
+  const [panelOpen, setPanelOpen] = useTagsPanel();
 
   // "Try again" on the failure toast: this try's toast goes, and the first load runs again from the start.
   const retry = useCallback(() => {
@@ -152,6 +152,17 @@ export function LibraryItems() {
       <div className="mx-auto flex w-full max-w-[1440px] gap-6 px-4 sm:px-6">
         <TagRail {...rail} />
         <div className="min-w-0 flex-1 py-8">
+          <LibraryHeading
+            query={searching ? query.trim() : ""}
+            filter={label}
+            count={shown.length}
+            trailing={<TagsButton open={panelOpen} onToggle={() => setPanelOpen((o) => !o)} />}
+            onClear={() => {
+              if (searching) clearSearch();
+              if (!searching || filter.kind !== "all") showAll();
+            }}
+          />
+          {panelOpen && <TagsPanel {...rail} onPick={pick} />}
           {shown.length === 0 ? (
             <NoMatches
               query={query.trim()}
@@ -159,24 +170,11 @@ export function LibraryItems() {
               onClear={searching ? clearSearch : showAll}
             />
           ) : (
-            <>
-              <LibraryHeading
-                query={searching ? query.trim() : ""}
-                filter={label}
-                count={shown.length}
-                trailing={<TagsButton open={panelOpen} onToggle={() => setPanelOpen((o) => !o)} />}
-                onClear={() => {
-                  if (searching) clearSearch();
-                  if (!searching || filter.kind !== "all") showAll();
-                }}
-              />
-              {panelOpen && <TagsPanel {...rail} onPick={pick} />}
-              {/* Keyed by the search and the filter, so the cards rise in again when either changes. */}
-              <LibraryGrid
-                key={`${queryWords(query).join(" ")}|${filter.kind}|${selectedTag ?? ""}`}
-                items={shown}
-              />
-            </>
+            // Keyed by the search and the filter, so the cards rise in again when either changes.
+            <LibraryGrid
+              key={`${queryWords(query).join(" ")}|${filter.kind}|${selectedTag ?? ""}`}
+              items={shown}
+            />
           )}
         </div>
       </div>
