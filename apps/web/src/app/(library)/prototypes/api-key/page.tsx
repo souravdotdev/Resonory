@@ -1,3 +1,5 @@
+"use client";
+
 import { Picker } from "./picker";
 import { CompactRowVariant } from "./variant-compact-row";
 import { GuidedSetupVariant } from "./variant-guided-setup";

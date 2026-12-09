@@ -24,7 +24,9 @@ const ALPHABET = "abcdefghijklmnopqrstuvwxyz0123456789";
 
 let current: ApiKeyInfo | null = null;
 let seeded = false;
-const failed = new Set<Call>();
+const failedAt = new Map<Call, number>();
+// A failing call keeps failing for this long, so React's dev double effect (two loads in a row) fails both.
+const FAIL_WINDOW_MS = 300;
 
 function params(): URLSearchParams {
   return typeof window === "undefined"
@@ -37,8 +39,10 @@ function wait(): Promise<void> {
 }
 
 function maybeFail(call: Call) {
-  if (params().get("fail") === call && !failed.has(call)) {
-    failed.add(call);
+  if (params().get("fail") !== call) return;
+  const first = failedAt.get(call);
+  if (first === undefined || Date.now() - first < FAIL_WINDOW_MS) {
+    failedAt.set(call, first ?? Date.now());
     throw new Error(`fake ${call} failed`);
   }
 }
