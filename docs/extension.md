@@ -83,7 +83,7 @@ Things to know:
 2. In `apps/extension`, run `pnpm dev` (WXT watches and rebuilds) or `pnpm build` (writes `.output/chrome-mv3`). WXT's dev server runs on port 3002 (`dev.server.port` in `wxt.config.ts`): its own default of 3000 is the web app's, and when both started under `pnpm dev` at the repo root, WXT bound `localhost`'s IPv6 address on 3000 and made `http://localhost:3000` answer from the extension instead of the web app.
 3. In Chrome, open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked**, and pick `apps/extension/.output/chrome-mv3`.
 4. Copy the `chrome-extension://<id>` origin Chrome shows into `apps/api/.env` as `EXTENSION_ORIGIN`, and restart the API.
-5. Create an API key ([Getting Started](./getting-started.md)), click the toolbar icon, paste it, then click the icon on any page to save it.
+5. Create an API key in the web app (avatar menu, Settings, "API key"; see [Getting Started](./getting-started.md#signing-in-and-creating-an-api-key)), click the toolbar icon, paste it, then click the icon on any page to save it.
 
 ## File map
 
@@ -112,5 +112,5 @@ apps/extension/
 ## Not built yet
 
 - **Chrome only.** No Firefox or Safari build is configured.
-- **No in-extension sign-in.** The User has to create an API key elsewhere and paste it in.
+- **No in-extension sign-in.** The User has to create an API key in the web app's Settings and paste it in.
 - **No save history or retry.** A failed save shows a red badge, and the User clicks again.
