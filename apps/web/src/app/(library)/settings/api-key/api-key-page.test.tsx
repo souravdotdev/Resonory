@@ -320,5 +320,57 @@ describe("ApiKeyPage", () => {
       expect(JSON.stringify({ ...sessionStorage })).not.toContain(FULL_KEY);
       expect(window.location.href).not.toContain(FULL_KEY);
     });
+
+    describe("copying the key", () => {
+      const writeText = vi.fn<(text: string) => Promise<void>>();
+
+      async function revealKey() {
+        answerCreate(created());
+        renderPage();
+        fireEvent.click(await createButton());
+        await screen.findByRole("textbox", { name: "Your API key" });
+      }
+
+      beforeEach(() => {
+        writeText.mockReset();
+        writeText.mockResolvedValue();
+        vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+      });
+
+      it("copies the full key to the clipboard from a Copy button beside it", async () => {
+        await revealKey();
+
+        fireEvent.click(screen.getByRole("button", { name: "Copy API key" }));
+
+        await waitFor(() => expect(writeText).toHaveBeenCalledWith(FULL_KEY));
+      });
+
+      it("confirms the copy, to the eye and to a screen reader, then goes back to Copy", async () => {
+        await revealKey();
+
+        fireEvent.click(screen.getByRole("button", { name: "Copy API key" }));
+
+        expect(await screen.findByText("Copied")).toBeTruthy();
+        expect(screen.getByText("Copied").closest("[aria-live]")?.getAttribute("aria-live")).toBe(
+          "polite",
+        );
+        await waitFor(() => expect(screen.queryByText("Copied")).toBeNull(), { timeout: 4000 });
+        expect(screen.getByRole("button", { name: "Copy API key" })).toBeTruthy();
+      });
+
+      it("does not say copied when the clipboard refuses, and raises a toast to copy by hand", async () => {
+        writeText.mockRejectedValue(new Error("denied"));
+        await revealKey();
+
+        fireEvent.click(screen.getByRole("button", { name: "Copy API key" }));
+
+        await waitFor(() => expect(errorToastTexts()).toHaveLength(1));
+        expect(errorToastTexts()[0]).toMatch(/couldn't copy/i);
+        expect(screen.queryByText("Copied")).toBeNull();
+        expect(
+          (screen.getByRole("textbox", { name: "Your API key" }) as HTMLInputElement).value,
+        ).toBe(FULL_KEY);
+      });
+    });
   });
 });
