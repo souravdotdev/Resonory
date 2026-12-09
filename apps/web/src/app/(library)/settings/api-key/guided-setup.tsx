@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef } from "react";
+import type { ReactNode, Ref } from "react";
 import { Check } from "@phosphor-icons/react";
 import type { ApiKey } from "@resonory/shared/schemas/auth";
 import { Card } from "@resonory/ui/card";
@@ -9,11 +10,14 @@ function Step({
   n,
   done,
   title,
+  titleRef,
   children,
 }: {
   n: number;
   done: boolean;
   title: string;
+  /** Set on the step that takes focus programmatically. */
+  titleRef?: Ref<HTMLParagraphElement>;
   children?: ReactNode;
 }) {
   return (
@@ -29,7 +33,11 @@ function Step({
         {done ? <Check size={14} /> : n}
       </span>
       <div className="min-w-0 flex-1 pt-0.5">
-        <p className="text-sm/5 font-[550] text-text-heading">
+        <p
+          ref={titleRef}
+          tabIndex={titleRef ? -1 : undefined}
+          className="text-sm/5 font-[550] text-text-heading outline-none"
+        >
           {title}
           {done && <span className="sr-only"> (done)</span>}
         </p>
@@ -45,14 +53,28 @@ function Step({
  * and 2 are where Create and the one-time key field go (#292); step 3 is plain guidance. `apiKey` is null
  * while the User has none. The Manage section appears only for a key that exists.
  */
-export function GuidedSetup({ apiKey }: { apiKey: ApiKey | null }) {
+export function GuidedSetup({
+  apiKey,
+  onRevoked,
+}: {
+  apiKey: ApiKey | null;
+  onRevoked: () => void;
+}) {
   const hasKey = apiKey !== null;
+  const createTitle = useRef<HTMLParagraphElement>(null);
+  const hadKey = useRef(hasKey);
+
+  // A revoke takes Revoke off the page, and focus with it: move it to the Create step, the way on.
+  useEffect(() => {
+    if (hadKey.current && !hasKey) createTitle.current?.focus();
+    hadKey.current = hasKey;
+  }, [hasKey]);
 
   return (
     <>
       <Card className="mt-6 p-6!">
         <ol className="flex flex-col gap-6">
-          <Step n={1} done={hasKey} title="Create an API key">
+          <Step n={1} done={hasKey} title="Create an API key" titleRef={createTitle}>
             {!hasKey && <p>You can have one at a time.</p>}
           </Step>
 
@@ -91,7 +113,7 @@ export function GuidedSetup({ apiKey }: { apiKey: ApiKey | null }) {
               <dd className="text-text-heading">{formatLastUsed(apiKey.lastRequest)}</dd>
             </dl>
             <div className="mt-4">
-              <RevokeKey apiKey={apiKey} />
+              <RevokeKey apiKey={apiKey} onRevoked={onRevoked} />
             </div>
           </Card>
         </section>

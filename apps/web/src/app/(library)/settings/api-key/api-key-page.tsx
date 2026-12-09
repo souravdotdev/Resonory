@@ -76,7 +76,12 @@ export function ApiKeyPage() {
           Checking for your API key…
         </p>
       )}
-      {view.kind === "loaded" && <GuidedSetup apiKey={view.apiKey} />}
+      {view.kind === "loaded" && (
+        <GuidedSetup
+          apiKey={view.apiKey}
+          onRevoked={() => setView({ kind: "loaded", apiKey: null })}
+        />
+      )}
     </div>
   );
 }
