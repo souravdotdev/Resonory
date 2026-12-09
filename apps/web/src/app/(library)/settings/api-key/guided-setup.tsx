@@ -1,0 +1,97 @@
+import type { ReactNode } from "react";
+import { Check } from "@phosphor-icons/react";
+import type { ApiKey } from "@resonory/shared/schemas/auth";
+import { Card } from "@resonory/ui/card";
+import { formatDay, formatLastUsed } from "./format";
+
+function Step({
+  n,
+  done,
+  title,
+  children,
+}: {
+  n: number;
+  done: boolean;
+  title: string;
+  children?: ReactNode;
+}) {
+  return (
+    <li className="flex gap-4">
+      <span
+        aria-hidden
+        className={[
+          "grid size-7 shrink-0 place-items-center rounded-full text-[13px]/5 font-[550]",
+          "[transition:background-color_300ms_var(--ease-spring),color_300ms_var(--ease-spring)]",
+          done ? "bg-success/15 text-success" : "bg-surface-strong text-text-secondary",
+        ].join(" ")}
+      >
+        {done ? <Check size={14} /> : n}
+      </span>
+      <div className="min-w-0 flex-1 pt-0.5">
+        <p className="text-sm/5 font-[550] text-text-heading">
+          {title}
+          {done && <span className="sr-only"> (done)</span>}
+        </p>
+        {children && <div className="mt-2 text-[13px]/5 text-text-secondary">{children}</div>}
+      </div>
+    </li>
+  );
+}
+
+/**
+ * The Guided setup layout (#295): a numbered path, create, copy, paste into the extension, that tells a
+ * first-time User what to do next, with Revoke set apart under "Manage", away from the happy path. Steps 1
+ * and 2 are where Create and the one-time key field go (#292); step 3 is plain guidance. `apiKey` is null
+ * while the User has none. The Manage section appears only for a key that exists.
+ */
+export function GuidedSetup({ apiKey }: { apiKey: ApiKey | null }) {
+  const hasKey = apiKey !== null;
+
+  return (
+    <>
+      <Card className="mt-6 p-6!">
+        <ol className="flex flex-col gap-6">
+          <Step n={1} done={hasKey} title="Create an API key">
+            {!hasKey && <p>You can have one at a time.</p>}
+          </Step>
+
+          <Step n={2} done={hasKey} title="Copy it">
+            {hasKey ? (
+              <p>It was shown once, when you created it.</p>
+            ) : (
+              <p>Your key appears here once, right after you create it.</p>
+            )}
+          </Step>
+
+          <Step n={3} done={false} title="Paste it into the extension">
+            <p>
+              Open the Resonory extension, choose Options, and paste the key into the API key field.
+            </p>
+          </Step>
+        </ol>
+      </Card>
+
+      {apiKey && (
+        <section aria-labelledby="manage-heading" className="mt-10">
+          <h2 id="manage-heading" className="text-sm/5 font-[550] text-text-heading">
+            Manage
+          </h2>
+          <Card className="mt-3 p-6!">
+            <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-[13px]/5">
+              {apiKey.start && (
+                <>
+                  <dt className="text-text-secondary">Starts with</dt>
+                  <dd className="text-text-heading">{apiKey.start}…</dd>
+                </>
+              )}
+              <dt className="text-text-secondary">Created</dt>
+              <dd className="text-text-heading">{formatDay(apiKey.createdAt)}</dd>
+              <dt className="text-text-secondary">Last used</dt>
+              <dd className="text-text-heading">{formatLastUsed(apiKey.lastRequest)}</dd>
+            </dl>
+          </Card>
+        </section>
+      )}
+    </>
+  );
+}

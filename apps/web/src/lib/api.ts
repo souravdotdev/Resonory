@@ -1,4 +1,9 @@
-import { MeResponseSchema, type MeResponse } from "@resonory/shared/schemas/auth";
+import {
+  ListApiKeysResponseSchema,
+  MeResponseSchema,
+  type ApiKey,
+  type MeResponse,
+} from "@resonory/shared/schemas/auth";
 import { ErrorResponseSchema, type ErrorCode } from "@resonory/shared/schemas/common";
 import { ListItemsResponseSchema, type ListItemsResponse } from "@resonory/shared/schemas/items";
 import { z } from "zod";
@@ -17,13 +22,13 @@ export class ApiError extends Error {
   }
 }
 
-// Every non-2xx response should carry the common error envelope; surface its message and code.
+// Every non-2xx response should carry the common error envelope; surface its message and code. Better Auth's
+// own endpoints (`/api/auth/*`) answer in a different shape, so a bare 401 from one still means `unauthorized`.
 async function toApiError(res: Response, fallback: string): Promise<ApiError> {
   const body: unknown = await res.json().catch(() => null);
   const parsed = ErrorResponseSchema.safeParse(body);
-  return parsed.success
-    ? new ApiError(parsed.data.error.message, parsed.data.error.code)
-    : new ApiError(fallback, null);
+  if (parsed.success) return new ApiError(parsed.data.error.message, parsed.data.error.code);
+  return new ApiError(fallback, res.status === 401 ? "unauthorized" : null);
 }
 
 /** The newest page of the User's Item cards. Throws if the response breaks the contract. */
@@ -95,4 +100,24 @@ export async function signOut(): Promise<void> {
   });
 
   if (!res.ok) throw await toApiError(res, "Failed to sign out");
+}
+
+/**
+ * The User's API key, or null when they have none. Reads Better Auth's api-key plugin list for the signed-in
+ * User (it lists only that User's keys, by Session). The UI is built for one key, so if a User already holds
+ * several (the API does not yet enforce one) the newest is the one shown. The list never carries the key
+ * itself, only its start. Throws if the response breaks the contract; an `unauthorized` error means the
+ * Session has ended.
+ */
+export async function fetchApiKey(): Promise<ApiKey | null> {
+  const res = await fetch(`${API_URL}/api/auth/api-key/list`, {
+    // The Session cookie, not an API key: the plugin's own session check reads it (ADR 0003).
+    credentials: "include",
+    cache: "no-store",
+  });
+
+  if (!res.ok) throw await toApiError(res, "Failed to load the API key");
+  const { apiKeys } = ListApiKeysResponseSchema.parse(await res.json());
+  const newestFirst = [...apiKeys].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  return newestFirst[0] ?? null;
 }
