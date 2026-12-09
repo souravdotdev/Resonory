@@ -58,6 +58,7 @@ function Step({
 export function GuidedSetup({
   apiKey,
   revealedKey,
+  valueLost,
   creating,
   onCreate,
   onRevoked,
@@ -65,6 +66,8 @@ export function GuidedSetup({
   apiKey: ApiKey | null;
   /** The full key, only on the page that just created it; null once the User has left or reloaded. */
   revealedKey: string | null;
+  /** The key was made but its answer never arrived, so its value is gone and only a new key will do. */
+  valueLost: boolean;
   creating: boolean;
   onCreate: () => void;
   onRevoked: () => void;
@@ -97,6 +100,11 @@ export function GuidedSetup({
           <Step n={2} done={revealedKey === null && hasKey} title="Copy it">
             {revealedKey !== null ? (
               <RevealedKey value={revealedKey} />
+            ) : valueLost ? (
+              <p>
+                We couldn&apos;t confirm your API key reached you, so its value is lost. Revoke it
+                under Manage, then create a new one.
+              </p>
             ) : hasKey ? (
               <p>It was shown once, when you created it.</p>
             ) : (

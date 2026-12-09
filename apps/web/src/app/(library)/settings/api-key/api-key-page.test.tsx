@@ -335,12 +335,14 @@ describe("ApiKeyPage", () => {
 
     it("raises a toast and leaves the page as it was when the create fails, so the User can try again", async () => {
       answerCreate(json(500, { message: "Internal" }));
+      fetchMock.mockResolvedValueOnce(listing()); // the look for a key made after all: none
       renderPage();
 
       fireEvent.click(await createButton());
 
       await waitFor(() => expect(errorToastTexts()).toHaveLength(1));
       expect(errorToastTexts()[0]).toMatch(/couldn't create your api key/i);
+      await screen.findByRole("button", { name: "Create API key" });
       expect(endSession).not.toHaveBeenCalled();
       expect(screen.queryByRole("textbox")).toBeNull();
       expect(screen.queryByRole("region", { name: "Manage" })).toBeNull();
@@ -355,6 +357,7 @@ describe("ApiKeyPage", () => {
 
     it("treats an answer that breaks the contract as a failed create, not as a key", async () => {
       answerCreate(json(200, { id: "key-1" }));
+      fetchMock.mockResolvedValueOnce(listing());
       renderPage();
 
       fireEvent.click(await createButton());
@@ -362,6 +365,99 @@ describe("ApiKeyPage", () => {
       await waitFor(() => expect(errorToastTexts()).toHaveLength(1));
       expect(screen.queryByRole("textbox")).toBeNull();
       expect(screen.queryByRole("region", { name: "Manage" })).toBeNull();
+    });
+
+    describe("when the create's answer is lost", () => {
+      // The create may have worked on the server even though the browser never got the key back.
+      const droppedCreate = () => fetchMock.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+
+      it("looks again, and shows a key that was made after all, saying its value is lost", async () => {
+        fetchMock.mockResolvedValueOnce(listing());
+        droppedCreate();
+        fetchMock.mockResolvedValueOnce(listing(wireKey({ start: "resk_exam" })));
+        renderPage();
+
+        fireEvent.click(await createButton());
+
+        expect(await screen.findByRole("region", { name: "Manage" })).toBeTruthy();
+        expect(screen.getByText(/resk_exam/)).toBeTruthy();
+        expect(screen.getByText(/couldn't confirm.*value is lost/i)).toBeTruthy();
+        expect(screen.queryByRole("textbox")).toBeNull();
+        expect(screen.queryByRole("button", { name: "Create API key" })).toBeNull();
+        expect(errorToastTexts()).toHaveLength(1);
+        const [url, init] = fetchMock.mock.calls[2]!;
+        expect(new URL(String(url)).pathname).toBe("/api/auth/api-key/list");
+        expect(init?.credentials).toBe("include");
+      });
+
+      it("keeps Create busy until the look is over, so a second create can't slip in", async () => {
+        let look: (res: Response) => void = () => {};
+        fetchMock.mockResolvedValueOnce(listing());
+        droppedCreate();
+        fetchMock.mockReturnValueOnce(new Promise((resolve) => (look = resolve)));
+        renderPage();
+
+        fireEvent.click(await createButton());
+
+        const busy = await screen.findByRole("button", { name: "Creating…" });
+        await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
+        expect(busy.hasAttribute("disabled")).toBe(true);
+
+        await act(async () => look(listing()));
+        const again = await screen.findByRole("button", { name: "Create API key" });
+        expect(again.hasAttribute("disabled")).toBe(false);
+      });
+
+      it("offers Create again when the look finds no key", async () => {
+        fetchMock.mockResolvedValueOnce(listing());
+        droppedCreate();
+        fetchMock.mockResolvedValueOnce(listing());
+        renderPage();
+
+        fireEvent.click(await createButton());
+
+        expect(await screen.findByRole("button", { name: "Create API key" })).toBeTruthy();
+        expect(screen.queryByText(/value is lost/i)).toBeNull();
+        expect(errorToastTexts()).toHaveLength(1);
+      });
+
+      it("leaves the page as it was, with only the create's toast, when the look fails too", async () => {
+        fetchMock.mockResolvedValueOnce(listing());
+        droppedCreate();
+        fetchMock.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+        renderPage();
+
+        fireEvent.click(await createButton());
+
+        expect(await screen.findByRole("button", { name: "Create API key" })).toBeTruthy();
+        expect(errorToastTexts()).toHaveLength(1);
+        expect(endSession).not.toHaveBeenCalled();
+      });
+
+      it("shows nothing from a look that finishes after the page is left", async () => {
+        let look: (res: Response) => void = () => {};
+        fetchMock.mockResolvedValueOnce(listing());
+        droppedCreate();
+        fetchMock.mockReturnValueOnce(new Promise((resolve) => (look = resolve)));
+        const view = renderPage();
+        fireEvent.click(await createButton());
+        await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
+
+        view.unmount();
+        await act(async () => look(listing(wireKey())));
+
+        expect(screen.queryByText(/value is lost/i)).toBeNull();
+      });
+
+      it("does not look again when the Session has ended", async () => {
+        answerCreate(json(401, { message: "Unauthorized" }));
+        renderPage();
+
+        fireEvent.click(await createButton());
+
+        await waitFor(() => expect(endSession).toHaveBeenCalledTimes(1));
+        expect(fetchMock).toHaveBeenCalledTimes(2);
+      });
     });
 
     it("tells the gate the Session has ended, with no toast, when the create is unauthorized", async () => {

@@ -17,7 +17,8 @@ type View =
   | { kind: "loading" }
   | { kind: "failed" }
   // `revealedKey` is the full key from a create made on this page, in memory only; it is null on every load.
-  | { kind: "loaded"; apiKey: ApiKey | null; revealedKey: string | null };
+  // `valueLost` is set when a create's answer never arrived but the key was made: it exists, its value is gone.
+  | { kind: "loaded"; apiKey: ApiKey | null; revealedKey: string | null; valueLost: boolean };
 
 /**
  * Settings, "API key": the Guided setup for the User's key. It fetches whether they have one and, if so, its
@@ -48,7 +49,7 @@ export function ApiKeyPage() {
       (apiKey) => {
         if (stale) return;
         loadFailure.clear();
-        setView({ kind: "loaded", apiKey, revealedKey: null });
+        setView({ kind: "loaded", apiKey, revealedKey: null, valueLost: false });
       },
       (error: unknown) => {
         if (stale) return;
@@ -93,14 +94,33 @@ export function ApiKeyPage() {
     createApiKey().then(
       ({ key, ...apiKey }) => {
         if (epoch.current !== started) return;
-        setView({ kind: "loaded", apiKey, revealedKey: key });
+        setView({ kind: "loaded", apiKey, revealedKey: key, valueLost: false });
         setCreating(false);
       },
       (error: unknown) => {
         if (epoch.current !== started) return;
-        setCreating(false);
-        endSessionOrFail(error, endSession, () =>
-          createFailure.fail("We couldn't create your API key just now. Please try again."),
+        endSessionOrFail(
+          error,
+          () => {
+            setCreating(false);
+            endSession();
+          },
+          () => {
+            createFailure.fail("We couldn't create your API key just now. Please try again.");
+            // The key may have been made although its answer never arrived. Look before offering Create
+            // again, or a second key is made and the first can't be seen. A failed look changes nothing.
+            fetchApiKey()
+              .then(
+                (apiKey) => {
+                  if (epoch.current !== started || apiKey === null) return;
+                  setView({ kind: "loaded", apiKey, revealedKey: null, valueLost: true });
+                },
+                () => {},
+              )
+              .finally(() => {
+                if (epoch.current === started) setCreating(false);
+              });
+          },
         );
       },
     );
@@ -122,10 +142,13 @@ export function ApiKeyPage() {
         <GuidedSetup
           apiKey={view.apiKey}
           revealedKey={view.revealedKey}
+          valueLost={view.valueLost}
           creating={creating || loading}
           onCreate={create}
           // A revoke also drops any key still revealed, so a revoked key is never left on screen.
-          onRevoked={() => setView({ kind: "loaded", apiKey: null, revealedKey: null })}
+          onRevoked={() =>
+            setView({ kind: "loaded", apiKey: null, revealedKey: null, valueLost: false })
+          }
         />
       )}
     </div>
