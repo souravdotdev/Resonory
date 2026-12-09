@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ApiKeySchema, ListApiKeysResponseSchema } from "./index";
+import { ApiKeySchema, CreateApiKeyResponseSchema, ListApiKeysResponseSchema } from "./index";
 
 // What Better Auth's api-key plugin sends for a key in `GET /api/auth/api-key/list`
 // (read from @better-auth/api-key 1.7.15), including the fields the contract must drop.
@@ -67,5 +67,25 @@ describe("ListApiKeysResponseSchema", () => {
 
     expect(parsed.apiKeys).toHaveLength(1);
     expect(parsed).not.toHaveProperty("total");
+  });
+});
+
+describe("CreateApiKeyResponseSchema", () => {
+  // The create endpoint's answer: the stored key's fields plus the raw `key`, which exists only here.
+  const created = { ...wire, key: "resk_example_key" };
+
+  it("carries the full key beside the key's public fields", () => {
+    expect(CreateApiKeyResponseSchema.parse(created)).toEqual({
+      id: "key-1",
+      start: "resk_a",
+      createdAt: "2026-04-01T09:30:00.000Z",
+      lastRequest: null,
+      key: "resk_example_key",
+    });
+  });
+
+  it("rejects an answer with no key, or an empty one", () => {
+    expect(CreateApiKeyResponseSchema.safeParse(wire).success).toBe(false);
+    expect(CreateApiKeyResponseSchema.safeParse({ ...wire, key: "" }).success).toBe(false);
   });
 });

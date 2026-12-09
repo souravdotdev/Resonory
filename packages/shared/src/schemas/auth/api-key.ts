@@ -22,3 +22,13 @@ export const ListApiKeysResponseSchema = z.object({
 });
 
 export type ListApiKeysResponse = z.infer<typeof ListApiKeysResponseSchema>;
+
+/**
+ * Better Auth's `POST /api/auth/api-key/create` answer: the new key's public fields plus `key`, the full raw
+ * key. That is the only time it exists (the API stores a hash), so the web app holds it in page memory only.
+ */
+export const CreateApiKeyResponseSchema = ApiKeySchema.extend({
+  key: z.string().min(1),
+});
+
+export type CreateApiKeyResponse = z.infer<typeof CreateApiKeyResponseSchema>;
