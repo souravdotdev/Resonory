@@ -1,0 +1,22 @@
+/* The delete-confirm dialog fades in and scales from 0.98 over 300ms on the spring, and its scrim fades over
+   the same 300ms (DESIGN.md, Delete-confirm dialog). base.css removes both under reduced motion. */
+@keyframes dialog-scrim-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}
+
+.dialog-scrim {
+  animation: dialog-scrim-in 300ms var(--ease-spring);
+}
+
+.dialog-panel {
+  animation: dialog-in 300ms var(--ease-spring);
+}

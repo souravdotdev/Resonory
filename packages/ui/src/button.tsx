@@ -1,10 +1,10 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 
-export type ButtonVariant = "primary" | "secondary" | "quiet";
+export type ButtonVariant = "primary" | "secondary" | "quiet" | "danger";
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   children: ReactNode;
-  /** Primary is the one filled button a view exists for; secondary is every other action; quiet is low weight (DESIGN.md's ghost). */
+  /** Primary is the one filled button a view exists for; secondary is every other action; quiet is low weight (DESIGN.md's ghost); danger is only the confirm of a destructive action, never what opens its dialog. */
   variant?: ButtonVariant;
 }
 
@@ -28,6 +28,10 @@ const variants: Record<ButtonVariant, string> = {
   quiet:
     "px-3 text-text-body enabled:hover:bg-fill-hover enabled:hover:text-text-heading " +
     "disabled:text-text-secondary",
+  // Raised fill, Red label and edge; hover steps the fill down to Card, label and edge stay Red.
+  danger:
+    "border-danger bg-surface-strong px-4 text-danger enabled:hover:bg-surface-card " +
+    "disabled:border-hairline disabled:text-text-secondary",
 };
 
 export function Button({

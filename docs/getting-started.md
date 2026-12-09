@@ -123,9 +123,13 @@ What runs today is auth, saving a URL and detecting its Item type from the URL (
 5. Sign in with Google through `POST /api/auth/sign-in/social`, then `GET /me` with the Session cookie returns the signed-in User
 6. `POST /items` with the Session cookie and `{ "url": "https://youtu.be/dQw4w9WgXcQ" }` returns `201` with a Processing Item card. With the worker running (`pnpm --filter worker dev`), the Item is `ready` with type `video` within seconds and the worker logs `[worker] Item <id> is Ready as video`
 
-## Signing in and creating an API key from the browser console
+## Signing in and creating an API key
 
-The web app has a sign-in screen at `http://localhost:3000/sign-in` (Google is the only sign-in method), and its avatar menu has "Sign out", so signing in and out needs no console. There is still no key-management UI (see [#143](https://github.com/souravdotdev/Resonory/issues/143)): the API key the extension needs is created by calling its endpoint directly. Until that UI exists, this is how to get a key locally; the sign-in steps below are for a Session on the API's own origin, which the key request needs.
+The web app has a sign-in screen at `http://localhost:3000/sign-in` (Google is the only sign-in method), and its avatar menu has "Settings" and "Sign out".
+
+**The usual way:** sign in, open the avatar menu, choose "Settings", and on the "API key" page (`/settings/api-key`) press "Create API key". The key is shown once, with a Copy button: copy it into the extension's popup or options page before leaving the page, because it is not shown again. The same page shows the key's start, when it was created and when it was last used, and "Revoke" (behind a confirm step) to delete it and create another.
+
+**By hand, from the browser console:** the rest of this section calls the same endpoints directly, for testing the API without the web app. The sign-in steps are for a Session on the API's own origin, which the key request needs.
 
 1. **Open a new tab at the API's own origin**, not the web app: `http://localhost:4000` (any path is fine, even a 404 page — you just need a JS context on that origin). Doing this same-origin avoids a CORS preflight on the JSON POST below, which `app.ts`'s origin allow-list (`WEB_ORIGIN` + `EXTENSION_ORIGIN`) would otherwise block.
 

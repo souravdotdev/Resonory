@@ -83,4 +83,18 @@ describe("Button", () => {
 
     expect(screen.getByTestId("b")).toHaveProperty("title", "Hint");
   });
+
+  it("takes the danger variant for a destructive confirm, still inert when disabled", async () => {
+    const onClick = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <Button variant="danger" disabled onClick={onClick}>
+        Revoke
+      </Button>,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Revoke" }));
+
+    expect(onClick).not.toHaveBeenCalled();
+  });
 });
