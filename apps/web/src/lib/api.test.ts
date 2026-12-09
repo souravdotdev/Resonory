@@ -128,6 +128,54 @@ describe("failed calls", () => {
   });
 });
 
+describe("a 401 without the error envelope", () => {
+  // Better Auth's own endpoints (`/api/auth/*`) and a proxy in front of the API answer in their own shape.
+  const bare401 = () => fetchMock.mockResolvedValue(new Response("Unauthorized", { status: 401 }));
+
+  it("carries the unauthorized code, whichever call it comes from", async () => {
+    for (const call of [
+      () => fetchItems(),
+      () => signOut(),
+      () => startGoogleSignIn({ callbackURL: "http://localhost:3000/", errorCallbackURL: "x" }),
+    ]) {
+      bare401();
+      const error = await call().catch((e: unknown) => e);
+
+      expect(error).toBeInstanceOf(ApiError);
+      expect((error as ApiError).code).toBe("unauthorized");
+    }
+  });
+
+  it("keeps the fallback message, not an invented one", async () => {
+    bare401();
+
+    await expect(signOut()).rejects.toThrow("Failed to sign out");
+  });
+
+  it("is the only bare failure that gets a code: a 403 or a 502 stays unclassified", async () => {
+    for (const status of [403, 404, 500, 502]) {
+      fetchMock.mockResolvedValue(new Response("nope", { status }));
+      const error = await signOut().catch((e: unknown) => e);
+
+      expect((error as ApiError).code).toBeNull();
+    }
+  });
+
+  it("still lets an enveloped error keep its own code, even on a 401", async () => {
+    respond(401, { error: { code: "forbidden", message: "Not yours" } });
+
+    const error = await fetchItems().catch((e: unknown) => e);
+
+    expect((error as ApiError).code).toBe("forbidden");
+  });
+
+  it("reads as signed out when /me answers 401 without an envelope", async () => {
+    bare401();
+
+    expect(await fetchCurrentUser()).toBeNull();
+  });
+});
+
 describe("fetchCurrentUser", () => {
   it("returns the User for a valid Session", async () => {
     respond(200, me);
