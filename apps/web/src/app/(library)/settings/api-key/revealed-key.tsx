@@ -73,7 +73,10 @@ export function RevealedKey({ value }: { value: string }) {
       <p aria-live="polite" className="min-h-5 text-success">
         {copied ? "Copied" : null}
       </p>
-      <p>This is the only time your key is shown. Copy it now: it won't be shown again.</p>
+      <p>
+        This is the only time your key is shown, and it won&apos;t be shown again. Copy it before
+        you leave this page. If you lose it, revoke it and create a new one.
+      </p>
     </div>
   );
 }

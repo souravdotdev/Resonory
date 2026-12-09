@@ -272,6 +272,17 @@ describe("ApiKeyPage", () => {
       expect(screen.getByText(/won't be shown again/i)).toBeTruthy();
     });
 
+    it("tells the User to copy it before leaving, and what to do if they lose it", async () => {
+      answerCreate(created());
+      renderPage();
+
+      fireEvent.click(await createButton());
+
+      await screen.findByRole("textbox", { name: "Your API key" });
+      expect(screen.getByText(/copy it before you leave this page/i)).toBeTruthy();
+      expect(screen.getByText(/lose it.*revoke it.*create a new one/i)).toBeTruthy();
+    });
+
     it("announces the reveal to a screen reader", async () => {
       answerCreate(created());
       renderPage();
