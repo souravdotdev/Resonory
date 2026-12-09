@@ -321,6 +321,48 @@ describe("ApiKeyPage", () => {
       expect(window.location.href).not.toContain(FULL_KEY);
     });
 
+    it("raises a toast and leaves the page as it was when the create fails, so the User can try again", async () => {
+      answerCreate(json(500, { message: "Internal" }));
+      renderPage();
+
+      fireEvent.click(await createButton());
+
+      await waitFor(() => expect(errorToastTexts()).toHaveLength(1));
+      expect(errorToastTexts()[0]).toMatch(/couldn't create your api key/i);
+      expect(endSession).not.toHaveBeenCalled();
+      expect(screen.queryByRole("textbox")).toBeNull();
+      expect(screen.queryByRole("region", { name: "Manage" })).toBeNull();
+      const again = screen.getByRole("button", { name: "Create API key" });
+      expect(again.hasAttribute("disabled")).toBe(false);
+
+      fetchMock.mockResolvedValueOnce(created());
+      fireEvent.click(again);
+      expect(await screen.findByRole("textbox", { name: "Your API key" })).toBeTruthy();
+      await toastsGone();
+    });
+
+    it("treats an answer that breaks the contract as a failed create, not as a key", async () => {
+      answerCreate(json(200, { id: "key-1" }));
+      renderPage();
+
+      fireEvent.click(await createButton());
+
+      await waitFor(() => expect(errorToastTexts()).toHaveLength(1));
+      expect(screen.queryByRole("textbox")).toBeNull();
+      expect(screen.queryByRole("region", { name: "Manage" })).toBeNull();
+    });
+
+    it("tells the gate the Session has ended, with no toast, when the create is unauthorized", async () => {
+      answerCreate(json(401, { message: "Unauthorized" }));
+      renderPage();
+
+      fireEvent.click(await createButton());
+
+      await waitFor(() => expect(endSession).toHaveBeenCalledTimes(1));
+      expect(errorToastTexts()).toEqual([]);
+      expect(screen.queryByRole("textbox")).toBeNull();
+    });
+
     describe("copying the key", () => {
       const writeText = vi.fn<(text: string) => Promise<void>>();
 
