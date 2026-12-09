@@ -364,6 +364,32 @@ describe("ApiKeyPage", () => {
       expect(screen.queryByRole("textbox")).toBeNull();
     });
 
+    it("raises no toast when the create fails after the page is left", async () => {
+      let answer: (res: Response) => void = () => {};
+      answerCreate(new Promise((resolve) => (answer = resolve)));
+      const view = renderPage();
+      fireEvent.click(await createButton());
+      await screen.findByRole("button", { name: "Creating…" });
+
+      view.unmount();
+      await act(async () => answer(json(500, { message: "Internal" })));
+
+      expect(errorToastTexts()).toEqual([]);
+    });
+
+    it("does not end the Session for an unauthorized create that resolves after the page is left", async () => {
+      let answer: (res: Response) => void = () => {};
+      answerCreate(new Promise((resolve) => (answer = resolve)));
+      const view = renderPage();
+      fireEvent.click(await createButton());
+      await screen.findByRole("button", { name: "Creating…" });
+
+      view.unmount();
+      await act(async () => answer(json(401, { message: "Unauthorized" })));
+
+      expect(endSession).not.toHaveBeenCalled();
+    });
+
     it("drops the revealed key when that key is revoked, so a revoked key is never left on screen", async () => {
       answerCreate(created());
       renderPage();
@@ -526,11 +552,49 @@ describe("ApiKeyPage", () => {
       expect(errorToastTexts()).toEqual([]);
     });
 
-    it("shows a toast and keeps the key shown when the revoke fails, with focus back on Revoke", async () => {
-      const { revoke, dialog } = await openRevoke();
+    it("returns focus to Revoke even when the click left focus on the body, as Safari does", async () => {
+      fetchMock.mockResolvedValue(listing(wireKey()));
+      renderPage();
+      const manage = await screen.findByRole("region", { name: "Manage" });
+      const revoke = within(manage).getByRole("button", { name: "Revoke" });
+
+      // fireEvent does not focus the button, as a click on a button in Safari does not.
+      fireEvent.click(revoke);
+      await screen.findByRole("alertdialog");
+      await userEvent.keyboard("{Escape}");
+
+      expect(document.activeElement).toBe(revoke);
+    });
+
+    it("treats a key that is already gone (KEY_NOT_FOUND) as revoked: no-key state, no toast", async () => {
+      const { dialog } = await openRevoke();
       fetchMock.mockResolvedValueOnce(
         json(404, { code: "KEY_NOT_FOUND", message: "Key not found" }),
       );
+
+      await userEvent.click(within(dialog).getByRole("button", { name: "Revoke" }));
+
+      expect(await screen.findByText(/you can have one at a time/i)).toBeTruthy();
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+      expect(screen.queryByRole("region", { name: "Manage" })).toBeNull();
+      expect(document.activeElement).toBe(screen.getByText("Create an API key"));
+      expect(errorToastTexts()).toEqual([]);
+      expect(endSession).not.toHaveBeenCalled();
+    });
+
+    it("keeps the key shown for a 404 that is not KEY_NOT_FOUND", async () => {
+      const { dialog } = await openRevoke();
+      fetchMock.mockResolvedValueOnce(json(404, { message: "Not found" }));
+
+      await userEvent.click(within(dialog).getByRole("button", { name: "Revoke" }));
+
+      await waitFor(() => expect(errorToastTexts()).toHaveLength(1));
+      expect(screen.getByRole("region", { name: "Manage" })).toBeTruthy();
+    });
+
+    it("shows a toast and keeps the key shown when the revoke fails, with focus back on Revoke", async () => {
+      const { revoke, dialog } = await openRevoke();
+      fetchMock.mockResolvedValueOnce(json(500, { message: "Internal" }));
 
       await userEvent.click(within(dialog).getByRole("button", { name: "Revoke" }));
 

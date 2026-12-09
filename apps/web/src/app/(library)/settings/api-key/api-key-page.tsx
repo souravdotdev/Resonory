@@ -1,9 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { ApiKey } from "@resonory/shared/schemas/auth";
-import { ApiError, createApiKey, fetchApiKey } from "@/lib/api";
+import { createApiKey, fetchApiKey } from "@/lib/api";
 import { tryFailure } from "@/lib/notify";
+import { endSessionOrFail } from "../../end-session-or-fail";
 import { useSession } from "../../session-gate";
 import { GuidedSetup } from "./guided-setup";
 
@@ -19,19 +20,25 @@ type View =
   | { kind: "loaded"; apiKey: ApiKey | null; revealedKey: string | null };
 
 /**
- * Settings, "API key": whether the User has a key, and if so its start, when it was created and when it was
- * last used (never the key itself: the API keeps only a hash). Fetched in the browser, where the Session
- * cookie lives (ADR 0003). An ended Session goes to the gate, which signs the User out; any other failure is
- * an error toast with a "Try again" action over a page with no key details.
+ * Settings, "API key": the Guided setup for the User's key. It fetches whether they have one and, if so, its
+ * start, when it was created and when it was last used (never the key itself: the API keeps only a hash),
+ * creates a key on request and shows it once, and hands revoking to `GuidedSetup`. All of it runs in the
+ * browser, where the Session cookie lives (ADR 0003). An ended Session goes to the gate, which signs the
+ * User out; any other failure of the load is an error toast with a "Try again" action over a page with no
+ * key details, and a failed create or revoke is an error toast over the page as it was.
  */
 export function ApiKeyPage() {
   const { endSession } = useSession();
   const [view, setView] = useState<View>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
+  const [creating, setCreating] = useState(false);
+  // Bumped when the page goes or a new load starts, so a create's late answer can't overwrite newer state.
+  const epoch = useRef(0);
 
   const retry = useCallback(() => {
     loadFailure.begin();
     setView({ kind: "loading" });
+    setCreating(false);
     setAttempt((count) => count + 1);
   }, []);
 
@@ -45,12 +52,12 @@ export function ApiKeyPage() {
       },
       (error: unknown) => {
         if (stale) return;
-        if (error instanceof ApiError && error.code === "unauthorized") endSession();
-        else setView({ kind: "failed" });
+        endSessionOrFail(error, endSession, () => setView({ kind: "failed" }));
       },
     );
     return () => {
       stale = true;
+      epoch.current += 1;
     };
   }, [endSession, attempt]);
 
@@ -76,22 +83,28 @@ export function ApiKeyPage() {
     [],
   );
 
-  const [creating, setCreating] = useState(false);
+  const loading = view.kind === "loading";
   const create = useCallback(() => {
+    // Not over a load in flight: the load's answer would replace this one's.
+    if (loading) return;
+    const started = epoch.current;
     createFailure.begin();
     setCreating(true);
     createApiKey().then(
       ({ key, ...apiKey }) => {
+        if (epoch.current !== started) return;
         setView({ kind: "loaded", apiKey, revealedKey: key });
         setCreating(false);
       },
       (error: unknown) => {
+        if (epoch.current !== started) return;
         setCreating(false);
-        if (error instanceof ApiError && error.code === "unauthorized") endSession();
-        else createFailure.fail("We couldn't create your API key just now. Please try again.");
+        endSessionOrFail(error, endSession, () =>
+          createFailure.fail("We couldn't create your API key just now. Please try again."),
+        );
       },
     );
-  }, [endSession]);
+  }, [endSession, loading]);
 
   return (
     <div className="mx-auto w-full max-w-[640px] px-4 pt-10 pb-32 sm:px-6">
@@ -109,7 +122,7 @@ export function ApiKeyPage() {
         <GuidedSetup
           apiKey={view.apiKey}
           revealedKey={view.revealedKey}
-          creating={creating}
+          creating={creating || loading}
           onCreate={create}
           // A revoke also drops any key still revealed, so a revoked key is never left on screen.
           onRevoked={() => setView({ kind: "loaded", apiKey: null, revealedKey: null })}
