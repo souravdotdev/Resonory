@@ -145,8 +145,9 @@ export async function createApiKey(): Promise<CreateApiKeyResponse> {
 
 /**
  * Revokes (deletes) the User's API key with Better Auth's api-key plugin: `POST /api/auth/api-key/delete`
- * with the key's id, which answers `{ success: true }`. The plugin checks the key belongs to the Session's
- * User and answers 404 `KEY_NOT_FOUND` for anyone else's, so that is a failure here like any other. An
+ * with the key's id, which answers `{ success: true }`. The plugin answers 404 `KEY_NOT_FOUND` for a key that
+ * does not exist or is not the Session's User's; the id comes from the User's own list, so that means the key
+ * is already gone (revoked in another browser) and counts as revoked. Any other failure throws; an
  * `unauthorized` error means the Session has ended.
  */
 export async function revokeApiKey(keyId: string): Promise<void> {
@@ -158,5 +159,12 @@ export async function revokeApiKey(keyId: string): Promise<void> {
     body: JSON.stringify({ keyId }),
   });
 
+  if (res.status === 404) {
+    const body: unknown = await res
+      .clone()
+      .json()
+      .catch(() => null);
+    if (z.object({ code: z.literal("KEY_NOT_FOUND") }).safeParse(body).success) return;
+  }
   if (!res.ok) throw await toApiError(res, "Failed to revoke the API key");
 }

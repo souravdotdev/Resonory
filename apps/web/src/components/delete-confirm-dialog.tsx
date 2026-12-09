@@ -1,14 +1,23 @@
 "use client";
 
 import { useEffect, useId, useRef } from "react";
-import type { KeyboardEvent, ReactNode } from "react";
+import type { KeyboardEvent, ReactNode, RefObject } from "react";
 import { createPortal } from "react-dom";
 import { Button } from "@resonory/ui/button";
 import "./delete-confirm-dialog.css";
 
-const FOCUSABLE = "button:not([disabled]), [href], input:not([disabled])";
+const FOCUSABLE = [
+  "button:not([disabled])",
+  "[href]",
+  "input:not([disabled])",
+  "select:not([disabled])",
+  "textarea:not([disabled])",
+  '[tabindex]:not([tabindex="-1"])',
+].join(", ");
 
 interface DeleteConfirmDialogProps {
+  /** The element that opened the dialog, which takes focus back when it closes. Set it from the click on the trigger. */
+  returnFocusRef: RefObject<HTMLElement | null>;
   title: string;
   /** The consequence, in plain words. */
   children: ReactNode;
@@ -22,11 +31,12 @@ interface DeleteConfirmDialogProps {
 
 /**
  * The delete-confirm dialog (DESIGN.md): a modal `alertdialog` over a flat scrim. Focus moves to Cancel when
- * it opens and is trapped inside; Escape and a click on the scrim cancel; focus returns to what opened it
- * (when that is still on the page: its owner moves focus on if it is not). The confirm is the danger button
+ * it opens and is trapped inside; Escape and a click on the scrim cancel; focus returns to `returnFocusRef`,
+ * the element that opened it (when that is still on the page: its owner moves focus on if it is not). The confirm is the danger button
  * and shows `busyLabel` while the action runs, during which nothing can cancel it. Open it by rendering it.
  */
 export function DeleteConfirmDialog({
+  returnFocusRef,
   title,
   children,
   confirmLabel,
@@ -40,15 +50,15 @@ export function DeleteConfirmDialog({
   const panelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const opener = document.activeElement;
     panelRef.current?.querySelector<HTMLElement>("[data-autofocus]")?.focus();
     const overflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
       document.body.style.overflow = overflow;
-      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+      const opener = returnFocusRef.current;
+      if (opener?.isConnected) opener.focus();
     };
-  }, []);
+  }, [returnFocusRef]);
 
   // The busy buttons are disabled, which would drop focus to the page behind: keep it in the dialog.
   useEffect(() => {
