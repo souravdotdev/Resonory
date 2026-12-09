@@ -94,6 +94,16 @@ describe("AppTopBar", () => {
     expect(within(menu).getByRole("menuitem", { name: "Sign out" })).toBeTruthy();
   });
 
+  it("offers Settings above Sign out, linking to the API key page", async () => {
+    renderBar();
+
+    const { menu } = await openMenu();
+
+    const items = within(menu).getAllByRole("menuitem");
+    expect(items.map((item) => item.textContent)).toEqual(["Settings", "Sign out"]);
+    expect(items[0]!.getAttribute("href")).toBe("/settings/api-key");
+  });
+
   it("opens the menu from the keyboard", async () => {
     renderBar();
     const person = userEvent.setup();

@@ -2,10 +2,12 @@
 
 import { useRef } from "react";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { MeResponse } from "@resonory/shared/schemas/auth";
 import { signOut } from "@/lib/api";
 import { tryFailure } from "@/lib/notify";
+import { API_KEY_SETTINGS_PATH } from "@/lib/routes";
 import { Avatar } from "./avatar";
 import "./profile-menu.css";
 
@@ -14,7 +16,7 @@ const signOutFailure = tryFailure("sign-out-failed");
 
 /**
  * The profile button at the top bar's right edge and the menu it opens (DESIGN.md "App top bar"): who is
- * signed in, and Sign out. The button is the User's avatar alone, named for screen readers with their
+ * signed in, Settings (the API key page) and Sign out. The button is the User's avatar alone, named for screen readers with their
  * Display name; the name and email are shown inside the menu. Radix handles what a menu needs to be one:
  * it opens from the keyboard, moves focus into the menu and back to the button, closes on Escape or a press
  * outside, and escapes the sticky bar so nothing clips it.
@@ -70,6 +72,12 @@ export function ProfileMenu({ user }: { user: MeResponse }) {
             </span>
           </DropdownMenu.Label>
           <DropdownMenu.Separator className="mx-1.5 mb-1.5 h-px bg-hairline" />
+          <DropdownMenu.Item
+            asChild
+            className="flex h-9 cursor-pointer items-center rounded-[10px] px-3 text-sm/5 text-text-heading outline-none select-none data-[highlighted]:bg-fill-hover"
+          >
+            <Link href={API_KEY_SETTINGS_PATH}>Settings</Link>
+          </DropdownMenu.Item>
           <DropdownMenu.Item
             onSelect={handleSignOut}
             className="flex h-9 cursor-pointer items-center rounded-[10px] px-3 text-sm/5 text-text-heading outline-none select-none data-[highlighted]:bg-fill-hover"
