@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MeResponseSchema } from "@resonory/shared/schemas/auth";
 import { Toaster, errorToastTexts, toastsGone, toastsSettleTo } from "@/test/toasts";
 
@@ -216,5 +217,70 @@ describe("ApiKeyPage", () => {
     renderPage();
 
     await waitFor(() => expect(endSession).toHaveBeenCalledTimes(1));
+  });
+
+  describe("revoking the key", () => {
+    async function openRevoke() {
+      fetchMock.mockResolvedValue(listing(wireKey()));
+      renderPage();
+      const manage = await screen.findByRole("region", { name: "Manage" });
+      const revoke = within(manage).getByRole("button", { name: "Revoke" });
+      await userEvent.click(revoke);
+      return { revoke, dialog: await screen.findByRole("alertdialog") };
+    }
+
+    it("opens a confirm dialog that says the extension stops saving, with Cancel focused first", async () => {
+      const { dialog } = await openRevoke();
+
+      expect(within(dialog).getByRole("heading", { name: "Revoke this API key?" })).toBeTruthy();
+      expect(dialog.textContent).toMatch(/extension will stop saving until you add a new key/i);
+      expect(screen.getByRole("button", { name: "Cancel" })).toBe(document.activeElement);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it("leaves the key untouched and returns focus to Revoke when Cancel is pressed", async () => {
+      const { revoke } = await openRevoke();
+
+      fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+      expect(document.activeElement).toBe(revoke);
+      expect(screen.getByRole("region", { name: "Manage" })).toBeTruthy();
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it("cancels on Escape, returning focus to Revoke", async () => {
+      const { revoke } = await openRevoke();
+
+      await userEvent.keyboard("{Escape}");
+
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+      expect(document.activeElement).toBe(revoke);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it("cancels on a click on the scrim but not on a click inside the dialog", async () => {
+      const { dialog } = await openRevoke();
+
+      fireEvent.mouseDown(within(dialog).getByRole("heading"));
+      expect(screen.getByRole("alertdialog")).toBeTruthy();
+
+      fireEvent.mouseDown(dialog.parentElement!);
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it("keeps keyboard focus inside the dialog, wrapping in both directions", async () => {
+      const { dialog } = await openRevoke();
+      const cancel = screen.getByRole("button", { name: "Cancel" });
+      const confirm = within(dialog).getByRole("button", { name: "Revoke" });
+
+      await userEvent.tab();
+      expect(document.activeElement).toBe(confirm);
+      await userEvent.tab();
+      expect(document.activeElement).toBe(cancel);
+      await userEvent.tab({ shift: true });
+      expect(document.activeElement).toBe(confirm);
+    });
   });
 });

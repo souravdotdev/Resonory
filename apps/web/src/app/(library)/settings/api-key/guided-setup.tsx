@@ -3,6 +3,7 @@ import { Check } from "@phosphor-icons/react";
 import type { ApiKey } from "@resonory/shared/schemas/auth";
 import { Card } from "@resonory/ui/card";
 import { formatDay, formatLastUsed } from "./format";
+import { RevokeKey } from "./revoke-key";
 
 function Step({
   n,
@@ -89,6 +90,9 @@ export function GuidedSetup({ apiKey }: { apiKey: ApiKey | null }) {
               <dt className="text-text-secondary">Last used</dt>
               <dd className="text-text-heading">{formatLastUsed(apiKey.lastRequest)}</dd>
             </dl>
+            <div className="mt-4">
+              <RevokeKey apiKey={apiKey} />
+            </div>
           </Card>
         </section>
       )}
