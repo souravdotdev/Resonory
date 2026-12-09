@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { ApiKey } from "@resonory/shared/schemas/auth";
-import { ApiError, fetchApiKey } from "@/lib/api";
+import { ApiError, createApiKey, fetchApiKey } from "@/lib/api";
 import { tryFailure } from "@/lib/notify";
 import { useSession } from "../../session-gate";
 import { GuidedSetup } from "./guided-setup";
@@ -10,7 +10,13 @@ import { GuidedSetup } from "./guided-setup";
 /** The load's error toast. Each try has its own, so a retry that fails at once still shows (see `tryFailure`). */
 const loadFailure = tryFailure("api-key-load-failed");
 
-type View = { kind: "loading" } | { kind: "failed" } | { kind: "loaded"; apiKey: ApiKey | null };
+const createFailure = tryFailure("api-key-create-failed");
+
+type View =
+  | { kind: "loading" }
+  | { kind: "failed" }
+  // `revealedKey` is the full key from a create made on this page, in memory only; it is null on every load.
+  | { kind: "loaded"; apiKey: ApiKey | null; revealedKey: string | null };
 
 /**
  * Settings, "API key": whether the User has a key, and if so its start, when it was created and when it was
@@ -35,7 +41,7 @@ export function ApiKeyPage() {
       (apiKey) => {
         if (stale) return;
         loadFailure.clear();
-        setView({ kind: "loaded", apiKey });
+        setView({ kind: "loaded", apiKey, revealedKey: null });
       },
       (error: unknown) => {
         if (stale) return;
@@ -61,8 +67,31 @@ export function ApiKeyPage() {
     }
   }, [failed, retry]);
 
-  // The toast belongs to the page: it goes when the page does.
-  useEffect(() => () => loadFailure.clear(), []);
+  // The toasts belong to the page: they go when the page does.
+  useEffect(
+    () => () => {
+      loadFailure.clear();
+      createFailure.clear();
+    },
+    [],
+  );
+
+  const [creating, setCreating] = useState(false);
+  const create = useCallback(() => {
+    createFailure.begin();
+    setCreating(true);
+    createApiKey().then(
+      ({ key, ...apiKey }) => {
+        setView({ kind: "loaded", apiKey, revealedKey: key });
+        setCreating(false);
+      },
+      (error: unknown) => {
+        setCreating(false);
+        if (error instanceof ApiError && error.code === "unauthorized") endSession();
+        else createFailure.fail("We couldn't create your API key just now. Please try again.");
+      },
+    );
+  }, [endSession]);
 
   return (
     <div className="mx-auto w-full max-w-[640px] px-4 pt-10 pb-32 sm:px-6">
@@ -76,7 +105,14 @@ export function ApiKeyPage() {
           Checking for your API key…
         </p>
       )}
-      {view.kind === "loaded" && <GuidedSetup apiKey={view.apiKey} />}
+      {view.kind === "loaded" && (
+        <GuidedSetup
+          apiKey={view.apiKey}
+          revealedKey={view.revealedKey}
+          creating={creating}
+          onCreate={create}
+        />
+      )}
     </div>
   );
 }

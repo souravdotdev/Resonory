@@ -1,8 +1,10 @@
 import type { ReactNode } from "react";
 import { Check } from "@phosphor-icons/react";
 import type { ApiKey } from "@resonory/shared/schemas/auth";
+import { Button } from "@resonory/ui/button";
 import { Card } from "@resonory/ui/card";
 import { formatDay, formatLastUsed } from "./format";
+import { RevealedKey } from "./revealed-key";
 
 function Step({
   n,
@@ -44,7 +46,18 @@ function Step({
  * and 2 are where Create and the one-time key field go (#292); step 3 is plain guidance. `apiKey` is null
  * while the User has none. The Manage section appears only for a key that exists.
  */
-export function GuidedSetup({ apiKey }: { apiKey: ApiKey | null }) {
+export function GuidedSetup({
+  apiKey,
+  revealedKey,
+  creating,
+  onCreate,
+}: {
+  apiKey: ApiKey | null;
+  /** The full key, only on the page that just created it; null once the User has left or reloaded. */
+  revealedKey: string | null;
+  creating: boolean;
+  onCreate: () => void;
+}) {
   const hasKey = apiKey !== null;
 
   return (
@@ -52,11 +65,20 @@ export function GuidedSetup({ apiKey }: { apiKey: ApiKey | null }) {
       <Card className="mt-6 p-6!">
         <ol className="flex flex-col gap-6">
           <Step n={1} done={hasKey} title="Create an API key">
-            {!hasKey && <p>You can have one at a time.</p>}
+            {!hasKey && (
+              <>
+                <p>You can have one at a time.</p>
+                <Button className="mt-3" disabled={creating} onClick={onCreate}>
+                  {creating ? "Creating…" : "Create API key"}
+                </Button>
+              </>
+            )}
           </Step>
 
-          <Step n={2} done={hasKey} title="Copy it">
-            {hasKey ? (
+          <Step n={2} done={revealedKey === null && hasKey} title="Copy it">
+            {revealedKey !== null ? (
+              <RevealedKey value={revealedKey} />
+            ) : hasKey ? (
               <p>It was shown once, when you created it.</p>
             ) : (
               <p>Your key appears here once, right after you create it.</p>

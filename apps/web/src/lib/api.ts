@@ -1,7 +1,9 @@
 import {
+  CreateApiKeyResponseSchema,
   ListApiKeysResponseSchema,
   MeResponseSchema,
   type ApiKey,
+  type CreateApiKeyResponse,
   type MeResponse,
 } from "@resonory/shared/schemas/auth";
 import { ErrorResponseSchema, type ErrorCode } from "@resonory/shared/schemas/common";
@@ -120,4 +122,23 @@ export async function fetchApiKey(): Promise<ApiKey | null> {
   const { apiKeys } = ListApiKeysResponseSchema.parse(await res.json());
   const newestFirst = [...apiKeys].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   return newestFirst[0] ?? null;
+}
+
+/**
+ * Creates the User's API key. The answer holds the full key (`key`), the only time it exists: the caller
+ * keeps it in memory and shows it once, and must never store, log or send it anywhere. The body is empty on
+ * purpose: the key's name, expiry, rate limit and the rest are the API's defaults (the plugin refuses a
+ * browser that sets them). Sent with the Session cookie, like the list. Throws if the response breaks the
+ * contract; an `unauthorized` error means the Session has ended.
+ */
+export async function createApiKey(): Promise<CreateApiKeyResponse> {
+  const res = await fetch(`${API_URL}/api/auth/api-key/create`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: "{}",
+  });
+
+  if (!res.ok) throw await toApiError(res, "Failed to create the API key");
+  return CreateApiKeyResponseSchema.parse(await res.json());
 }

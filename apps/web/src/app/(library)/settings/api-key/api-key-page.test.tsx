@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MeResponseSchema } from "@resonory/shared/schemas/auth";
 import { Toaster, errorToastTexts, toastsGone, toastsSettleTo } from "@/test/toasts";
 
@@ -216,5 +216,109 @@ describe("ApiKeyPage", () => {
     renderPage();
 
     await waitFor(() => expect(endSession).toHaveBeenCalledTimes(1));
+  });
+
+  describe("creating a key", () => {
+    // The full key as the create endpoint returns it, once: a fake, short enough to stay clear of secret scanners.
+    const FULL_KEY = "resk_example_key";
+    const created = () => json(200, { ...wireKey({ start: "resk_exam" }), key: FULL_KEY });
+
+    // Answers the list with no keys first, then whatever the test gives for the create call.
+    function answerCreate(response: Response | Promise<Response>) {
+      fetchMock.mockResolvedValueOnce(listing());
+      fetchMock.mockResolvedValueOnce(response as Response);
+    }
+
+    const createButton = () => screen.findByRole("button", { name: "Create API key" });
+
+    it("offers Create API key, in step 1, when the User has no key", async () => {
+      fetchMock.mockResolvedValue(listing());
+      renderPage();
+
+      expect(await createButton()).toBeTruthy();
+    });
+
+    it("creates the key with the Session cookie, never an API key, and shows it busy while it runs", async () => {
+      let answer: (res: Response) => void = () => {};
+      answerCreate(new Promise((resolve) => (answer = resolve)));
+      renderPage();
+
+      fireEvent.click(await createButton());
+
+      const busy = await screen.findByRole("button", { name: "Creating…" });
+      expect(busy.hasAttribute("disabled")).toBe(true);
+      const [url, init] = fetchMock.mock.calls[1]!;
+      expect(new URL(String(url)).pathname).toBe("/api/auth/api-key/create");
+      expect(init?.method).toBe("POST");
+      expect(init?.credentials).toBe("include");
+      expect(new Headers(init?.headers).has("x-api-key")).toBe(false);
+
+      fireEvent.click(busy);
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+
+      await act(async () => answer(created()));
+    });
+
+    it("reveals the full key once, with a note that it won't be shown again", async () => {
+      answerCreate(created());
+      renderPage();
+
+      fireEvent.click(await createButton());
+
+      const field = await screen.findByRole<HTMLInputElement>("textbox", { name: "Your API key" });
+      expect(field.value).toBe(FULL_KEY);
+      expect(field.readOnly).toBe(true);
+      expect(screen.getByText(/won't be shown again/i)).toBeTruthy();
+    });
+
+    it("announces the reveal to a screen reader", async () => {
+      answerCreate(created());
+      renderPage();
+
+      fireEvent.click(await createButton());
+
+      await screen.findByRole("textbox", { name: "Your API key" });
+      const announcement = screen.getByText(/your api key is ready/i);
+      expect(announcement.closest("[aria-live]")?.getAttribute("aria-live")).toBe("polite");
+    });
+
+    it("moves to the has-key state: the key's details show and Create goes", async () => {
+      answerCreate(created());
+      renderPage();
+
+      fireEvent.click(await createButton());
+
+      const manage = await screen.findByRole("region", { name: "Manage" });
+      expect(within(manage).getByText("resk_exam…")).toBeTruthy();
+      expect(screen.queryByRole("button", { name: /create api key/i })).toBeNull();
+    });
+
+    it("never shows the full key again after the page is left and returned to", async () => {
+      answerCreate(created());
+      const first = renderPage();
+      fireEvent.click(await createButton());
+      await screen.findByRole("textbox", { name: "Your API key" });
+      first.unmount();
+
+      fetchMock.mockResolvedValue(listing(wireKey({ start: "resk_exam" })));
+      renderPage();
+
+      const manage = await screen.findByRole("region", { name: "Manage" });
+      expect(within(manage).getByText("resk_exam…")).toBeTruthy();
+      expect(screen.queryByRole("textbox")).toBeNull();
+      expect(document.body.textContent).not.toContain(FULL_KEY);
+    });
+
+    it("keeps the full key out of storage and the address", async () => {
+      answerCreate(created());
+      renderPage();
+
+      fireEvent.click(await createButton());
+      await screen.findByRole("textbox", { name: "Your API key" });
+
+      expect(JSON.stringify({ ...localStorage })).not.toContain(FULL_KEY);
+      expect(JSON.stringify({ ...sessionStorage })).not.toContain(FULL_KEY);
+      expect(window.location.href).not.toContain(FULL_KEY);
+    });
   });
 });
