@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MeResponseSchema } from "@resonory/shared/schemas/auth";
 import { Toaster, errorToastTexts, toastsGone, toastsSettleTo } from "@/test/toasts";
 
@@ -363,6 +364,23 @@ describe("ApiKeyPage", () => {
       expect(screen.queryByRole("textbox")).toBeNull();
     });
 
+    it("drops the revealed key when that key is revoked, so a revoked key is never left on screen", async () => {
+      answerCreate(created());
+      renderPage();
+      fireEvent.click(await createButton());
+      const manage = await screen.findByRole("region", { name: "Manage" });
+      await screen.findByRole("textbox", { name: "Your API key" });
+
+      fetchMock.mockResolvedValueOnce(json(200, { success: true }));
+      await userEvent.click(within(manage).getByRole("button", { name: "Revoke" }));
+      const dialog = await screen.findByRole("alertdialog");
+      await userEvent.click(within(dialog).getByRole("button", { name: "Revoke" }));
+
+      expect(await screen.findByRole("button", { name: "Create API key" })).toBeTruthy();
+      expect(screen.queryByRole("textbox")).toBeNull();
+      expect(document.body.textContent).not.toContain(FULL_KEY);
+    });
+
     describe("copying the key", () => {
       const writeText = vi.fn<(text: string) => Promise<void>>();
 
@@ -413,6 +431,142 @@ describe("ApiKeyPage", () => {
           (screen.getByRole("textbox", { name: "Your API key" }) as HTMLInputElement).value,
         ).toBe(FULL_KEY);
       });
+    });
+  });
+
+  describe("revoking the key", () => {
+    async function openRevoke() {
+      fetchMock.mockResolvedValue(listing(wireKey()));
+      renderPage();
+      const manage = await screen.findByRole("region", { name: "Manage" });
+      const revoke = within(manage).getByRole("button", { name: "Revoke" });
+      await userEvent.click(revoke);
+      return { revoke, dialog: await screen.findByRole("alertdialog") };
+    }
+
+    it("opens a confirm dialog that says the extension stops saving, with Cancel focused first", async () => {
+      const { dialog } = await openRevoke();
+
+      expect(within(dialog).getByRole("heading", { name: "Revoke this API key?" })).toBeTruthy();
+      expect(dialog.textContent).toMatch(/extension will stop saving until you add a new key/i);
+      expect(screen.getByRole("button", { name: "Cancel" })).toBe(document.activeElement);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it("leaves the key untouched and returns focus to Revoke when Cancel is pressed", async () => {
+      const { revoke } = await openRevoke();
+
+      fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+      expect(document.activeElement).toBe(revoke);
+      expect(screen.getByRole("region", { name: "Manage" })).toBeTruthy();
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it("cancels on Escape, returning focus to Revoke", async () => {
+      const { revoke } = await openRevoke();
+
+      await userEvent.keyboard("{Escape}");
+
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+      expect(document.activeElement).toBe(revoke);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it("cancels on a click on the scrim but not on a click inside the dialog", async () => {
+      const { dialog } = await openRevoke();
+
+      fireEvent.mouseDown(within(dialog).getByRole("heading"));
+      expect(screen.getByRole("alertdialog")).toBeTruthy();
+
+      fireEvent.mouseDown(dialog.parentElement!);
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it("keeps keyboard focus inside the dialog, wrapping in both directions", async () => {
+      const { dialog } = await openRevoke();
+      const cancel = screen.getByRole("button", { name: "Cancel" });
+      const confirm = within(dialog).getByRole("button", { name: "Revoke" });
+
+      await userEvent.tab();
+      expect(document.activeElement).toBe(confirm);
+      await userEvent.tab();
+      expect(document.activeElement).toBe(cancel);
+      await userEvent.tab({ shift: true });
+      expect(document.activeElement).toBe(confirm);
+    });
+
+    it("revokes the key on confirm, busy as 'Revoking…' meanwhile, then returns to the no-key state with focus on the Create step", async () => {
+      const { dialog } = await openRevoke();
+      let answer: (res: Response) => void = () => {};
+      fetchMock.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+
+      await userEvent.click(within(dialog).getByRole("button", { name: "Revoke" }));
+
+      const busy = within(dialog).getByRole("button", { name: "Revoking…" });
+      expect(busy).toHaveProperty("disabled", true);
+      const [url, init] = fetchMock.mock.calls[1]!;
+      expect(new URL(String(url)).pathname).toBe("/api/auth/api-key/delete");
+      expect(init?.method).toBe("POST");
+      expect(init?.credentials).toBe("include");
+      expect(JSON.parse(String(init?.body))).toEqual({ keyId: "key-1" });
+
+      // Nothing can cancel a revoke that is running.
+      await userEvent.keyboard("{Escape}");
+      expect(screen.getByRole("alertdialog")).toBeTruthy();
+
+      answer(json(200, { success: true }));
+
+      expect(await screen.findByText(/you can have one at a time/i)).toBeTruthy();
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+      expect(screen.queryByRole("region", { name: "Manage" })).toBeNull();
+      expect(document.activeElement).toBe(screen.getByText("Create an API key"));
+      expect(errorToastTexts()).toEqual([]);
+    });
+
+    it("shows a toast and keeps the key shown when the revoke fails, with focus back on Revoke", async () => {
+      const { revoke, dialog } = await openRevoke();
+      fetchMock.mockResolvedValueOnce(
+        json(404, { code: "KEY_NOT_FOUND", message: "Key not found" }),
+      );
+
+      await userEvent.click(within(dialog).getByRole("button", { name: "Revoke" }));
+
+      await waitFor(() => expect(errorToastTexts()).toHaveLength(1));
+      expect(errorToastTexts()[0]).toMatch(/couldn't revoke your api key/i);
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+      const manage = screen.getByRole("region", { name: "Manage" });
+      expect(within(manage).getByText("resk_ab12…")).toBeTruthy();
+      expect(document.activeElement).toBe(revoke);
+      expect(endSession).not.toHaveBeenCalled();
+    });
+
+    it("can try again after a failed revoke, and the toast goes once it works", async () => {
+      const { dialog } = await openRevoke();
+      fetchMock.mockResolvedValueOnce(json(500, { message: "Internal" }));
+      await userEvent.click(within(dialog).getByRole("button", { name: "Revoke" }));
+      await waitFor(() => expect(errorToastTexts()).toHaveLength(1));
+
+      await userEvent.click(screen.getByRole("button", { name: "Revoke" }));
+      fetchMock.mockResolvedValueOnce(json(200, { success: true }));
+      await userEvent.click(
+        within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Revoke" }),
+      );
+
+      expect(await screen.findByText(/you can have one at a time/i)).toBeTruthy();
+      await toastsGone();
+    });
+
+    it("tells the gate the Session has ended, with no toast, when the revoke is unauthorized", async () => {
+      const { dialog } = await openRevoke();
+      fetchMock.mockResolvedValueOnce(json(401, { message: "Unauthorized" }));
+
+      await userEvent.click(within(dialog).getByRole("button", { name: "Revoke" }));
+
+      await waitFor(() => expect(endSession).toHaveBeenCalledTimes(1));
+      expect(errorToastTexts()).toEqual([]);
     });
   });
 });

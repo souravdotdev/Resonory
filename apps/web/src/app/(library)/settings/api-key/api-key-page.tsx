@@ -111,6 +111,8 @@ export function ApiKeyPage() {
           revealedKey={view.revealedKey}
           creating={creating}
           onCreate={create}
+          // A revoke also drops any key still revealed, so a revoked key is never left on screen.
+          onRevoked={() => setView({ kind: "loaded", apiKey: null, revealedKey: null })}
         />
       )}
     </div>

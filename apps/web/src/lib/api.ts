@@ -142,3 +142,21 @@ export async function createApiKey(): Promise<CreateApiKeyResponse> {
   if (!res.ok) throw await toApiError(res, "Failed to create the API key");
   return CreateApiKeyResponseSchema.parse(await res.json());
 }
+
+/**
+ * Revokes (deletes) the User's API key with Better Auth's api-key plugin: `POST /api/auth/api-key/delete`
+ * with the key's id, which answers `{ success: true }`. The plugin checks the key belongs to the Session's
+ * User and answers 404 `KEY_NOT_FOUND` for anyone else's, so that is a failure here like any other. An
+ * `unauthorized` error means the Session has ended.
+ */
+export async function revokeApiKey(keyId: string): Promise<void> {
+  const res = await fetch(`${API_URL}/api/auth/api-key/delete`, {
+    method: "POST",
+    // The Session cookie, not an API key (ADR 0003).
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ keyId }),
+  });
+
+  if (!res.ok) throw await toApiError(res, "Failed to revoke the API key");
+}
