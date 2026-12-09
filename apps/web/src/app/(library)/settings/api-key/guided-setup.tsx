@@ -32,7 +32,7 @@ function Step({
           done ? "bg-success/15 text-success" : "bg-surface-strong text-text-secondary",
         ].join(" ")}
       >
-        {done ? <Check size={14} /> : n}
+        {done ? <Check size={16} /> : n}
       </span>
       <div className="min-w-0 flex-1 pt-0.5">
         <p
@@ -51,9 +51,9 @@ function Step({
 
 /**
  * The Guided setup layout (#295): a numbered path, create, copy, paste into the extension, that tells a
- * first-time User what to do next, with Revoke set apart under "Manage", away from the happy path. Steps 1
- * and 2 are where Create and the one-time key field go (#292); step 3 is plain guidance. `apiKey` is null
- * while the User has none. The Manage section appears only for a key that exists.
+ * first-time User what to do next, with Revoke set apart under "Manage", away from the happy path. Step 1
+ * holds Create, step 2 the one-time key (with Copy) and step 3 is plain guidance. `apiKey` is null while
+ * the User has none. The Manage section appears only for a key that exists.
  */
 export function GuidedSetup({
   apiKey,
@@ -106,7 +106,8 @@ export function GuidedSetup({
 
           <Step n={3} done={false} title="Paste it into the extension">
             <p>
-              Open the Resonory extension, choose Options, and paste the key into the API key field.
+              Open the Resonory extension and paste the key into the API key field. If it already
+              holds a key, choose Options from the extension&apos;s menu to replace it.
             </p>
           </Step>
         </ol>
