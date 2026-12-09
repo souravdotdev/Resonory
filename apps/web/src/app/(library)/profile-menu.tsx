@@ -14,12 +14,15 @@ import "./profile-menu.css";
 /** A failed sign-out's error toast. Each try has its own, so a retry that fails at once still shows (see `tryFailure`). */
 const signOutFailure = tryFailure("sign-out-failed");
 
+const ITEM_CLASS =
+  "flex h-9 cursor-pointer items-center rounded-[10px] px-3 text-sm/5 text-text-heading outline-none select-none data-[highlighted]:bg-fill-hover";
+
 /**
  * The profile button at the top bar's right edge and the menu it opens (DESIGN.md "App top bar"): who is
- * signed in, Settings (the API key page) and Sign out. The button is the User's avatar alone, named for screen readers with their
- * Display name; the name and email are shown inside the menu. Radix handles what a menu needs to be one:
- * it opens from the keyboard, moves focus into the menu and back to the button, closes on Escape or a press
- * outside, and escapes the sticky bar so nothing clips it.
+ * signed in, Settings (the API key page) and Sign out. The button is the User's avatar alone, named for
+ * screen readers with their Display name; the name and email are shown inside the menu. Radix handles what
+ * a menu needs to be one: it opens from the keyboard, moves focus into the menu and back to the button,
+ * closes on Escape or a press outside, and escapes the sticky bar so nothing clips it.
  *
  * Signing out asks the API to end the Session, then goes to sign-in. If the API can't, the User stays
  * where they are with an error toast.
@@ -72,16 +75,10 @@ export function ProfileMenu({ user }: { user: MeResponse }) {
             </span>
           </DropdownMenu.Label>
           <DropdownMenu.Separator className="mx-1.5 mb-1.5 h-px bg-hairline" />
-          <DropdownMenu.Item
-            asChild
-            className="flex h-9 cursor-pointer items-center rounded-[10px] px-3 text-sm/5 text-text-heading outline-none select-none data-[highlighted]:bg-fill-hover"
-          >
+          <DropdownMenu.Item asChild className={ITEM_CLASS}>
             <Link href={API_KEY_SETTINGS_PATH}>Settings</Link>
           </DropdownMenu.Item>
-          <DropdownMenu.Item
-            onSelect={handleSignOut}
-            className="flex h-9 cursor-pointer items-center rounded-[10px] px-3 text-sm/5 text-text-heading outline-none select-none data-[highlighted]:bg-fill-hover"
-          >
+          <DropdownMenu.Item onSelect={handleSignOut} className={ITEM_CLASS}>
             Sign out
           </DropdownMenu.Item>
         </DropdownMenu.Content>
