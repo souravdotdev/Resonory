@@ -14,15 +14,18 @@ export function neighbourIn(items: ItemCard[], itemId: string): string | null {
   return (items[at + 1] ?? items[at - 1])?.id ?? null;
 }
 
+/** The "More actions" button of an Item's card, when its card is on the page. */
+export function menuButtonOf(itemId: string): HTMLElement | undefined {
+  return [...document.querySelectorAll<HTMLElement>(`[${ITEM_MENU_ATTRIBUTE}]`)].find(
+    (button) => button.getAttribute(ITEM_MENU_ATTRIBUTE) === itemId,
+  );
+}
+
 /**
  * Where focus goes once a card has left, so a keyboard User keeps their place: the neighbouring card's
  * button, or, when no card is left, the page's heading (the empty Library's or the no-match one).
  */
 export function focusAfterRemoval(neighbour: string | null) {
-  const next = neighbour
-    ? [...document.querySelectorAll<HTMLElement>(`[${ITEM_MENU_ATTRIBUTE}]`)].find(
-        (button) => button.getAttribute(ITEM_MENU_ATTRIBUTE) === neighbour,
-      )
-    : document.querySelector<HTMLElement>("h1");
+  const next = neighbour ? menuButtonOf(neighbour) : document.querySelector<HTMLElement>("h1");
   next?.focus();
 }

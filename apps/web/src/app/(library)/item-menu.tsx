@@ -7,7 +7,7 @@ import { DeleteConfirmDialog } from "@/components/delete-confirm-dialog";
 import { ApiError, deleteItem } from "@/lib/api";
 import { tryFailure } from "@/lib/notify";
 import { endSessionOrFail } from "./end-session-or-fail";
-import { ITEM_MENU_ATTRIBUTE } from "./focus-after-removal";
+import { ITEM_MENU_ATTRIBUTE, menuButtonOf } from "./focus-after-removal";
 import { useSession } from "./session-gate";
 import "./item-menu.css";
 
@@ -42,9 +42,18 @@ export function ItemMenu({
   const running = useRef(false);
 
   // The error toast is this Item's own (each try has its own id, see `tryFailure`), so another card's delete
-  // neither clears it nor hides it; it goes when this card does.
+  // neither clears it nor hides it. It stays until closed, and goes with the card: a card that leaves (a search
+  // hides it, the page is left) takes it away. A card the Library only deals into another column after a delete
+  // is unmounted and mounted again in the same render, so the check waits a tick and finds it back.
   const deleteFailure = useMemo(() => tryFailure(`item-delete-failed:${itemId}`), [itemId]);
-  useEffect(() => () => deleteFailure.clear(), [deleteFailure]);
+  useEffect(
+    () => () => {
+      setTimeout(() => {
+        if (!menuButtonOf(itemId)) deleteFailure.clear();
+      }, 0);
+    },
+    [deleteFailure, itemId],
+  );
 
   async function confirm() {
     if (running.current) return;

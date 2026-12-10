@@ -550,6 +550,68 @@ describe("LibraryItems", () => {
         expect(document.activeElement).toBe(moreActions("Bbbb"));
       });
 
+      it("does not replay the rise on the cards that stay when a delete re-deals the columns", async () => {
+        inTwoColumns();
+        fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+        await show(
+          card({ title: "Aaaa" }),
+          card({ title: "Bbbb" }),
+          card({ title: "Cccc" }),
+          card({ title: "Dddd" }),
+        );
+        expect(screen.getAllByRole("article")[0]!.className).toContain("lg-rise");
+        const { person, dialog } = await chooseDelete("Aaaa");
+
+        await person.click(confirmButton(dialog));
+
+        await waitFor(() => expect(screen.queryByText("Aaaa")).toBeNull());
+        // Bbbb, Cccc and Dddd are dealt again, some into another column, which remounts them: they must not rise again.
+        for (const article of screen.getAllByRole("article")) {
+          expect(article.className).not.toContain("lg-rise");
+        }
+      });
+
+      it("keeps a card's error toast when a delete elsewhere re-deals the columns under it", async () => {
+        inTwoColumns();
+        fetchMock.mockResolvedValueOnce(envelope(500, "internal", "Something broke on our side"));
+        await show(
+          card({ title: "Aaaa" }),
+          card({ title: "Bbbb" }),
+          card({ title: "Cccc" }),
+          card({ title: "Dddd" }),
+        );
+        // Cccc is in the first column now; once Aaaa goes it is dealt into the second.
+        const stuck = await chooseDelete("Cccc");
+        await stuck.person.click(confirmButton(stuck.dialog));
+        await toastsSettleTo(["Something broke on our side"]);
+        await stuck.person.click(within(stuck.dialog).getByRole("button", { name: "Cancel" }));
+
+        fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
+        const fine = await chooseDelete("Aaaa");
+        await fine.person.click(confirmButton(fine.dialog));
+
+        await waitFor(() => expect(screen.queryByText("Aaaa")).toBeNull());
+        await toastsSettleTo(["Something broke on our side"]);
+        expect(screen.getByText("Cccc")).toBeTruthy();
+      });
+
+      it("takes a card's error toast away when the card leaves the screen another way, such as a search that hides it", async () => {
+        fetchMock.mockResolvedValueOnce(envelope(500, "internal", "Something broke on our side"));
+        await show(card({ title: "Stuck" }), card({ title: "Other" }));
+        const stuck = await chooseDelete("Stuck");
+        await stuck.person.click(confirmButton(stuck.dialog));
+        await toastsSettleTo(["Something broke on our side"]);
+        await stuck.person.click(within(stuck.dialog).getByRole("button", { name: "Cancel" }));
+
+        await userEvent.type(
+          screen.getByRole("searchbox", { name: "Search your Library" }),
+          "Other",
+        );
+
+        await waitFor(() => expect(screen.queryByText("Stuck")).toBeNull());
+        await toastsSettleTo([]);
+      });
+
       it("deletes an Item that failed to save the same way", async () => {
         fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
         await show(
