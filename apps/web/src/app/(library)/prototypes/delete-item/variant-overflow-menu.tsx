@@ -33,19 +33,19 @@ function OverflowMenu({
           align="end"
           sideOffset={4}
           collisionPadding={16}
-          // Choosing Delete opens the dialog, which takes focus: the menu must not hand it back to the trigger.
+          // Choosing Delete opens the dialog only once the menu has closed: while it is open, the menu's focus
+          // trap would pull focus out of the dialog. The dialog, not the trigger, then takes focus.
           onCloseAutoFocus={(event) => {
-            if (chose.current) {
-              event.preventDefault();
-              chose.current = false;
-            }
+            if (!chose.current) return;
+            chose.current = false;
+            event.preventDefault();
+            if (trigger.current) onDelete(trigger.current);
           }}
           className="proto-menu z-20 w-48 rounded-[14px] bg-surface-strong p-1.5 font-sans shadow-[0_24px_48px_-16px_rgb(0_0_0/0.6),0_2px_8px_rgb(0_0_0/0.35)]"
         >
           <DropdownMenu.Item
             onSelect={() => {
               chose.current = true;
-              if (trigger.current) onDelete(trigger.current);
             }}
             className="flex h-9 cursor-pointer items-center gap-2 rounded-[10px] px-3 text-sm/5 text-danger outline-none select-none data-[highlighted]:bg-fill-hover"
           >
