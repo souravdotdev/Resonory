@@ -517,6 +517,39 @@ describe("LibraryItems", () => {
         expect(document.activeElement).toBe(moreActions("First"));
       });
 
+      // jsdom has no layout, so the grid is one column; a test that needs the masonry's columns gives the grid a
+      // width (600px fits two columns). Cards of one shape alternate: A and C in the first column, B and D in the second.
+      const inTwoColumns = () =>
+        vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({
+          width: 600,
+          height: 0,
+          x: 0,
+          y: 0,
+          top: 0,
+          left: 0,
+          right: 600,
+          bottom: 0,
+          toJSON: () => ({}),
+        });
+
+      it("moves focus to the next card in Library order, not the next one in the page, when the Library has columns", async () => {
+        inTwoColumns();
+        fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+        await show(
+          card({ title: "Aaaa" }),
+          card({ title: "Bbbb" }),
+          card({ title: "Cccc" }),
+          card({ title: "Dddd" }),
+        );
+        // In the page the first column holds Aaaa then Cccc, so a walk through the page's buttons would pick Cccc.
+        const { person, dialog } = await chooseDelete("Aaaa");
+
+        await person.click(confirmButton(dialog));
+
+        await waitFor(() => expect(screen.queryByText("Aaaa")).toBeNull());
+        expect(document.activeElement).toBe(moreActions("Bbbb"));
+      });
+
       it("deletes an Item that failed to save the same way", async () => {
         fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
         await show(

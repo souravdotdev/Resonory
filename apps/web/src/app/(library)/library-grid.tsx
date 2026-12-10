@@ -1,7 +1,9 @@
 "use client";
 
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import type { ItemCard } from "@resonory/shared/schemas/items";
+import { focusAfterRemoval, neighbourIn } from "./focus-after-removal";
 import { ItemCardView } from "./item-card-view";
 import { GAP, columnCountFor, columnWidthFor, placeInColumns } from "./library-layout";
 import "./library-grid.css";
@@ -50,6 +52,14 @@ export function LibraryGrid({
   );
   const position = new Map(items.map((item, index) => [item.id, index]));
 
+  // The card goes at once (not batched), so focus can move to what is left before the User tabs anywhere. The
+  // neighbour is picked from the list, in Library order, not from the page, where the columns interleave.
+  function handleDeleted(itemId: string) {
+    const neighbour = neighbourIn(items, itemId);
+    flushSync(() => onDeleted(itemId));
+    focusAfterRemoval(neighbour);
+  }
+
   return (
     <section ref={ref} aria-label="Items" className="flex items-start" style={{ gap: GAP }}>
       {stacks.map((stack, column) => (
@@ -61,7 +71,7 @@ export function LibraryGrid({
                 key={item.id}
                 item={item}
                 rise={index < RISE_COUNT ? index : undefined}
-                onDeleted={onDeleted}
+                onDeleted={handleDeleted}
               />
             );
           })}

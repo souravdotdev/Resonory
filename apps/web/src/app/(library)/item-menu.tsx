@@ -3,37 +3,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { DotsThree, Trash } from "@phosphor-icons/react";
-import { flushSync } from "react-dom";
 import { DeleteConfirmDialog } from "@/components/delete-confirm-dialog";
 import { ApiError, deleteItem } from "@/lib/api";
 import { tryFailure } from "@/lib/notify";
 import { endSessionOrFail } from "./end-session-or-fail";
+import { ITEM_MENU_ATTRIBUTE } from "./focus-after-removal";
 import { useSession } from "./session-gate";
 import "./item-menu.css";
-
-/** Marks each card's "More actions" button with its Item's id, so focus can find a card after the list changes. */
-const MENU_ATTRIBUTE = "data-item-menu";
-
-/** The Item whose button follows `button` on the page, else the one before it; null when it is the only one. */
-function neighbourOf(button: HTMLElement | null): string | null {
-  const buttons = [...document.querySelectorAll<HTMLElement>(`[${MENU_ATTRIBUTE}]`)];
-  const at = button ? buttons.indexOf(button) : -1;
-  if (at === -1) return null;
-  return (buttons[at + 1] ?? buttons[at - 1])?.getAttribute(MENU_ATTRIBUTE) ?? null;
-}
-
-/**
- * Where focus goes once a card has left, so a keyboard User keeps their place: the neighbouring card's
- * button, or, when no card is left, the page's heading (the empty Library's or the no-match one).
- */
-function focusAfterRemoval(neighbour: string | null) {
-  const next = neighbour
-    ? [...document.querySelectorAll<HTMLElement>(`[${MENU_ATTRIBUTE}]`)].find(
-        (button) => button.getAttribute(MENU_ATTRIBUTE) === neighbour,
-      )
-    : document.querySelector<HTMLElement>("h1");
-  next?.focus();
-}
 
 /**
  * The Item card's menu (DESIGN.md "Item card"): a "More actions" button at the end of the header row that
@@ -49,7 +25,7 @@ export function ItemMenu({
 }: {
   itemId: string;
   title: string;
-  /** Called once the API has deleted the Item, so the Library can drop its card. */
+  /** Called once the API has deleted the Item (or it was already gone), so the Library can drop its card and move focus on. */
   onDeleted: (itemId: string) => void;
 }) {
   const { endSession } = useSession();
@@ -88,10 +64,7 @@ export function ItemMenu({
         return;
       }
     }
-    // The card goes at once (not batched), so focus can move to what is left before the User tabs anywhere.
-    const neighbour = neighbourOf(trigger.current);
-    flushSync(() => onDeleted(itemId));
-    focusAfterRemoval(neighbour);
+    onDeleted(itemId);
   }
 
   return (
@@ -100,7 +73,7 @@ export function ItemMenu({
         <DropdownMenu.Trigger asChild>
           <button
             ref={trigger}
-            {...{ [MENU_ATTRIBUTE]: itemId }}
+            {...{ [ITEM_MENU_ATTRIBUTE]: itemId }}
             type="button"
             aria-label={`More actions for ${title}`}
             // 40px to press, pulled into the 20px header row so the card does not grow.
