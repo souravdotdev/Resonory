@@ -2,6 +2,7 @@ import { ArrowUpRight } from "@phosphor-icons/react";
 import type { ItemCard } from "@resonory/shared/schemas/items";
 import { itemTypeLabel } from "@/lib/item-type-label";
 import { cardMeta } from "./item-card-meta";
+import { ItemMenu } from "./item-menu";
 
 const MAX_TAGS = 3;
 
@@ -55,6 +56,9 @@ export function ItemCardView({ item, rise }: { item: ItemCard; rise?: number }) 
             <span className="truncate">{sourceDomain(item.sourceUrl)}</span>
             <ArrowUpRight size={14} aria-hidden className="shrink-0" />
           </a>
+          <span className="ml-auto shrink-0">
+            <ItemMenu title={item.title ?? item.sourceUrl} />
+          </span>
         </div>
         {item.title ? (
           <h2 className="line-clamp-3 text-[14px] wrap-anywhere leading-5 font-[550] tracking-[-0.015em]">

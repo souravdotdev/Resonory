@@ -5,6 +5,15 @@ import { MeResponseSchema } from "@resonory/shared/schemas/auth";
 import { ListItemsResponseSchema } from "@resonory/shared/schemas/items";
 import { Toaster, errorToastTexts, toastTexts, toastsSettleTo } from "@/test/toasts";
 
+// Radix sizes, positions and focuses its menu with browser APIs jsdom does not have.
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};
+Element.prototype.hasPointerCapture ??= () => false;
+Element.prototype.scrollIntoView ??= () => {};
+
 // The Session check is the gate's job; here the page only needs the signed-in User and a way to tell the
 // gate the API says the Session has ended.
 const endSession = vi.fn();
@@ -290,6 +299,68 @@ describe("LibraryItems", () => {
       await show(card({ title: "One" }));
 
       expect(screen.getByRole("article").className).toContain("lg-rise");
+    });
+  });
+
+  describe("deleting an Item", () => {
+    const moreActions = (title: string) =>
+      screen.getByRole("button", { name: `More actions for ${title}` });
+
+    /** Opens the card's menu and chooses "Delete Item…". */
+    async function chooseDelete(title: string) {
+      const person = userEvent.setup();
+      await person.click(moreActions(title));
+      await person.click(await screen.findByRole("menuitem", { name: "Delete Item…" }));
+      return { person, dialog: await screen.findByRole("alertdialog") };
+    }
+
+    it("puts a visible 'More actions' button on every card, whatever the Item's status", async () => {
+      await show(
+        card({ title: "Ready one", status: "ready" }),
+        card({ title: "Processing one", status: "processing" }),
+        card({ title: "Failed one", status: "failed", failureMessage: "No luck" }),
+      );
+
+      for (const title of ["Ready one", "Processing one", "Failed one"]) {
+        expect(moreActions(title)).toBeTruthy();
+      }
+    });
+
+    it("opens a menu whose Delete Item… entry asks to confirm, saying what goes and that it can't be undone", async () => {
+      await show(card({ title: "Doomed" }));
+
+      const { dialog } = await chooseDelete("Doomed");
+
+      expect(within(dialog).getByText("Delete this Item?")).toBeTruthy();
+      expect(
+        within(dialog).getByText(
+          "This Item, its Thumbnail and its Tags go for good. This can’t be undone.",
+        ),
+      ).toBeTruthy();
+      expect(within(dialog).getByRole("button", { name: "Delete Item" })).toBeTruthy();
+      expect(screen.queryByRole("menu")).toBeNull();
+    });
+
+    it("cancels with Cancel, leaving the Item and returning focus to the card's button", async () => {
+      await show(card({ title: "Kept" }));
+      const { person, dialog } = await chooseDelete("Kept");
+
+      await person.click(within(dialog).getByRole("button", { name: "Cancel" }));
+
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+      expect(screen.getByText("Kept")).toBeTruthy();
+      expect(document.activeElement).toBe(moreActions("Kept"));
+    });
+
+    it("cancels with Escape, leaving the Item and returning focus to the card's button", async () => {
+      await show(card({ title: "Kept" }));
+      const { person } = await chooseDelete("Kept");
+
+      await person.keyboard("{Escape}");
+
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+      expect(screen.getByText("Kept")).toBeTruthy();
+      expect(document.activeElement).toBe(moreActions("Kept"));
     });
   });
 
