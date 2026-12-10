@@ -78,7 +78,7 @@ export function ItemMenu({
             // 40px to press, pulled into the 20px header row so the card does not grow.
             className="-mx-2.5 -my-2.5 grid size-10 cursor-pointer place-items-center rounded-full text-text-secondary outline-offset-0 outline-text-heading transition-colors duration-150 ease-spring hover:bg-fill-hover hover:text-text-heading focus-visible:outline-2 focus-visible:outline-solid data-[state=open]:bg-fill-hover data-[state=open]:text-text-heading"
           >
-            <DotsThree size={20} weight="bold" aria-hidden />
+            <DotsThree size={20} aria-hidden />
           </button>
         </DropdownMenu.Trigger>
         <DropdownMenu.Portal>
