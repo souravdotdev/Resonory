@@ -442,22 +442,81 @@ describe("LibraryItems", () => {
         expect(screen.getByText("Fine")).toBeTruthy();
       });
 
-      it("keeps the dialog open and not busy, and the card, when the delete fails", async () => {
-        fetchMock.mockResolvedValue(
-          new Response(JSON.stringify({ error: { code: "internal", message: "Nope" } }), {
-            status: 500,
-            headers: { "Content-Type": "application/json" },
-          }),
-        );
+      const envelope = (status: number, code: string, message: string) =>
+        new Response(JSON.stringify({ error: { code, message } }), {
+          status,
+          headers: { "Content-Type": "application/json" },
+        });
+
+      it("takes the card away quietly, with no message, when the Item is already gone (404)", async () => {
+        fetchMock.mockResolvedValue(envelope(404, "not_found", "Item not found"));
+        await show(card({ title: "Gone" }), card({ title: "Other" }));
+        const { person, dialog } = await chooseDelete("Gone");
+
+        await person.click(confirmButton(dialog));
+
+        await waitFor(() => expect(screen.queryByText("Gone")).toBeNull());
+        expect(screen.queryByRole("alertdialog")).toBeNull();
+        expect(screen.getByText("Other")).toBeTruthy();
+        expect(toastTexts()).toEqual([]);
+        expect(endSession).not.toHaveBeenCalled();
+      });
+
+      it("shows the error's message in a toast and keeps the card and the dialog, ready to retry, for any other failure", async () => {
+        fetchMock.mockResolvedValueOnce(envelope(500, "internal", "Something broke on our side"));
         await show(card({ title: "Stays" }));
         const { person, dialog } = await chooseDelete("Stays");
 
         await person.click(confirmButton(dialog));
 
-        await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
-        await waitFor(() => expect(confirmButton(dialog).hasAttribute("disabled")).toBe(false));
+        await toastsSettleTo(["Something broke on our side"]);
+        expect(errorToastTexts()).toEqual(["Something broke on our side"]);
+        expect(confirmButton(dialog).hasAttribute("disabled")).toBe(false);
         expect(confirmButton(dialog).textContent).toBe("Delete Item");
         expect(screen.getByRole("alertdialog")).toBeTruthy();
+        expect(screen.getByText("Stays")).toBeTruthy();
+        expect(endSession).not.toHaveBeenCalled();
+
+        // The retry works: the old toast goes with the new try, and the card leaves.
+        fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
+        await person.click(confirmButton(dialog));
+
+        await waitFor(() => expect(screen.queryByText("Stays")).toBeNull());
+        await toastsSettleTo([]);
+      });
+
+      it("shows a message of our own when the failure has no error envelope", async () => {
+        fetchMock.mockResolvedValue(new Response("<html>bad gateway</html>", { status: 502 }));
+        await show(card({ title: "Stays" }));
+        const { person, dialog } = await chooseDelete("Stays");
+
+        await person.click(confirmButton(dialog));
+
+        await toastsSettleTo(["Failed to delete the Item"]);
+        expect(screen.getByText("Stays")).toBeTruthy();
+      });
+
+      it("shows a toast and keeps the card when the request itself fails", async () => {
+        fetchMock.mockRejectedValue(new TypeError("Failed to fetch"));
+        await show(card({ title: "Stays" }));
+        const { person, dialog } = await chooseDelete("Stays");
+
+        await person.click(confirmButton(dialog));
+
+        await waitFor(() => expect(errorToastTexts()).toHaveLength(1));
+        expect(screen.getByText("Stays")).toBeTruthy();
+        expect(screen.getByRole("alertdialog")).toBeTruthy();
+      });
+
+      it("signs the User out, with no toast, when the Session has ended (401)", async () => {
+        fetchMock.mockResolvedValue(envelope(401, "unauthorized", "Not signed in"));
+        await show(card({ title: "Stays" }));
+        const { person, dialog } = await chooseDelete("Stays");
+
+        await person.click(confirmButton(dialog));
+
+        await waitFor(() => expect(endSession).toHaveBeenCalledTimes(1));
+        expect(toastTexts()).toEqual([]);
         expect(screen.getByText("Stays")).toBeTruthy();
       });
     });

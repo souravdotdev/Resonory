@@ -1,16 +1,24 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { DotsThree, Trash } from "@phosphor-icons/react";
 import { DeleteConfirmDialog } from "@/components/delete-confirm-dialog";
-import { deleteItem } from "@/lib/api";
+import { ApiError, deleteItem } from "@/lib/api";
+import { tryFailure } from "@/lib/notify";
+import { endSessionOrFail } from "./end-session-or-fail";
+import { useSession } from "./session-gate";
 import "./item-menu.css";
+
+/** The delete's error toast. Each try has its own (see `tryFailure`). */
+const deleteFailure = tryFailure("item-delete-failed");
 
 /**
  * The Item card's menu (DESIGN.md "Item card"): a "More actions" button at the end of the header row that
  * opens a menu whose one entry, a red "Delete Item…", asks to confirm in the delete-confirm dialog. The
- * Item goes for good (Items glossary), and `title` is what the button says it acts on.
+ * Item goes for good (Items glossary), and `title` is what the button says it acts on. An Item that is
+ * already gone (404) leaves quietly; an ended Session goes to the gate; any other failure is a toast with the
+ * API's message, the card staying and the dialog open for another try.
  */
 export function ItemMenu({
   itemId,
@@ -22,6 +30,7 @@ export function ItemMenu({
   /** Called once the API has deleted the Item, so the Library can drop its card. */
   onDeleted: (itemId: string) => void;
 }) {
+  const { endSession } = useSession();
   const trigger = useRef<HTMLButtonElement>(null);
   // The element focus returns to when the dialog closes: the button, whether or not the press focused it.
   const opener = useRef<HTMLElement | null>(null);
@@ -30,17 +39,30 @@ export function ItemMenu({
   const [busy, setBusy] = useState(false);
   const running = useRef(false);
 
+  // The toast belongs to the card: it goes when the card does.
+  useEffect(() => () => deleteFailure.clear(), []);
+
   async function confirm() {
     if (running.current) return;
     running.current = true;
+    deleteFailure.begin();
     setBusy(true);
     try {
       await deleteItem(itemId);
-    } catch {
-      // Showing why it failed is the next step; for now the dialog stays open, ready for another try.
-      running.current = false;
-      setBusy(false);
-      return;
+    } catch (error) {
+      // Already gone is what the User wanted: the card leaves, with nothing said.
+      if (!(error instanceof ApiError && error.code === "not_found")) {
+        running.current = false;
+        setBusy(false);
+        endSessionOrFail(error, endSession, () =>
+          deleteFailure.fail(
+            error instanceof ApiError
+              ? error.message
+              : "We couldn't delete this Item just now. It is still in your Library. Check your connection and try again.",
+          ),
+        );
+        return;
+      }
     }
     onDeleted(itemId);
   }
