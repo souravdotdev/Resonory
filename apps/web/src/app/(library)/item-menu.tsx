@@ -54,11 +54,11 @@ export function ItemMenu({
 }) {
   const { endSession } = useSession();
   const trigger = useRef<HTMLButtonElement>(null);
-  // The element focus returns to when the dialog closes: the button, whether or not the press focused it.
-  const opener = useRef<HTMLElement | null>(null);
-  const chose = useRef(false);
+  // Set when "Delete Item…" is picked, so the menu's close handler knows to open the dialog.
+  const deleteChosen = useRef(false);
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
+  // A ref beside `busy`: it changes at once, so a second click before the redraw can't send a second request.
   const running = useRef(false);
 
   // The error toast is this Item's own (each try has its own id, see `tryFailure`), so another card's delete
@@ -117,17 +117,16 @@ export function ItemMenu({
             // Choosing Delete opens the dialog only once the menu has closed: while it is open, the menu's
             // focus trap would pull focus out of the dialog. The dialog, not the button, then takes focus.
             onCloseAutoFocus={(event) => {
-              if (!chose.current) return;
-              chose.current = false;
+              if (!deleteChosen.current) return;
+              deleteChosen.current = false;
               event.preventDefault();
-              opener.current = trigger.current;
               setAsking(true);
             }}
             className="item-menu z-20 w-48 rounded-[14px] bg-surface-strong p-1.5 font-sans shadow-[0_24px_48px_-16px_rgb(0_0_0/0.6),0_2px_8px_rgb(0_0_0/0.35)]"
           >
             <DropdownMenu.Item
               onSelect={() => {
-                chose.current = true;
+                deleteChosen.current = true;
               }}
               className="flex h-9 cursor-pointer items-center gap-2 rounded-[10px] px-3 text-sm/5 text-danger outline-none select-none data-[highlighted]:bg-fill-hover"
             >
@@ -139,7 +138,8 @@ export function ItemMenu({
       </DropdownMenu.Root>
       {asking && (
         <DeleteConfirmDialog
-          returnFocusRef={opener}
+          // Focus goes back to the button when the dialog closes, whether or not the press focused it.
+          returnFocusRef={trigger}
           title="Delete this Item?"
           confirmLabel="Delete Item"
           busyLabel="Deleting…"
