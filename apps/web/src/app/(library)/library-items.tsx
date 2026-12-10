@@ -34,6 +34,20 @@ export function LibraryItems() {
   const [view, setView] = useState<View>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
 
+  // A deleted Item leaves the list at once, the others keeping their order. With none left it is the empty
+  // Library, the quiet one: the User has just had Items.
+  const removeItem = useCallback(
+    (id: string) =>
+      setView((current) => {
+        if (current.kind !== "items") return current;
+        const items = current.items.filter((item) => item.id !== id);
+        return items.length > 0
+          ? { kind: "items", items }
+          : { kind: "empty", quiet: hadItems(user.id) };
+      }),
+    [user.id],
+  );
+
   // "Try again" on the failure toast: this try's toast goes, and the first load runs again from the start.
   const retry = useCallback(() => {
     loadFailure.begin();
@@ -111,5 +125,5 @@ export function LibraryItems() {
   if (view.kind === "loading" || view.kind === "failed") return null;
   if (view.kind === "empty") return <EmptyLibrary quiet={view.quiet} />;
 
-  return <LibraryContent items={view.items} />;
+  return <LibraryContent items={view.items} onDeleted={removeItem} />;
 }

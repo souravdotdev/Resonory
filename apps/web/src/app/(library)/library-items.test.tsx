@@ -362,6 +362,105 @@ describe("LibraryItems", () => {
       expect(screen.getByText("Kept")).toBeTruthy();
       expect(document.activeElement).toBe(moreActions("Kept"));
     });
+
+    describe("confirming", () => {
+      // The HTTP boundary: the delete leaves through `fetch`, which each test answers.
+      const fetchMock = vi.fn<typeof fetch>();
+      beforeEach(() => {
+        fetchMock.mockReset();
+        vi.stubGlobal("fetch", fetchMock);
+      });
+
+      const confirmButton = (dialog: HTMLElement) =>
+        within(dialog).getByRole("button", { name: /^Delete Item$|^Deleting…$/ });
+
+      it("sends DELETE /items/:id with the Session cookie, no Content-Type and no body, busy while it runs", async () => {
+        let answer: (res: Response) => void = () => {};
+        fetchMock.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+        const doomed = card({ title: "Doomed" });
+        await show(doomed);
+        const { person, dialog } = await chooseDelete("Doomed");
+
+        await person.click(confirmButton(dialog));
+
+        const busy = await within(dialog).findByRole("button", { name: "Deleting…" });
+        expect(busy.hasAttribute("disabled")).toBe(true);
+        const [url, init] = fetchMock.mock.calls[0]!;
+        expect(new URL(String(url)).pathname).toBe(`/items/${String(doomed.id)}`);
+        expect(init?.method).toBe("DELETE");
+        expect(init?.credentials).toBe("include");
+        expect(new Headers(init?.headers).has("content-type")).toBe(false);
+        expect(init?.body).toBeUndefined();
+
+        await person.click(busy);
+        await person.keyboard("{Enter}");
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+
+        await act(async () => answer(new Response(null, { status: 204 })));
+      });
+
+      it("takes the card away on 204 without a reload, the others keeping their order", async () => {
+        fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+        await show(card({ title: "First" }), card({ title: "Second" }), card({ title: "Third" }));
+        const { person, dialog } = await chooseDelete("Second");
+
+        await person.click(confirmButton(dialog));
+
+        await waitFor(() => expect(screen.queryByText("Second")).toBeNull());
+        expect(screen.queryByRole("alertdialog")).toBeNull();
+        const titles = screen
+          .getAllByRole("article")
+          .map((a) => within(a).getByText(/First|Third/).textContent);
+        expect(titles).toEqual(["First", "Third"]);
+        expect(fetchItems).toHaveBeenCalledTimes(1);
+      });
+
+      it("shows the empty Library when the last Item is deleted", async () => {
+        fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+        await show(card({ title: "Only one" }));
+        const { person, dialog } = await chooseDelete("Only one");
+
+        await person.click(confirmButton(dialog));
+
+        expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe(
+          "Nothing here.",
+        );
+        expect(screen.queryByRole("article")).toBeNull();
+      });
+
+      it("deletes an Item that failed to save the same way", async () => {
+        fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+        await show(
+          card({ title: "Broken", status: "failed", failureMessage: "No luck" }),
+          card({ title: "Fine" }),
+        );
+        const { person, dialog } = await chooseDelete("Broken");
+
+        await person.click(confirmButton(dialog));
+
+        await waitFor(() => expect(screen.queryByText("Broken")).toBeNull());
+        expect(screen.getByText("Fine")).toBeTruthy();
+      });
+
+      it("keeps the dialog open and not busy, and the card, when the delete fails", async () => {
+        fetchMock.mockResolvedValue(
+          new Response(JSON.stringify({ error: { code: "internal", message: "Nope" } }), {
+            status: 500,
+            headers: { "Content-Type": "application/json" },
+          }),
+        );
+        await show(card({ title: "Stays" }));
+        const { person, dialog } = await chooseDelete("Stays");
+
+        await person.click(confirmButton(dialog));
+
+        await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+        await waitFor(() => expect(confirmButton(dialog).hasAttribute("disabled")).toBe(false));
+        expect(confirmButton(dialog).textContent).toBe("Delete Item");
+        expect(screen.getByRole("alertdialog")).toBeTruthy();
+        expect(screen.getByText("Stays")).toBeTruthy();
+      });
+    });
   });
 
   describe("searching the Library", () => {

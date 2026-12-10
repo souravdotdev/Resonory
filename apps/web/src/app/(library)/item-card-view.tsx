@@ -20,7 +20,15 @@ export function sourceDomain(sourceUrl: string): string {
  * one and nothing in its place when there isn't. Thumbnails are short-lived signed links to private storage
  * (Items ADR 0008), so it is a plain lazy `img`, not `next/image`.
  */
-export function ItemCardView({ item, rise }: { item: ItemCard; rise?: number }) {
+export function ItemCardView({
+  item,
+  rise,
+  onDeleted,
+}: {
+  item: ItemCard;
+  rise?: number;
+  onDeleted: (itemId: string) => void;
+}) {
   const type = itemTypeLabel(item.type);
   const extra = item.tags.length - MAX_TAGS;
   const meta = cardMeta(item);
@@ -57,7 +65,7 @@ export function ItemCardView({ item, rise }: { item: ItemCard; rise?: number }) 
             <ArrowUpRight size={14} aria-hidden className="shrink-0" />
           </a>
           <span className="ml-auto shrink-0">
-            <ItemMenu title={item.title ?? item.sourceUrl} />
+            <ItemMenu itemId={item.id} title={item.title ?? item.sourceUrl} onDeleted={onDeleted} />
           </span>
         </div>
         {item.title ? (

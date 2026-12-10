@@ -34,7 +34,13 @@ function useWidth(ref: React.RefObject<HTMLElement | null>): number | null {
  * The Items, newest first, as a masonry: as many columns as fit, each Item in the shortest column. Nothing
  * is drawn until the width is known, so the cards' rise never runs on a one-column guess that then reflows.
  */
-export function LibraryGrid({ items }: { items: ItemCard[] }) {
+export function LibraryGrid({
+  items,
+  onDeleted,
+}: {
+  items: ItemCard[];
+  onDeleted: (itemId: string) => void;
+}) {
   const ref = useRef<HTMLElement>(null);
   const width = useWidth(ref);
   const columns = columnCountFor(width ?? 0);
@@ -55,6 +61,7 @@ export function LibraryGrid({ items }: { items: ItemCard[] }) {
                 key={item.id}
                 item={item}
                 rise={index < RISE_COUNT ? index : undefined}
+                onDeleted={onDeleted}
               />
             );
           })}

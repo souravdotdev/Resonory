@@ -45,6 +45,21 @@ export async function fetchItems(): Promise<ListItemsResponse> {
   return ListItemsResponseSchema.parse(await res.json());
 }
 
+/**
+ * Deletes one of the User's Items for good: `DELETE /items/:id`, which answers 204 with no body. The request
+ * has no body and so no `Content-Type` header: the API rejects a JSON content type with an empty body. Any
+ * failure throws; an `unauthorized` error means the Session has ended.
+ */
+export async function deleteItem(itemId: string): Promise<void> {
+  const res = await fetch(`${API_URL}/items/${encodeURIComponent(itemId)}`, {
+    method: "DELETE",
+    // The API knows the User from the Session cookie (ADR 0003).
+    credentials: "include",
+  });
+
+  if (!res.ok) throw await toApiError(res, "Failed to delete the Item");
+}
+
 // What Better Auth's social sign-in answers with: Google's authorization address (it also says `redirect`).
 const GoogleSignInResponseSchema = z.object({ url: z.string().url() });
 

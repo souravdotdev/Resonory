@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { DotsThree, Trash } from "@phosphor-icons/react";
 import { DeleteConfirmDialog } from "@/components/delete-confirm-dialog";
+import { deleteItem } from "@/lib/api";
 import "./item-menu.css";
 
 /**
@@ -11,12 +12,38 @@ import "./item-menu.css";
  * opens a menu whose one entry, a red "Delete Item…", asks to confirm in the delete-confirm dialog. The
  * Item goes for good (Items glossary), and `title` is what the button says it acts on.
  */
-export function ItemMenu({ title }: { title: string }) {
+export function ItemMenu({
+  itemId,
+  title,
+  onDeleted,
+}: {
+  itemId: string;
+  title: string;
+  /** Called once the API has deleted the Item, so the Library can drop its card. */
+  onDeleted: (itemId: string) => void;
+}) {
   const trigger = useRef<HTMLButtonElement>(null);
   // The element focus returns to when the dialog closes: the button, whether or not the press focused it.
   const opener = useRef<HTMLElement | null>(null);
   const chose = useRef(false);
   const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const running = useRef(false);
+
+  async function confirm() {
+    if (running.current) return;
+    running.current = true;
+    setBusy(true);
+    try {
+      await deleteItem(itemId);
+    } catch {
+      // Showing why it failed is the next step; for now the dialog stays open, ready for another try.
+      running.current = false;
+      setBusy(false);
+      return;
+    }
+    onDeleted(itemId);
+  }
 
   return (
     <>
@@ -66,8 +93,8 @@ export function ItemMenu({ title }: { title: string }) {
           title="Delete this Item?"
           confirmLabel="Delete Item"
           busyLabel="Deleting…"
-          busy={false}
-          onConfirm={() => {}}
+          busy={busy}
+          onConfirm={() => void confirm()}
           onCancel={() => setAsking(false)}
         >
           This Item, its Thumbnail and its Tags go for good. This can&rsquo;t be undone.
