@@ -428,6 +428,50 @@ describe("LibraryItems", () => {
         expect(screen.queryByRole("article")).toBeNull();
       });
 
+      it("moves focus to the next card's button when a card goes, so a keyboard User keeps their place", async () => {
+        fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+        await show(card({ title: "First" }), card({ title: "Second" }), card({ title: "Third" }));
+        const { person, dialog } = await chooseDelete("Second");
+
+        await person.click(confirmButton(dialog));
+
+        await waitFor(() => expect(screen.queryByText("Second")).toBeNull());
+        expect(document.activeElement).toBe(moreActions("Third"));
+      });
+
+      it("moves focus to the previous card's button when the last card goes", async () => {
+        fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+        await show(card({ title: "First" }), card({ title: "Second" }));
+        const { person, dialog } = await chooseDelete("Second");
+
+        await person.click(confirmButton(dialog));
+
+        await waitFor(() => expect(screen.queryByText("Second")).toBeNull());
+        expect(document.activeElement).toBe(moreActions("First"));
+      });
+
+      it("moves focus to the empty Library's heading when the only Item goes", async () => {
+        fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+        await show(card({ title: "Only one" }));
+        const { person, dialog } = await chooseDelete("Only one");
+
+        await person.click(confirmButton(dialog));
+
+        const heading = await screen.findByRole("heading", { level: 1 });
+        expect(document.activeElement).toBe(heading);
+      });
+
+      it("moves focus the same way when the Item was already gone (404)", async () => {
+        fetchMock.mockResolvedValue(new Response(null, { status: 404 }));
+        await show(card({ title: "First" }), card({ title: "Gone" }));
+        const { person, dialog } = await chooseDelete("Gone");
+
+        await person.click(confirmButton(dialog));
+
+        await waitFor(() => expect(screen.queryByText("Gone")).toBeNull());
+        expect(document.activeElement).toBe(moreActions("First"));
+      });
+
       it("deletes an Item that failed to save the same way", async () => {
         fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
         await show(
