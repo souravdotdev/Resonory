@@ -409,6 +409,41 @@ describe("LibraryItems", () => {
         await act(async () => answer(new Response(null, { status: 204 })));
       });
 
+      it("ignores Escape and Cancel while the delete runs, keeping the dialog", async () => {
+        let answer: (res: Response) => void = () => {};
+        fetchMock.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+        await show(card({ title: "Doomed" }));
+        const { person, dialog } = await chooseDelete("Doomed");
+        await person.click(confirmButton(dialog));
+        await within(dialog).findByRole("button", { name: "Deleting…" });
+
+        await person.keyboard("{Escape}");
+        await person.click(within(dialog).getByRole("button", { name: "Cancel" }));
+
+        expect(screen.getByRole("alertdialog")).toBeTruthy();
+        expect(screen.getByText("Doomed")).toBeTruthy();
+
+        await act(async () => answer(new Response(null, { status: 204 })));
+        await waitFor(() => expect(screen.queryByText("Doomed")).toBeNull());
+      });
+
+      it("sends one request for two confirm clicks made before the page redraws", async () => {
+        let answer: (res: Response) => void = () => {};
+        fetchMock.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+        await show(card({ title: "Doomed" }));
+        const { dialog } = await chooseDelete("Doomed");
+        const button = confirmButton(dialog);
+
+        // One act: React redraws (and disables the button) only after both clicks.
+        act(() => {
+          button.click();
+          button.click();
+        });
+
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+        await act(async () => answer(new Response(null, { status: 204 })));
+      });
+
       it("takes the card away on 204 without a reload, the others keeping their order", async () => {
         fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
         await show(card({ title: "First" }), card({ title: "Second" }), card({ title: "Third" }));
