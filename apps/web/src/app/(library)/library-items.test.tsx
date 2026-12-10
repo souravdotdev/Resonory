@@ -118,7 +118,7 @@ describe("LibraryItems", () => {
   });
 
   it("sends a User whose Session has ended to sign-in instead of showing an error", async () => {
-    fetchItems.mockRejectedValue(new ApiError("Not signed in", "unauthorized"));
+    fetchItems.mockRejectedValue(new ApiError("Not signed in", "unauthorized", 401));
     renderPage();
 
     await waitFor(() => expect(endSession).toHaveBeenCalled());
@@ -126,7 +126,7 @@ describe("LibraryItems", () => {
   });
 
   it("shows an error toast, and does not end the Session, for any other failure", async () => {
-    fetchItems.mockRejectedValue(new ApiError("Something broke", "internal"));
+    fetchItems.mockRejectedValue(new ApiError("Something broke", "internal", 500));
     renderPage();
 
     await waitFor(() =>
@@ -140,7 +140,7 @@ describe("LibraryItems", () => {
   });
 
   it("offers a Try again action on that toast, which loads the Library again and takes the toast away", async () => {
-    fetchItems.mockRejectedValueOnce(new ApiError("Something broke", "internal"));
+    fetchItems.mockRejectedValueOnce(new ApiError("Something broke", "internal", 500));
     fetchItems.mockResolvedValue(list);
     renderPage();
     await waitFor(() => expect(errorToastTexts()).toHaveLength(1));
@@ -153,7 +153,7 @@ describe("LibraryItems", () => {
   });
 
   it("shows the empty Library when the retry finds no Items", async () => {
-    fetchItems.mockRejectedValueOnce(new ApiError("Something broke", "internal"));
+    fetchItems.mockRejectedValueOnce(new ApiError("Something broke", "internal", 500));
     fetchItems.mockResolvedValue(empty);
     renderPage();
     await waitFor(() => expect(errorToastTexts()).toHaveLength(1));
@@ -169,7 +169,7 @@ describe("LibraryItems", () => {
     fetchItems.mockImplementation(
       () =>
         new Promise((_, reject) =>
-          setTimeout(() => reject(new ApiError("Something broke", "internal")), 20),
+          setTimeout(() => reject(new ApiError("Something broke", "internal", 500)), 20),
         ),
     );
     renderPage();
@@ -183,7 +183,7 @@ describe("LibraryItems", () => {
   });
 
   it("raises no error toast for a retry's first look, only if it fails", async () => {
-    fetchItems.mockRejectedValueOnce(new ApiError("Something broke", "internal"));
+    fetchItems.mockRejectedValueOnce(new ApiError("Something broke", "internal", 500));
     fetchItems.mockReturnValue(new Promise(() => {}));
     renderPage();
     await waitFor(() => expect(errorToastTexts()).toHaveLength(1));
@@ -460,6 +460,18 @@ describe("LibraryItems", () => {
         expect(screen.getByText("Other")).toBeTruthy();
         expect(toastTexts()).toEqual([]);
         expect(endSession).not.toHaveBeenCalled();
+      });
+
+      it("takes the card away quietly on any 404, even with no error envelope", async () => {
+        fetchMock.mockResolvedValue(new Response("<html>not here</html>", { status: 404 }));
+        await show(card({ title: "Gone" }), card({ title: "Other" }));
+        const { person, dialog } = await chooseDelete("Gone");
+
+        await person.click(confirmButton(dialog));
+
+        await waitFor(() => expect(screen.queryByText("Gone")).toBeNull());
+        expect(screen.getByText("Other")).toBeTruthy();
+        expect(toastTexts()).toEqual([]);
       });
 
       it("shows the error's message in a toast and keeps the card and the dialog, ready to retry, for any other failure", async () => {
@@ -1094,7 +1106,9 @@ describe("LibraryItems", () => {
 
     it("keeps the empty state, calmly, when a later look fails", async () => {
       vi.useFakeTimers();
-      fetchItems.mockResolvedValueOnce(empty).mockRejectedValue(new ApiError("Down", "internal"));
+      fetchItems
+        .mockResolvedValueOnce(empty)
+        .mockRejectedValue(new ApiError("Down", "internal", 500));
       renderPage();
       await act(async () => {});
 

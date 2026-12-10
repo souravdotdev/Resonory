@@ -51,7 +51,7 @@ export function ItemMenu({
       await deleteItem(itemId);
     } catch (error) {
       // Already gone is what the User wanted: the card leaves, with nothing said.
-      if (!(error instanceof ApiError && error.code === "not_found")) {
+      if (!(error instanceof ApiError && error.status === 404)) {
         running.current = false;
         setBusy(false);
         endSessionOrFail(error, endSession, () =>
