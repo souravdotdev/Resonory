@@ -39,8 +39,14 @@ export async function buildApp(container: Container, options: FastifyServerOptio
   // An allow-list, not a wildcard (ADR 0003): the web app's origin and the
   // extension's `chrome-extension://` origin, nothing else. Credentials, so the
   // browser sends and accepts the Session cookie (or an API key header) cross-origin.
+  // The methods are listed too: the plugin's default (GET, HEAD, POST) has the browser's
+  // preflight refuse the DELETE routes (Item deletion) before the request is ever sent.
   const allowedOrigins = [env.WEB_ORIGIN, env.EXTENSION_ORIGIN];
-  await app.register(cors, { origin: allowedOrigins, credentials: true });
+  await app.register(cors, {
+    origin: allowedOrigins,
+    credentials: true,
+    methods: ["GET", "HEAD", "POST", "DELETE"],
+  });
   await app.register(helmet, { contentSecurityPolicy: false });
   await app.register(rateLimit, {
     max: 100,

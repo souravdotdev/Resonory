@@ -278,6 +278,44 @@ describe("the API app", () => {
     expect(res.headers["access-control-allow-credentials"]).toBe("true");
   });
 
+  // The preflight's `Access-Control-Allow-Methods` as a list: "GET, HEAD, POST, DELETE" -> each method.
+  const allowedMethods = (res: { headers: Record<string, unknown> }) =>
+    String(res.headers["access-control-allow-methods"] ?? "")
+      .split(",")
+      .map((method) => method.trim());
+
+  it("answers a DELETE preflight from the web origin, so the browser will send the request", async () => {
+    const app = await buildApp(testContainer());
+
+    const res = await app.inject({
+      method: "OPTIONS",
+      url: "/items/an-item-id",
+      headers: {
+        origin: "https://allowed.example.com",
+        "access-control-request-method": "DELETE",
+      },
+    });
+
+    expect(res.headers["access-control-allow-origin"]).toBe("https://allowed.example.com");
+    expect(allowedMethods(res)).toContain("DELETE");
+  });
+
+  it("allows only the methods the API's routes use: no PUT or PATCH", async () => {
+    const app = await buildApp(testContainer());
+
+    const res = await app.inject({
+      method: "OPTIONS",
+      url: "/items/an-item-id",
+      headers: {
+        origin: "https://allowed.example.com",
+        "access-control-request-method": "DELETE",
+      },
+    });
+
+    expect(allowedMethods(res)).not.toContain("PUT");
+    expect(allowedMethods(res)).not.toContain("PATCH");
+  });
+
   it("lets the extension's origin send and receive credentials too, alongside the web origin", async () => {
     const app = await buildApp(testContainer());
 
