@@ -65,7 +65,7 @@ export function ItemCardView({
             <ArrowUpRight size={14} aria-hidden className="shrink-0" />
           </a>
           <span className="ml-auto shrink-0">
-            <ItemMenu itemId={item.id} title={item.title ?? item.sourceUrl} onDeleted={onDeleted} />
+            <ItemMenu itemId={item.id} title={item.title || item.sourceUrl} onDeleted={onDeleted} />
           </span>
         </div>
         {item.title ? (

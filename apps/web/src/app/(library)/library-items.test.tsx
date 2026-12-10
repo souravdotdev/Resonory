@@ -326,6 +326,16 @@ describe("LibraryItems", () => {
       }
     });
 
+    it("names the button by the Source URL when the Item has no title or an empty one", async () => {
+      await show(
+        card({ title: null, sourceUrl: "https://example.com/none" }),
+        card({ title: "", sourceUrl: "https://example.com/empty" }),
+      );
+
+      expect(moreActions("https://example.com/none")).toBeTruthy();
+      expect(moreActions("https://example.com/empty")).toBeTruthy();
+    });
+
     it("opens a menu whose Delete Item… entry asks to confirm, saying what goes and that it can't be undone", async () => {
       await show(card({ title: "Doomed" }));
 
