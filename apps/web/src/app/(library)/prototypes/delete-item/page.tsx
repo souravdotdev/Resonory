@@ -1,3 +1,5 @@
+"use client";
+
 import { Picker } from "./picker";
 import { CornerIconVariant } from "./variant-corner-icon";
 import { FooterActionVariant } from "./variant-footer-action";
