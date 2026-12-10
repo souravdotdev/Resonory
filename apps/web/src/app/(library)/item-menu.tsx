@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { DotsThree, Trash } from "@phosphor-icons/react";
 import { DeleteConfirmDialog } from "@/components/delete-confirm-dialog";
@@ -9,9 +9,6 @@ import { tryFailure } from "@/lib/notify";
 import { endSessionOrFail } from "./end-session-or-fail";
 import { useSession } from "./session-gate";
 import "./item-menu.css";
-
-/** The delete's error toast. Each try has its own (see `tryFailure`). */
-const deleteFailure = tryFailure("item-delete-failed");
 
 /**
  * The Item card's menu (DESIGN.md "Item card"): a "More actions" button at the end of the header row that
@@ -39,8 +36,10 @@ export function ItemMenu({
   const [busy, setBusy] = useState(false);
   const running = useRef(false);
 
-  // The toast belongs to the card: it goes when the card does.
-  useEffect(() => () => deleteFailure.clear(), []);
+  // The error toast is this Item's own (each try has its own id, see `tryFailure`), so another card's delete
+  // neither clears it nor hides it; it goes when this card does.
+  const deleteFailure = useMemo(() => tryFailure(`item-delete-failed:${itemId}`), [itemId]);
+  useEffect(() => () => deleteFailure.clear(), [deleteFailure]);
 
   async function confirm() {
     if (running.current) return;

@@ -497,6 +497,23 @@ describe("LibraryItems", () => {
         await toastsSettleTo([]);
       });
 
+      it("keeps one card's error toast when another card's delete works", async () => {
+        fetchMock.mockResolvedValueOnce(envelope(500, "internal", "Something broke on our side"));
+        await show(card({ title: "Stuck" }), card({ title: "Fine" }));
+        const stuck = await chooseDelete("Stuck");
+        await stuck.person.click(confirmButton(stuck.dialog));
+        await toastsSettleTo(["Something broke on our side"]);
+        await stuck.person.click(within(stuck.dialog).getByRole("button", { name: "Cancel" }));
+
+        fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
+        const fine = await chooseDelete("Fine");
+        await fine.person.click(confirmButton(fine.dialog));
+
+        await waitFor(() => expect(screen.queryByText("Fine")).toBeNull());
+        await toastsSettleTo(["Something broke on our side"]);
+        expect(screen.getByText("Stuck")).toBeTruthy();
+      });
+
       it("shows a message of our own when the failure has no error envelope", async () => {
         fetchMock.mockResolvedValue(new Response("<html>bad gateway</html>", { status: 502 }));
         await show(card({ title: "Stays" }));
