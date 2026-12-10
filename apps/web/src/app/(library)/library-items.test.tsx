@@ -643,7 +643,9 @@ describe("LibraryItems", () => {
 
         await person.click(confirmButton(dialog));
 
-        await toastsSettleTo(["Failed to delete the Item"]);
+        await toastsSettleTo([
+          "We couldn't delete this Item just now. It is still in your Library. Check your connection and try again.",
+        ]);
         expect(screen.getByText("Stays")).toBeTruthy();
       });
 

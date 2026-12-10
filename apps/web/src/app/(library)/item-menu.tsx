@@ -11,6 +11,10 @@ import { ITEM_MENU_ATTRIBUTE } from "./focus-after-removal";
 import { useSession } from "./session-gate";
 import "./item-menu.css";
 
+/** Shown when the delete failed without a message from the API: the request never got there, or got a reply that isn't one of its own. */
+const COULDNT_DELETE =
+  "We couldn't delete this Item just now. It is still in your Library. Check your connection and try again.";
+
 /**
  * The Item card's menu (DESIGN.md "Item card"): a "More actions" button at the end of the header row that
  * opens a menu whose one entry, a red "Delete Item…", asks to confirm in the delete-confirm dialog. The
@@ -56,9 +60,8 @@ export function ItemMenu({
         setBusy(false);
         endSessionOrFail(error, endSession, () =>
           deleteFailure.fail(
-            error instanceof ApiError
-              ? error.message
-              : "We couldn't delete this Item just now. It is still in your Library. Check your connection and try again.",
+            // An answer without the API's envelope (a proxy's 502, say) has no message of the API's to show.
+            error instanceof ApiError && error.code !== null ? error.message : COULDNT_DELETE,
           ),
         );
         return;
