@@ -17,28 +17,30 @@ apps/api/src/
     tokens.ts           TOKENS: one Symbol per bound dependency
     container.ts        createContainer(): the only place concrete classes are bound
   domain/
-    entities/           User.ts (User, SignInProfile), Item.ts (Item, ItemSummary, ItemRef), Tag.ts
+    entities/           User.ts (User, SignInProfile), ApiKey.ts (ApiKey, CreatedApiKey), Item.ts (Item, ItemSummary, ItemRef), Tag.ts
     repositories/       IUserRepository.ts, IItemRepository.ts, ITagRepository.ts
-    providers/          ISessionProvider.ts, IThumbnailUrlProvider.ts, IThumbnailStore.ts, IQueueProvider.ts
+    providers/          ISessionProvider.ts, IApiKeyProvider.ts, IThumbnailUrlProvider.ts, IThumbnailStore.ts, IQueueProvider.ts
     errors/             AppError and its subclasses (barrel: @/domain/errors)
     rules/              signInDecision.ts, tagName.ts, thumbnailKey.ts (pure functions)
   application/
-    use-cases/auth/     AdmitSignInUseCase, ResolveSignedInUserUseCase, GetMeUseCase
+    use-cases/auth/     AdmitSignInUseCase, ResolveSignedInUserUseCase, GetMeUseCase, RequireApiKeyScopeUseCase,
+                        ListApiKeysUseCase, CreateApiKeyUseCase, RevokeApiKeyUseCase
     use-cases/items/    SaveItemUseCase, ListItemsUseCase, DeleteItemUseCase
     use-cases/tags/     ListTagsUseCase, TagItemUseCase, UntagItemUseCase
-    dto/auth/           MeOutput.ts
+    dto/auth/           MeOutput.ts, ApiKeyOutput.ts
     dto/items/          ItemCardOutput.ts (toItemCardOutput, toItemCardOutputWithThumbnailUrl), ListItemsOutput.ts
     dto/tags/           ItemTagsOutput.ts (toItemTagsOutput), ListTagsOutput.ts (toListTagsOutput)
   infrastructure/
-    auth/               createAuth.ts, signInHook.ts, googleProfile.ts, BetterAuthSessionProvider.ts
+    auth/               createAuth.ts, signInHook.ts, googleProfile.ts, apiKeyHeader.ts,
+                        BetterAuthSessionProvider.ts, BetterAuthApiKeyProvider.ts
     database/           Database.ts (the handle type), db.ts (the runtime Drizzle instance)
     queue/              BullMqQueueProvider.ts, itemProcessingQueue.ts (the BullMQ Item processing queue)
     repositories/       DrizzleUserRepository.ts, DrizzleItemRepository.ts, DrizzleTagRepository.ts
     storage/            S3ThumbnailUrlProvider.ts (signs Thumbnail links), S3ThumbnailStore.ts (deletes them)
     mappers/            userMapper.ts, itemMapper.ts, tagMapper.ts (row -> entity)
   interface/
-    routes/             auth.routes.ts, me.routes.ts, items.routes.ts, tags.routes.ts (Fastify plugins)
-    controllers/        MeController.ts, ItemsController.ts, TagsController.ts
+    routes/             auth.routes.ts, me.routes.ts, apiKeys.routes.ts, items.routes.ts, tags.routes.ts (Fastify plugins)
+    controllers/        MeController.ts, ApiKeysController.ts, ItemsController.ts, TagsController.ts
     middleware/         auth.middleware.ts, error.middleware.ts
     http/               toWebHeaders.ts
 ```
@@ -46,8 +48,8 @@ apps/api/src/
 What each layer holds:
 
 - **`domain/`** holds the business vocabulary and nothing else. It has entities (plain interfaces, dates as `Date`), ports (`I`-prefixed interfaces: repositories for storage, providers for every other outside service), errors and pure rules. Examples of rules: `decideSignIn(deletedAt, now)` returns `allow`, `restore` or `refuse`, with `GRACE_PERIOD_DAYS = 30`. `isDeleted(user)` says whether a User is deleted. `slugifyTagName` and `TAG_NAME_PATTERN` define Tag names. `MAX_TAGS_PER_ITEM = 20` and `MAX_TAGS_PER_USER = 1000` are the Tag limits. `thumbnailKeyOf` is where an Item's Thumbnail is kept, mirroring the worker's rule. The domain imports nothing outside itself.
-- **`domain/errors/`** has `AppError(message, code)` with `ForbiddenError`, `NotFoundError`, `RepositoryError`, `UnauthorizedError` and `UserPermanentlyDeletedError`, and the Tag errors `InvalidTagNameError`, `ItemTagLimitError` and `UserTagLimitError`. A domain error carries a code (`AppErrorCode`), never an HTTP status.
-- **`application/`** holds the use cases and their DTOs. A use case is an `@injectable()` class named `XUseCase` with one `execute(input)` method. It gets its ports through `@inject(TOKENS.X)` constructor parameters. It returns an output DTO shaped for its view (for example `MeOutput`, `ItemCardOutput`), not an entity. Input types sit beside the use case (`AdmitSignInInput`). Output DTOs sit in `dto/<feature>/`. One exception, by design: `ResolveSignedInUserUseCase` returns the domain `User` entity, because the auth middleware attaches that User to the request for the use cases behind protected routes. Those use cases take the User as input (`GetMeUseCase.execute(user)`). The entity never reaches the wire: each route's use case still returns an output DTO.
+- **`domain/errors/`** has `AppError(message, code)` with `ConflictError` (an action that clashes with what exists: a second API key, sent as `409 conflict`), `ForbiddenError`, `NotFoundError`, `RepositoryError`, `UnauthorizedError` and `UserPermanentlyDeletedError`, and the Tag errors `InvalidTagNameError`, `ItemTagLimitError` and `UserTagLimitError`. A domain error carries a code (`AppErrorCode`), never an HTTP status.
+- **`application/`** holds the use cases and their DTOs. A use case is an `@injectable()` class named `XUseCase` with one `execute(input)` method. It gets its ports through `@inject(TOKENS.X)` constructor parameters. It returns an output DTO shaped for its view (for example `MeOutput`, `ItemCardOutput`), not an entity. Input types sit beside the use case (`AdmitSignInInput`). Output DTOs sit in `dto/<feature>/`. One exception, by design: `ResolveSignedInUserUseCase` returns `{ user, apiKeyId }`, with the domain `User` entity and the id of the API key that signed the request in (null for a cookie), because the auth middleware attaches both to the request: the User for the use cases behind protected routes, the key id for the scope guard. Those use cases take the User as input (`GetMeUseCase.execute(user)`). The entity never reaches the wire: each route's use case still returns an output DTO.
 - **`infrastructure/`** holds the adapters: classes and functions that implement a domain port with a real tool. Examples: `DrizzleUserRepository implements IUserRepository`, `BetterAuthSessionProvider implements ISessionProvider`, and `createAuth`, which builds the Better Auth instance with every auth option ([ADR 0003](./adr/0003-auth-lives-on-the-api-with-subdomain-cookies.md)). The row mappers (`toUser`, `toItem`, `toItemSummary`, `toTag`, `toTagLink`) turn `@resonory/db` rows into entities. Tables, the Postgres client and the Redis connection come from `packages/db` (see [Database](./database.md)).
 - **`interface/`** holds the delivery mechanism (Fastify). Route plugins declare the shared request and response schemas, controllers do the HTTP work and call one use case, and middleware handles who is calling and how errors become responses. `error.middleware.ts` is the one place that maps an `AppError` code to an HTTP status and the shared error envelope. Zod validation failures become 400, and any other error becomes a generic 500 with the details only in the logs.
 
@@ -87,13 +89,13 @@ To fix it, define a port in the domain and put the tool code in an infrastructur
 
 ## Tokens, the container and scopes
 
-Interfaces don't exist at runtime, so the container looks each dependency up by a token. `di/tokens.ts` exports `TOKENS`, one `Symbol` per bound dependency. A port's symbol is named after its interface (`TOKENS.UserRepository = Symbol("IUserRepository")`). Today the tokens are `Env`, `Database`, `UserRepository`, `Auth`, `SessionProvider`, `AdmitSignInUseCase`, `ResolveSignedInUserUseCase`, `GetMeUseCase`, `MeController`, `ItemRepository`, `ItemProcessingQueue`, `QueueProvider`, `ThumbnailS3Client`, `ThumbnailSigningS3Client`, `ThumbnailBucket`, `ThumbnailUrlProvider`, `ThumbnailStore`, `SaveItemUseCase`, `ListItemsUseCase`, `DeleteItemUseCase`, `ItemsController`, `TagRepository`, `TagItemUseCase`, `UntagItemUseCase`, `ListTagsUseCase`, `TagsController`, `RateLimitRedis` and `Logger`.
+Interfaces don't exist at runtime, so the container looks each dependency up by a token. `di/tokens.ts` exports `TOKENS`, one `Symbol` per bound dependency. A port's symbol is named after its interface (`TOKENS.UserRepository = Symbol("IUserRepository")`). Today the tokens are `Env`, `Database`, `UserRepository`, `Auth`, `SessionProvider`, `ApiKeyProvider`, `CreateApiKeyUseCase`, `ListApiKeysUseCase`, `RevokeApiKeyUseCase`, `RequireApiKeyScopeUseCase`, `ApiKeysController`, `AdmitSignInUseCase`, `ResolveSignedInUserUseCase`, `GetMeUseCase`, `MeController`, `ItemRepository`, `ItemProcessingQueue`, `QueueProvider`, `ThumbnailS3Client`, `ThumbnailSigningS3Client`, `ThumbnailBucket`, `ThumbnailUrlProvider`, `ThumbnailStore`, `SaveItemUseCase`, `ListItemsUseCase`, `DeleteItemUseCase`, `ItemsController`, `TagRepository`, `TagItemUseCase`, `UntagItemUseCase`, `ListTagsUseCase`, `TagsController`, `RateLimitRedis` and `Logger`.
 
 `di/container.ts` exports `createContainer()`, an InversifyJS `Container`. It is the only place in application code that creates an application class. It binds:
 
 - **Constants** (`toConstantValue`): the validated `Env`, the `Database` (`db` from `infrastructure/database/db.ts`), the rate-limit Redis and the BullMQ Item processing queue (`itemProcessingQueue`).
-- **The Better Auth instance** (`toDynamicValue(...).inSingletonScope()`): built once, by `createAuth(database, config, { admitSignIn })` from the bound `Env` and `Database`. Its session-create hook gets `admitSignIn` as `{ execute }`, which asks the container for a fresh `AdmitSignInUseCase` on every sign-in. The binding ends `satisfies { api: SessionApi }`, so tsc checks that the instance still fits what `BetterAuthSessionProvider` needs.
-- **Adapters and controllers as singletons** (`.to(Class).inSingletonScope()`): `DrizzleUserRepository`, `DrizzleItemRepository`, `DrizzleTagRepository`, `BetterAuthSessionProvider`, `BullMqQueueProvider`, `MeController`, `ItemsController`, `TagsController`. One instance lives for the life of the process.
+- **The Better Auth instance** (`toDynamicValue(...).inSingletonScope()`): built once, by `createAuth(database, config, { admitSignIn })` from the bound `Env` and `Database`. Its session-create hook gets `admitSignIn` as `{ execute }`, which asks the container for a fresh `AdmitSignInUseCase` on every sign-in. The binding ends `satisfies { api: SessionApi & ApiKeyApi }`, so tsc checks that the instance still fits what `BetterAuthSessionProvider` and `BetterAuthApiKeyProvider` need.
+- **Adapters and controllers as singletons** (`.to(Class).inSingletonScope()`): `DrizzleUserRepository`, `DrizzleItemRepository`, `DrizzleTagRepository`, `BetterAuthSessionProvider`, `BetterAuthApiKeyProvider`, `BullMqQueueProvider`, `MeController`, `ApiKeysController`, `ItemsController`, `TagsController`. One instance lives for the life of the process.
 - **Thumbnail signing and deleting, only when the `S3_*` settings are given**: `ThumbnailS3Client` (an AWS SDK `S3Client` built from them, `toDynamicValue(...).inSingletonScope()`), `ThumbnailSigningS3Client` (the client links are signed with: the same one, via `toService`, or a second at `S3_PUBLIC_ENDPOINT` when that's set), `ThumbnailBucket` (the bucket's name, a constant), and `S3ThumbnailUrlProvider` and `S3ThumbnailStore` as singletons. Unset, none of the five tokens is bound, and the container warns once.
 - **Use cases as transient** (`.to(Class).inTransientScope()`): each `container.get` builds a new one, so a use case never carries state from one request to the next.
 
@@ -110,9 +112,9 @@ Setup rules that keep this working:
 A signed-in browser calls `GET /me` with its Session cookie.
 
 1. **Interface: the route.** `interface/routes/me.routes.ts` is a Fastify plugin registered by `buildApp` with `{ container }`. It declares `GET /me` with `preHandler: authMiddleware(container)` and the response schema `MeResponseSchema` from `@resonory/shared/schemas/auth`. The handler resolves `MeController` from the container. The route file never constructs it.
-2. **Interface: the middleware.** `authMiddleware` resolves a fresh `ResolveSignedInUserUseCase` from the container. It turns Node's request headers into web `Headers` (`interface/http/toWebHeaders.ts`), calls `execute({ headers })` and attaches the returned domain `User` as `request.user`.
-3. **Application: the use case.** `ResolveSignedInUserUseCase.execute` asks its `ISessionProvider` port for the Session's User. If there is none, or `isDeleted(user)` (a domain rule) says the User is deleted, it throws `UnauthorizedError` (a domain error). Otherwise it returns the User.
-4. **Infrastructure: the adapter.** The container bound `ISessionProvider` to `BetterAuthSessionProvider`. It calls Better Auth's `api.getSession({ headers })`, which checks the `sessions` table on every request. It maps Better Auth's user to the domain `User` with the same `toUser` row mapper the repository uses: a missing `image` or `deletedAt` becomes null, and `image` becomes `profileImg`. Better Auth's internals stop here.
+2. **Interface: the middleware.** `authMiddleware` resolves a fresh `ResolveSignedInUserUseCase` from the container. It turns Node's request headers into web `Headers` (`interface/http/toWebHeaders.ts`), calls `execute({ headers })` and attaches the returned domain `User` as `request.user` and the API key's id (null for a cookie) as `request.apiKeyId`.
+3. **Application: the use case.** `ResolveSignedInUserUseCase.execute` asks its `ISessionProvider` port what the request's credentials amount to: a tagged `SessionResolution` (`none`, `key-refused` with a reason, or `signed-in` with the User and the key's id). No Session, a refused API key (`API_KEY_INVALID` or `API_KEY_EXPIRED`), or `isDeleted(user)` (a domain rule) throws `UnauthorizedError` (a domain error). Otherwise it returns `{ user, apiKeyId }`.
+4. **Infrastructure: the adapter.** The container bound `ISessionProvider` to `BetterAuthSessionProvider`. It calls Better Auth's `api.getSession({ headers })`, which checks the `sessions` table on every request. When the request carries an `x-api-key`, the Session's id is that key's id, which it reports as `apiKeyId`, so a route that asks what the key may do doesn't verify it twice. It maps Better Auth's user to the domain `User` with the same `toUser` row mapper the repository uses: a missing `image` or `deletedAt` becomes null, and `image` becomes `profileImg`. Better Auth's internals stop here.
 5. **Interface: the controller.** `MeController.getMe(request)` reads the User with `signedInUser(request)` and calls `GetMeUseCase.execute(user)`.
 6. **Application: the output DTO.** `GetMeUseCase` is pure (it has no ports). It returns `MeOutput`: id, Display name, email, avatar URL and an ISO created time, never the deletion time.
 7. **Interface: the response.** Fastify serializes `MeOutput` through `MeResponseSchema` (undeclared fields are stripped) and sends 200.
@@ -137,8 +139,8 @@ Below both seams, a fake can't stand in for what Postgres guarantees (unique con
 1. **A new business rule** is a pure function in `domain/rules/`, tested on its own.
 2. **A new workflow** is a use case in `application/use-cases/<feature>/XUseCase.ts`, with an output DTO in `application/dto/<feature>/` if it returns something. Add its token and a transient binding.
 3. **A new need from the outside world** (storage, email, a queue, a model API) is a port in `domain/repositories/` or `domain/providers/`, an adapter in `infrastructure/`, a token, and a singleton binding. The port changes first, then the adapter.
-4. **A new endpoint** is a route plugin in `interface/routes/` that declares shared schemas from `@resonory/shared`. Add a controller class in `interface/controllers/` that calls one use case, bind it as a singleton, and register the plugin in `buildApp`. Protected routes use `authMiddleware(container)`, or `sessionOnlyAuthMiddleware(container)` when only the web app's Session may call them (it refuses an API key with `403 forbidden`, as the Tag routes do), and read the User with `signedInUser(request)`. They never read identity from the body.
-5. **A new error case** is an `AppError` subclass with a new `AppErrorCode`. Add the code to `statusOfCode` in `error.middleware.ts` (it is a `Record`, so tsc forces this).
+4. **A new endpoint** is a route plugin in `interface/routes/` that declares shared schemas from `@resonory/shared`. Add a controller class in `interface/controllers/` that calls one use case, bind it as a singleton, and register the plugin in `buildApp`. Protected routes use `authMiddleware(container)`, or `sessionOnlyAuthMiddleware(container)` when only the web app's Session may call them (it refuses an API key with `403 forbidden`, as the Tag routes do), and read the User with `signedInUser(request)`. They never read identity from the body. A route an API key may use lists `requireKeyScope(container, "items:create")` after `authMiddleware` (as `POST /items` does): it runs `RequireApiKeyScopeUseCase` with the key id `authMiddleware` attached, which asks `IApiKeyProvider.scopesOfKey` and refuses a key without the scope with `403 forbidden`; a route without it is closed to keys by default (Auth ADR 0002).
+5. **A new error case** (`ConflictError` is the latest) is an `AppError` subclass with a new `AppErrorCode`. Add the code to `statusOfCode` in `error.middleware.ts` (it is a `Record`, so tsc forces this).
 
 Don't create empty layer folders ahead of time. A folder appears with its first file.
 
