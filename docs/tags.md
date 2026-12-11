@@ -64,7 +64,7 @@ application/
 infrastructure/
   repositories/DrizzleTagRepository.ts
 interface/
-  routes/tags.routes.ts        behind sessionOnlyAuthMiddleware
+  routes/tags.routes.ts        behind authMiddleware (refuses keys)
   controllers/TagsController.ts
 ```
 

@@ -133,7 +133,7 @@ export function createAuth(db: Database, config: AuthConfig, deps: AuthDeps) {
         // Every key expires a year after it is made, and the caller cannot pick another
         // date. The plugin only enforces this where it verifies the key itself.
         keyExpiration: { defaultExpiresIn: KEY_LIFETIME_SECONDS, disableCustomExpiresTime: true },
-        // A key can only create Items; new routes stay closed to keys by default.
+        // A key can only create Items; authMiddleware refuses a key on any route that names no scope for it.
         permissions: { defaultPermissions: { items: ["create"] } },
       }),
     ],

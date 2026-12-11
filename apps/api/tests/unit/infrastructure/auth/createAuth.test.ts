@@ -77,7 +77,7 @@ describe("createAuth", () => {
     expect(context.authCookies.sessionToken.attributes.domain).toBe("resonory.com");
   });
 
-  // sessionOnlyAuthMiddleware refuses API keys by looking for API_KEY_HEADER, so the
+  // authMiddleware refuses API keys by looking for API_KEY_HEADER, so the
   // api-key plugin must read keys from exactly that header and nowhere else. A
   // too-short key is refused by the plugin before any table is read.
   it("reads API keys only from API_KEY_HEADER, the header the web-Session-only guard checks", async () => {

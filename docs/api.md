@@ -132,7 +132,7 @@ The web app's requests (`apps/web/src/lib/api.ts`) send the Session cookie with 
 
 ### Web-Session-only routes
 
-Better Auth turns a valid `x-api-key` header (the extension's) into a Session just as it does a cookie, so the auth middleware accepts both. Routes only the web app may call (today [`GET /me`](#get-me), [`GET /items`](#get-items), [`DELETE /items/:itemId`](#delete-itemsitemid), the [Tag routes](#tags) and [`/api-keys`](#api-keys)) declare `preHandler: sessionOnlyAuthMiddleware(container)` instead. It runs the same guard first, so a request with no Session, or an invalid key, still gets `401 unauthorized`; then a request carrying an `x-api-key` header is refused with `ForbiddenError`, sent as:
+Better Auth turns a valid `x-api-key` header (the extension's) into a Session just as it does a cookie, so the guard has to say whether a key may use a route, and `authMiddleware(container)` says no: it runs `ResolveSignedInUserUseCase` first, so a request with no Session, or an invalid key, still gets `401 unauthorized`; then a request carrying an `x-api-key` header is refused with `ForbiddenError`, sent as the response below. A route is open to a key only by naming the one scope the key may use, `authMiddleware(container, { apiKeyScope: CREATE_ITEMS })` (today only [`POST /items`](#post-items)), so a route written without thinking about keys is closed to them. Today the web app's Session alone may call [`GET /me`](#get-me), [`GET /items`](#get-items), [`DELETE /items/:itemId`](#delete-itemsitemid), the [Tag routes](#tags) and [`/api-keys`](#api-keys):
 
 ```json
 { "error": { "code": "forbidden", "message": "That isn't allowed with these credentials" } }
@@ -142,7 +142,7 @@ It looks at the header because Better Auth's api-key plugin uses the key over an
 
 ### `GET /me`
 
-The signed-in User, in `MeResponseSchema` (`@resonory/shared/schemas/auth`). Only the web app's Session may call it (`sessionOnlyAuthMiddleware`): a valid API key gets `403 forbidden`, since a key may only create Items. Served by `meRoutes` → `MeController` → `GetMeUseCase`, which turns the domain User into `MeOutput`.
+The signed-in User, in `MeResponseSchema` (`@resonory/shared/schemas/auth`). Only the web app's Session may call it (`authMiddleware(container)`, which refuses keys): a valid API key gets `403 forbidden`, since a key may only create Items. Served by `meRoutes` → `MeController` → `GetMeUseCase`, which turns the domain User into `MeOutput`.
 
 ```
 200 OK
@@ -159,7 +159,7 @@ The signed-in User, in `MeResponseSchema` (`@resonory/shared/schemas/auth`). Onl
 
 ### `/api-keys`
 
-The routes behind the Settings "API key" page, served by `apiKeysRoutes` (`src/interface/routes/apiKeys.routes.ts`) → `ApiKeysController` → `ListApiKeysUseCase`, `CreateApiKeyUseCase` and `RevokeApiKeyUseCase`, over the `IApiKeyProvider` port (`BetterAuthApiKeyProvider`). The rules are Auth ADR 0002's: a User holds at most one key, it expires a year after it is made (set by the server; the request cannot choose it), it can only create Items, and revoking deletes it. Only the web app's Session may call them: each declares `preHandler: sessionOnlyAuthMiddleware(container)`, so a request authenticated by an API key is `403 forbidden` (a leaked key cannot list, replace or revoke itself) and one with no valid Session is `401 unauthorized`. They keep the app-wide rate limit. The shapes are in `@resonory/shared/schemas/auth` (`ApiKeySchema`, `ListApiKeysResponseSchema`, `CreateApiKeyResponseSchema`, `RevokeApiKeyParamsSchema`). A key never carries a secret except in the create answer.
+The routes behind the Settings "API key" page, served by `apiKeysRoutes` (`src/interface/routes/apiKeys.routes.ts`) → `ApiKeysController` → `ListApiKeysUseCase`, `CreateApiKeyUseCase` and `RevokeApiKeyUseCase`, over the `IApiKeyProvider` port (`BetterAuthApiKeyProvider`). The rules are Auth ADR 0002's: a User holds at most one key, it expires a year after it is made (set by the server; the request cannot choose it), it can only create Items, and revoking deletes it. Only the web app's Session may call them: each declares `preHandler: authMiddleware(container)`, which refuses keys, so a request authenticated by an API key is `403 forbidden` (a leaked key cannot list, replace or revoke itself) and one with no valid Session is `401 unauthorized`. They keep the app-wide rate limit. The shapes are in `@resonory/shared/schemas/auth` (`ApiKeySchema`, `ListApiKeysResponseSchema`, `CreateApiKeyResponseSchema`, `RevokeApiKeyParamsSchema`). A key never carries a secret except in the create answer.
 
 - `GET /api-keys` → `200` `{ "apiKeys": [ { "id", "start", "createdAt", "lastRequest", "expiresAt" } ] }`: the signed-in User's key (an empty list when they have none; never anyone else's). `start` is the key's first characters (`resk_ab12`); `lastRequest` is null until it is used; `expiresAt` is an ISO time (a key past it stays listed until a request carrying it is refused, when the library deletes it and the list is empty; null only for a key made before keys expired, which the migration revoked).
 - `POST /api-keys` → `201` with the same fields plus `key`, the full raw key, which exists only in this answer (the API stores a hash). It takes no body; any body sent is ignored, and the User is always the Session's. While the User already has a key, including an expired one that no request has met yet (the library deletes it on the first request after expiry, which frees the slot), it is `409 conflict` and the existing key is untouched: revoke first.
@@ -173,7 +173,7 @@ Create checks for a key first, and a unique index on the key's User (`api_keys_r
 
 Saves a pasted URL as an Item for the signed-in User and answers straight away with its Item card, still Processing and with no Item type. Protected by the auth middleware — a Session cookie or (issue #143) an `x-api-key` header, resolved identically (see [Security](./security.md#authentication)). Served by `itemsRoutes` → `ItemsController` → `SaveItemUseCase`, which:
 
-A key is scoped: `preHandler: [authMiddleware(container), requireKeyScope(container, CREATE_ITEMS)]`. A request authenticated by an `x-api-key` whose key lacks the create-Items permission is refused with `403 forbidden` before anything is stored; a key made through `/api-keys` always has it. A Session-cookie request is not asked for a scope. A route without this guard is closed to keys by default (see [Web-Session-only routes](#web-session-only-routes)).
+A key is scoped: `preHandler: authMiddleware(container, { apiKeyScope: CREATE_ITEMS })`. A request authenticated by an `x-api-key` whose key lacks the create-Items permission is refused with `403 forbidden` before anything is stored; a key made through `/api-keys` always has it. A Session-cookie request is not asked for a scope. A route that names no scope refuses every key (see [Web-Session-only routes](#web-session-only-routes)).
 
 1. stores the Item through the `IItemRepository` port (`DrizzleItemRepository`): status `processing`, type null, the Source URL exactly as pasted after trimming. Source URLs aren't unique, so saving the same one twice creates two Items;
 2. enqueues its Processing through the `IQueueProvider` port (`BullMqQueueProvider`): a Process Item job with `{ itemId, userId, html, captions }` on the Item processing queue (see [Queue](./queue.md#captured-content-the-browser-extension-path));
@@ -211,7 +211,7 @@ POST /items
 
 ### `GET /items`
 
-The signed-in User's Library: every Item they've saved, newest first, Processing and Failed ones included, as Item cards. Only the web app's Session may call it: it declares `preHandler: sessionOnlyAuthMiddleware(container)`, like the [Tag routes](#tags) (see [Web-Session-only routes](#web-session-only-routes)). It keeps the app-wide rate limit. Served by `itemsRoutes` → `ItemsController` → `ListItemsUseCase`, which:
+The signed-in User's Library: every Item they've saved, newest first, Processing and Failed ones included, as Item cards. Only the web app's Session may call it: it declares `preHandler: authMiddleware(container)`, which refuses keys, like the [Tag routes](#tags) (see [Web-Session-only routes](#web-session-only-routes)). It keeps the app-wide rate limit. Served by `itemsRoutes` → `ItemsController` → `ListItemsUseCase`, which:
 
 1. loads the User's Items through `IItemRepository.listForUser`, newest first (`created_at` descending, then id descending, so two saved at the same moment keep a stable order), over the `items_user_id_created_at_idx` index. Each comes as an `ItemSummary`, an Item without its Text: the select leaves out `extracted_text`, which can be long and which no card shows;
 2. loads every card's Tags in one query (`ITagRepository.listOnItems`), each with its Tag source, oldest link first, then by Tag name;
@@ -260,7 +260,7 @@ GET /items
 
 ### `DELETE /items/:itemId`
 
-Item deletion: permanently deletes one of the signed-in User's Items, at any point, Processing included. The Item leaves their Library, and its Thumbnail, Text, Tag links and Rejected tags go with it; the User's Tags stay. There's no undo. Only the web app's Session may call it: it declares `preHandler: sessionOnlyAuthMiddleware(container)`, like [`GET /items`](#get-items), so the extension's API key can save Items but never delete them (see [Web-Session-only routes](#web-session-only-routes)). It keeps the app-wide rate limit. The path is validated by `DeleteItemParamsSchema` (an `itemId` that's a uuid). Served by `itemsRoutes` → `ItemsController` → `DeleteItemUseCase`, which:
+Item deletion: permanently deletes one of the signed-in User's Items, at any point, Processing included. The Item leaves their Library, and its Thumbnail, Text, Tag links and Rejected tags go with it; the User's Tags stay. There's no undo. Only the web app's Session may call it: it declares `preHandler: authMiddleware(container)`, which refuses keys, like [`GET /items`](#get-items), so the extension's API key can save Items but never delete them (see [Web-Session-only routes](#web-session-only-routes)). It keeps the app-wide rate limit. The path is validated by `DeleteItemParamsSchema` (an `itemId` that's a uuid). Served by `itemsRoutes` → `ItemsController` → `DeleteItemUseCase`, which:
 
 1. deletes the User's Item through `IItemRepository.delete(userId, itemId)`: one `DELETE ... WHERE id = ? AND user_id = ?`, returning whether it deleted a row. The `item_tags` and `rejected_item_tags` foreign keys cascade, so its Tag links and Rejected tags go in the same statement (see [Database](./database.md#item-deletion));
 2. throws `NotFoundError` if no row was deleted: the Item doesn't exist, was already deleted, or is another User's;
@@ -288,7 +288,7 @@ DELETE /items/3b241101-e2bb-4255-8caf-4136c566a962
 
 This section is the endpoint reference. For the feature as a whole (the rules and why, concurrency, what's not built yet), see [Tags](./tags.md).
 
-Tag routes are served by `tagsRoutes` (`src/interface/routes/tags.routes.ts`) → `TagsController`. Only the web app's Session may call them: each declares `preHandler: sessionOnlyAuthMiddleware(container)`, which runs the auth middleware and then refuses a request authenticated by an API key (see [Web-Session-only routes](#web-session-only-routes)). Tag names are slugs: a name is reduced by `slugifyTagName` (`src/domain/rules/tagName.ts`), and that slug is both stored and shown, so "Machine Learning", "machine learning" and "machine-learning" are the same Tag. Tags and their links live in the `tags` and `item_tags` tables, behind the `ITagRepository` port (`DrizzleTagRepository`).
+Tag routes are served by `tagsRoutes` (`src/interface/routes/tags.routes.ts`) → `TagsController`. Only the web app's Session may call them: each declares `preHandler: authMiddleware(container)`, which refuses a request authenticated by an API key (see [Web-Session-only routes](#web-session-only-routes)). Tag names are slugs: a name is reduced by `slugifyTagName` (`src/domain/rules/tagName.ts`), and that slug is both stored and shown, so "Machine Learning", "machine learning" and "machine-learning" are the same Tag. Tags and their links live in the `tags` and `item_tags` tables, behind the `ITagRepository` port (`DrizzleTagRepository`).
 
 ### `GET /tags`
 
