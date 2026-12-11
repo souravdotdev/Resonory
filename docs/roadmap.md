@@ -6,23 +6,23 @@ Versions match the [product plan](../product-plan.md). Resonory is a "save anyth
 
 Target: about 8–10 weeks from December 2026.
 
-| Feature                                                    | State                                  |
-| ---------------------------------------------------------- | -------------------------------------- |
-| Google sign-in                                             | Built                                  |
-| Chrome extension: one-click save of the current page       | Built                                  |
-| Processing: Item type, title, description, Thumbnail, Text | Built                                  |
-| AI tagging                                                 | Built ([Tags](./tags.md#ai-tagging))   |
-| Library grid with word search and Tag filter               | Built                                  |
-| Add and remove Tags in the web app                         | API built, no screen                   |
-| Delete an Item in the web app                              | API built, no screen (#232)            |
-| Create and revoke an API key in the web app (Settings)     | Built (one-key limit in the page only) |
-| Connect the extension without creating an API key by hand  | Not built                              |
-| Chrome Web Store listing                                   | Not built                              |
-| Item view                                                  | Not built                              |
-| Embeddings and search by meaning                           | Not built                              |
-| Related Items, on the Item view and right after saving     | Not built                              |
-| Billing and a capped free tier (cap and price undecided)   | Not built                              |
-| User deletion with its permanent purge                     | Not built                              |
+| Feature                                                    | State                                       |
+| ---------------------------------------------------------- | ------------------------------------------- |
+| Google sign-in                                             | Built                                       |
+| Chrome extension: one-click save of the current page       | Built                                       |
+| Processing: Item type, title, description, Thumbnail, Text | Built                                       |
+| AI tagging                                                 | Built ([Tags](./tags.md#ai-tagging))        |
+| Library grid with word search and Tag filter               | Built                                       |
+| Add and remove Tags in the web app                         | API built, no screen                        |
+| Delete an Item in the web app                              | API built, no screen (#232)                 |
+| Create and revoke an API key in the web app (Settings)     | Built (one key, 1-year expiry, create-only) |
+| Connect the extension without creating an API key by hand  | Not built                                   |
+| Chrome Web Store listing                                   | Not built                                   |
+| Item view                                                  | Not built                                   |
+| Embeddings and search by meaning                           | Not built                                   |
+| Related Items, on the Item view and right after saving     | Not built                                   |
+| Billing and a capped free tier (cap and price undecided)   | Not built                                   |
+| User deletion with its permanent purge                     | Not built                                   |
 
 ## V1.1 — It finds you (about 4 weeks after V1.0)
 
