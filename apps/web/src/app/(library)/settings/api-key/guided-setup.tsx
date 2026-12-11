@@ -73,6 +73,8 @@ export function GuidedSetup({
   onRevoked: () => void;
 }) {
   const hasKey = apiKey !== null;
+  // An expired key still holds the User's one slot, so the page says so and offers Revoke, not Create.
+  const expired = apiKey?.expiresAt != null && new Date(apiKey.expiresAt).getTime() <= Date.now();
   const createTitle = useRef<HTMLParagraphElement>(null);
   const hadKey = useRef(hasKey);
 
@@ -89,7 +91,7 @@ export function GuidedSetup({
           <Step n={1} done={hasKey} title="Create an API key" titleRef={createTitle}>
             {!hasKey && (
               <>
-                <p>You can have one at a time.</p>
+                <p>You can have one at a time. It works for a year and can only save Items.</p>
                 <Button className="mt-3" disabled={creating} onClick={onCreate}>
                   {creating ? "Creating…" : "Create API key"}
                 </Button>
@@ -136,9 +138,20 @@ export function GuidedSetup({
               )}
               <dt className="text-text-secondary">Created</dt>
               <dd className="text-text-heading">{formatDay(apiKey.createdAt)}</dd>
+              {apiKey.expiresAt && (
+                <>
+                  <dt className="text-text-secondary">{expired ? "Expired on" : "Expires on"}</dt>
+                  <dd className="text-text-heading">{formatDay(apiKey.expiresAt)}</dd>
+                </>
+              )}
               <dt className="text-text-secondary">Last used</dt>
               <dd className="text-text-heading">{formatLastUsed(apiKey.lastRequest)}</dd>
             </dl>
+            {expired && (
+              <p className="mt-3 text-[13px]/5 text-text-secondary">
+                This key no longer works. Revoke it, then create a new one.
+              </p>
+            )}
             <div className="mt-4">
               <RevokeKey apiKey={apiKey} onRevoked={onRevoked} />
             </div>

@@ -21,8 +21,7 @@ const { ApiKeyPage } = await import("./api-key-page");
 // The HTTP boundary: the page's requests leave through `fetch`, which each test answers.
 const fetchMock = vi.fn<typeof fetch>();
 
-// A key as Better Auth's api-key plugin lists it (`GET /api/auth/api-key/list`), with the fields the page
-// must not depend on left in.
+// A key as the API lists it (`GET /api-keys`), with extra plugin fields the page must not depend on left in.
 const wireKey = (over: Record<string, unknown> = {}) => ({
   id: "key-1",
   configId: "default",
@@ -37,7 +36,7 @@ const wireKey = (over: Record<string, unknown> = {}) => ({
   requestCount: 0,
   remaining: null,
   lastRequest: null,
-  expiresAt: null,
+  expiresAt: "2027-03-05T12:00:00.000Z",
   createdAt: "2026-03-05T12:00:00.000Z",
   updatedAt: "2026-03-05T12:00:00.000Z",
   permissions: null,
@@ -51,8 +50,7 @@ const json = (status: number, body: unknown) =>
     headers: { "Content-Type": "application/json" },
   });
 
-const listing = (...keys: Record<string, unknown>[]) =>
-  json(200, { apiKeys: keys, total: keys.length });
+const listing = (...keys: Record<string, unknown>[]) => json(200, { apiKeys: keys });
 
 function renderPage() {
   return render(
@@ -96,7 +94,7 @@ describe("ApiKeyPage", () => {
     await screen.findByText(/you can have one at a time/i);
 
     const [url, init] = fetchMock.mock.calls[0]!;
-    expect(new URL(String(url)).pathname).toBe("/api/auth/api-key/list");
+    expect(new URL(String(url)).pathname).toBe("/api-keys");
     expect(init?.credentials).toBe("include");
     expect(new Headers(init?.headers).has("x-api-key")).toBe(false);
   });
@@ -122,6 +120,40 @@ describe("ApiKeyPage", () => {
     expect(within(manage).getByText("March 5 2026")).toBeTruthy();
     expect(within(manage).getByText("42 minutes ago")).toBeTruthy();
     expect(screen.queryByRole("textbox")).toBeNull();
+  });
+
+  it("shows when the key expires", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-03-20T12:00:00.000Z") });
+    fetchMock.mockResolvedValue(listing(wireKey({ expiresAt: "2027-03-05T12:00:00.000Z" })));
+    renderPage();
+
+    const manage = await screen.findByRole("region", { name: "Manage" });
+
+    expect(within(manage).getByText("Expires on")).toBeTruthy();
+    expect(within(manage).getByText("March 5 2027")).toBeTruthy();
+    expect(within(manage).queryByText(/expired/i)).toBeNull();
+  });
+
+  it("says a key has expired, and that revoking it makes room for a new one", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-04-01T12:00:00.000Z") });
+    fetchMock.mockResolvedValue(listing(wireKey({ expiresAt: "2027-03-05T12:00:00.000Z" })));
+    renderPage();
+
+    const manage = await screen.findByRole("region", { name: "Manage" });
+
+    expect(within(manage).getByText("Expired on")).toBeTruthy();
+    expect(within(manage).getByText("March 5 2027")).toBeTruthy();
+    expect(within(manage).getByText(/revoke it, then create a new one/i)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /create api key/i })).toBeNull();
+  });
+
+  it("shows no expiry row for a key that has none", async () => {
+    fetchMock.mockResolvedValue(listing(wireKey({ expiresAt: null })));
+    renderPage();
+
+    const manage = await screen.findByRole("region", { name: "Manage" });
+
+    expect(within(manage).queryByText(/expires on|expired on/i)).toBeNull();
   });
 
   it("says a key that was never used is not used yet", async () => {
@@ -222,7 +254,7 @@ describe("ApiKeyPage", () => {
   describe("creating a key", () => {
     // The full key as the create endpoint returns it, once: a fake, short enough to stay clear of secret scanners.
     const FULL_KEY = "resk_example_key";
-    const created = () => json(200, { ...wireKey({ start: "resk_exam" }), key: FULL_KEY });
+    const created = () => json(201, { ...wireKey({ start: "resk_exam" }), key: FULL_KEY });
 
     // Answers the list with no keys first, then whatever the test gives for the create call.
     function answerCreate(response: Response | Promise<Response>) {
@@ -249,10 +281,14 @@ describe("ApiKeyPage", () => {
       const busy = await screen.findByRole("button", { name: "Creating…" });
       expect(busy.hasAttribute("disabled")).toBe(true);
       const [url, init] = fetchMock.mock.calls[1]!;
-      expect(new URL(String(url)).pathname).toBe("/api/auth/api-key/create");
+      expect(new URL(String(url)).pathname).toBe("/api-keys");
       expect(init?.method).toBe("POST");
       expect(init?.credentials).toBe("include");
       expect(new Headers(init?.headers).has("x-api-key")).toBe(false);
+      // The server decides everything about the key, so the request carries nothing (and no JSON
+      // content type, which the API rejects with an empty body).
+      expect(init?.body).toBeUndefined();
+      expect(new Headers(init?.headers).has("content-type")).toBe(false);
 
       fireEvent.click(busy);
       expect(fetchMock).toHaveBeenCalledTimes(2);
@@ -355,6 +391,29 @@ describe("ApiKeyPage", () => {
       await toastsGone();
     });
 
+    it("answers a 409 (the User already has a key) with that message, and shows the key they have", async () => {
+      fetchMock.mockResolvedValueOnce(listing()); // another tab made a key since this page loaded
+      fetchMock.mockResolvedValueOnce(
+        json(409, {
+          error: { code: "conflict", message: "That clashes with what already exists" },
+        }),
+      );
+      fetchMock.mockResolvedValueOnce(listing(wireKey({ start: "resk_othr" })));
+      renderPage();
+
+      fireEvent.click(await createButton());
+
+      const manage = await screen.findByRole("region", { name: "Manage" });
+      expect(within(manage).getByText("resk_othr…")).toBeTruthy();
+      await waitFor(() => expect(errorToastTexts()).toHaveLength(1));
+      expect(errorToastTexts()[0]).toMatch(/already have an api key/i);
+      expect(errorToastTexts()[0]).not.toMatch(/couldn't create/i);
+      expect(screen.queryByText(/value is lost/i)).toBeNull();
+      expect(screen.queryByRole("textbox")).toBeNull();
+      expect(screen.queryByRole("button", { name: "Create API key" })).toBeNull();
+      expect(endSession).not.toHaveBeenCalled();
+    });
+
     it("treats an answer that breaks the contract as a failed create, not as a key", async () => {
       answerCreate(json(200, { id: "key-1" }));
       fetchMock.mockResolvedValueOnce(listing());
@@ -386,7 +445,7 @@ describe("ApiKeyPage", () => {
         expect(screen.queryByRole("button", { name: "Create API key" })).toBeNull();
         expect(errorToastTexts()).toHaveLength(1);
         const [url, init] = fetchMock.mock.calls[2]!;
-        expect(new URL(String(url)).pathname).toBe("/api/auth/api-key/list");
+        expect(new URL(String(url)).pathname).toBe("/api-keys");
         expect(init?.credentials).toBe("include");
       });
 
@@ -641,16 +700,18 @@ describe("ApiKeyPage", () => {
       const busy = within(dialog).getByRole("button", { name: "Revoking…" });
       expect(busy).toHaveProperty("disabled", true);
       const [url, init] = fetchMock.mock.calls[1]!;
-      expect(new URL(String(url)).pathname).toBe("/api/auth/api-key/delete");
-      expect(init?.method).toBe("POST");
+      expect(new URL(String(url)).pathname).toBe("/api-keys/key-1");
+      expect(init?.method).toBe("DELETE");
       expect(init?.credentials).toBe("include");
-      expect(JSON.parse(String(init?.body))).toEqual({ keyId: "key-1" });
+      // No body, so no JSON content type: the API rejects one with an empty body.
+      expect(init?.body).toBeUndefined();
+      expect(new Headers(init?.headers).has("content-type")).toBe(false);
 
       // Nothing can cancel a revoke that is running.
       await userEvent.keyboard("{Escape}");
       expect(screen.getByRole("alertdialog")).toBeTruthy();
 
-      answer(json(200, { success: true }));
+      answer(new Response(null, { status: 204 }));
 
       expect(await screen.findByText(/you can have one at a time/i)).toBeTruthy();
       expect(screen.queryByRole("alertdialog")).toBeNull();
@@ -673,10 +734,10 @@ describe("ApiKeyPage", () => {
       expect(document.activeElement).toBe(revoke);
     });
 
-    it("treats a key that is already gone (KEY_NOT_FOUND) as revoked: no-key state, no toast", async () => {
+    it("treats a key that is already gone (the API's 404 not_found) as revoked: no-key state, no toast", async () => {
       const { dialog } = await openRevoke();
       fetchMock.mockResolvedValueOnce(
-        json(404, { code: "KEY_NOT_FOUND", message: "Key not found" }),
+        json(404, { error: { code: "not_found", message: "That resource doesn't exist" } }),
       );
 
       await userEvent.click(within(dialog).getByRole("button", { name: "Revoke" }));
@@ -689,7 +750,7 @@ describe("ApiKeyPage", () => {
       expect(endSession).not.toHaveBeenCalled();
     });
 
-    it("keeps the key shown for a 404 that is not KEY_NOT_FOUND", async () => {
+    it("keeps the key shown for a 404 that is not the API's own (no error envelope)", async () => {
       const { dialog } = await openRevoke();
       fetchMock.mockResolvedValueOnce(json(404, { message: "Not found" }));
 
@@ -721,7 +782,7 @@ describe("ApiKeyPage", () => {
       await waitFor(() => expect(errorToastTexts()).toHaveLength(1));
 
       await userEvent.click(screen.getByRole("button", { name: "Revoke" }));
-      fetchMock.mockResolvedValueOnce(json(200, { success: true }));
+      fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
       await userEvent.click(
         within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Revoke" }),
       );

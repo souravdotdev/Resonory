@@ -30,7 +30,8 @@ export class ApiError extends Error {
 }
 
 // Every non-2xx response should carry the common error envelope; surface its message and code. Better Auth's
-// own endpoints (`/api/auth/*`) answer in a different shape, so a bare 401 from one still means `unauthorized`.
+// own endpoints (`/api/auth/*`, sign-in and sign-out) answer in a different shape, so a bare 401 from one still
+// means `unauthorized`.
 async function toApiError(res: Response, fallback: string): Promise<ApiError> {
   const body: unknown = await res.json().catch(() => null);
   const parsed = ErrorResponseSchema.safeParse(body);
@@ -126,15 +127,14 @@ export async function signOut(): Promise<void> {
 }
 
 /**
- * The User's API key, or null when they have none. Reads Better Auth's api-key plugin list for the signed-in
- * User (it lists only that User's keys, by Session). The UI is built for one key, so if a User already holds
- * several (the API does not yet enforce one) the newest is the one shown. The list never carries the key
- * itself, only its start. Throws if the response breaks the contract; an `unauthorized` error means the
- * Session has ended.
+ * The User's API key, or null when they have none: `GET /api-keys`, which lists only the signed-in User's
+ * keys. The API lets a User hold one, so the newest is shown should a leftover ever turn up. The list never
+ * carries the key itself, only its start. Throws if the response breaks the contract; an `unauthorized`
+ * error means the Session has ended.
  */
 export async function fetchApiKey(): Promise<ApiKey | null> {
-  const res = await fetch(`${API_URL}/api/auth/api-key/list`, {
-    // The Session cookie, not an API key: the plugin's own session check reads it (ADR 0003).
+  const res = await fetch(`${API_URL}/api-keys`, {
+    // The Session cookie, not an API key: only a web Session may manage keys (ADR 0003).
     credentials: "include",
     cache: "no-store",
   });
@@ -146,18 +146,17 @@ export async function fetchApiKey(): Promise<ApiKey | null> {
 }
 
 /**
- * Creates the User's API key. The answer holds the full key (`key`), the only time it exists: the caller
- * keeps it in memory and shows it once, and must never store, log or send it anywhere. The body is empty on
- * purpose: the key's name, expiry, rate limit and the rest are the API's defaults (the plugin refuses a
- * browser that sets them). Sent with the Session cookie, like the list. Throws if the response breaks the
- * contract; an `unauthorized` error means the Session has ended.
+ * Creates the User's API key: `POST /api-keys`. The answer holds the full key (`key`), the only time it
+ * exists: the caller keeps it in memory and shows it once, and must never store, log or send it anywhere.
+ * The request has no body and so no `Content-Type` header, on purpose: the API alone decides the key's
+ * expiry and scope, and rejects a JSON content type with an empty body. Sent with the Session cookie, like
+ * the list. Throws if the response breaks the contract; an `unauthorized` error means the Session has
+ * ended, and a `conflict` one that the User already has a key.
  */
 export async function createApiKey(): Promise<CreateApiKeyResponse> {
-  const res = await fetch(`${API_URL}/api/auth/api-key/create`, {
+  const res = await fetch(`${API_URL}/api-keys`, {
     method: "POST",
     credentials: "include",
-    headers: { "Content-Type": "application/json" },
-    body: "{}",
   });
 
   if (!res.ok) throw await toApiError(res, "Failed to create the API key");
@@ -165,27 +164,21 @@ export async function createApiKey(): Promise<CreateApiKeyResponse> {
 }
 
 /**
- * Revokes (deletes) the User's API key with Better Auth's api-key plugin: `POST /api/auth/api-key/delete`
- * with the key's id, which answers `{ success: true }`. The plugin answers 404 `KEY_NOT_FOUND` for a key that
- * does not exist or is not the Session's User's; the id comes from the User's own list, so that means the key
- * is already gone (revoked in another browser) and counts as revoked. Any other failure throws; an
- * `unauthorized` error means the Session has ended.
+ * Revokes (deletes) the User's API key: `DELETE /api-keys/:keyId`, which answers 204 with no body (so the
+ * request has no `Content-Type` either). The API answers its own 404 `not_found` for a key that does not
+ * exist or is not the User's; the id comes from the User's own list, so that means the key is already gone
+ * (revoked in another browser) and counts as revoked. Any other failure throws, including a 404 that is not
+ * the API's own; an `unauthorized` error means the Session has ended.
  */
 export async function revokeApiKey(keyId: string): Promise<void> {
-  const res = await fetch(`${API_URL}/api/auth/api-key/delete`, {
-    method: "POST",
+  const res = await fetch(`${API_URL}/api-keys/${encodeURIComponent(keyId)}`, {
+    method: "DELETE",
     // The Session cookie, not an API key (ADR 0003).
     credentials: "include",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ keyId }),
   });
 
-  if (res.status === 404) {
-    const body: unknown = await res
-      .clone()
-      .json()
-      .catch(() => null);
-    if (z.object({ code: z.literal("KEY_NOT_FOUND") }).safeParse(body).success) return;
-  }
-  if (!res.ok) throw await toApiError(res, "Failed to revoke the API key");
+  if (res.ok) return;
+  const error = await toApiError(res, "Failed to revoke the API key");
+  if (error.status === 404 && error.code === "not_found") return;
+  throw error;
 }
