@@ -14,7 +14,13 @@ import { useLibraryView } from "./library-view";
  * "Nothing here." when the search and filter leave none). The heading row stays either way, so the count
  * is announced when it falls to 0 and the narrow screens' Tags button stays reachable.
  */
-export function LibraryContent({ items }: { items: ItemCard[] }) {
+export function LibraryContent({
+  items,
+  onDeleted,
+}: {
+  items: ItemCard[];
+  onDeleted: (itemId: string) => void;
+}) {
   const view = useLibraryView(items);
   const [panelOpen, setPanelOpen] = useTagsPanel();
   const query = view.query.trim();
@@ -48,7 +54,7 @@ export function LibraryContent({ items }: { items: ItemCard[] }) {
             />
           ) : (
             // Keyed by the search and the filter, so the cards rise in again when either changes.
-            <LibraryGrid key={view.gridKey} items={view.shown} />
+            <LibraryGrid key={view.gridKey} items={view.shown} onDeleted={onDeleted} />
           )}
         </div>
       </div>

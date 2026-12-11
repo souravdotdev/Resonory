@@ -78,7 +78,12 @@ export function NoMatches({
     : "No Items match this yet.";
   return (
     <section className="m-auto flex w-full max-w-[400px] flex-col items-center gap-3 py-16 text-center">
-      <h1 className="text-[32px] leading-[38px] font-[525] text-text-heading">Nothing here.</h1>
+      <h1
+        tabIndex={-1}
+        className="text-[32px] leading-[38px] font-[525] text-text-heading outline-none"
+      >
+        Nothing here.
+      </h1>
       <p className="text-[15px] leading-6 text-text-secondary">{sentence}</p>
       <Button variant="quiet" className="mt-3" onClick={onClear}>
         {clearLabel(searching, false)}

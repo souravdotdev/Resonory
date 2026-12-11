@@ -5,6 +5,15 @@ import { MeResponseSchema } from "@resonory/shared/schemas/auth";
 import { ListItemsResponseSchema } from "@resonory/shared/schemas/items";
 import { Toaster, errorToastTexts, toastTexts, toastsSettleTo } from "@/test/toasts";
 
+// Radix sizes, positions and focuses its menu with browser APIs jsdom does not have.
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};
+Element.prototype.hasPointerCapture ??= () => false;
+Element.prototype.scrollIntoView ??= () => {};
+
 // The Session check is the gate's job; here the page only needs the signed-in User and a way to tell the
 // gate the API says the Session has ended.
 const endSession = vi.fn();
@@ -109,7 +118,7 @@ describe("LibraryItems", () => {
   });
 
   it("sends a User whose Session has ended to sign-in instead of showing an error", async () => {
-    fetchItems.mockRejectedValue(new ApiError("Not signed in", "unauthorized"));
+    fetchItems.mockRejectedValue(new ApiError("Not signed in", "unauthorized", 401));
     renderPage();
 
     await waitFor(() => expect(endSession).toHaveBeenCalled());
@@ -117,7 +126,7 @@ describe("LibraryItems", () => {
   });
 
   it("shows an error toast, and does not end the Session, for any other failure", async () => {
-    fetchItems.mockRejectedValue(new ApiError("Something broke", "internal"));
+    fetchItems.mockRejectedValue(new ApiError("Something broke", "internal", 500));
     renderPage();
 
     await waitFor(() =>
@@ -131,7 +140,7 @@ describe("LibraryItems", () => {
   });
 
   it("offers a Try again action on that toast, which loads the Library again and takes the toast away", async () => {
-    fetchItems.mockRejectedValueOnce(new ApiError("Something broke", "internal"));
+    fetchItems.mockRejectedValueOnce(new ApiError("Something broke", "internal", 500));
     fetchItems.mockResolvedValue(list);
     renderPage();
     await waitFor(() => expect(errorToastTexts()).toHaveLength(1));
@@ -144,7 +153,7 @@ describe("LibraryItems", () => {
   });
 
   it("shows the empty Library when the retry finds no Items", async () => {
-    fetchItems.mockRejectedValueOnce(new ApiError("Something broke", "internal"));
+    fetchItems.mockRejectedValueOnce(new ApiError("Something broke", "internal", 500));
     fetchItems.mockResolvedValue(empty);
     renderPage();
     await waitFor(() => expect(errorToastTexts()).toHaveLength(1));
@@ -160,7 +169,7 @@ describe("LibraryItems", () => {
     fetchItems.mockImplementation(
       () =>
         new Promise((_, reject) =>
-          setTimeout(() => reject(new ApiError("Something broke", "internal")), 20),
+          setTimeout(() => reject(new ApiError("Something broke", "internal", 500)), 20),
         ),
     );
     renderPage();
@@ -174,7 +183,7 @@ describe("LibraryItems", () => {
   });
 
   it("raises no error toast for a retry's first look, only if it fails", async () => {
-    fetchItems.mockRejectedValueOnce(new ApiError("Something broke", "internal"));
+    fetchItems.mockRejectedValueOnce(new ApiError("Something broke", "internal", 500));
     fetchItems.mockReturnValue(new Promise(() => {}));
     renderPage();
     await waitFor(() => expect(errorToastTexts()).toHaveLength(1));
@@ -290,6 +299,469 @@ describe("LibraryItems", () => {
       await show(card({ title: "One" }));
 
       expect(screen.getByRole("article").className).toContain("lg-rise");
+    });
+  });
+
+  describe("deleting an Item", () => {
+    const moreActions = (title: string) =>
+      screen.getByRole("button", { name: `More actions for ${title}` });
+
+    /** Opens the card's menu and chooses "Delete Item…". */
+    async function chooseDelete(title: string) {
+      const person = userEvent.setup();
+      await person.click(moreActions(title));
+      await person.click(await screen.findByRole("menuitem", { name: "Delete Item…" }));
+      return { person, dialog: await screen.findByRole("alertdialog") };
+    }
+
+    it("puts a visible 'More actions' button on every card, whatever the Item's status", async () => {
+      await show(
+        card({ title: "Ready one", status: "ready" }),
+        card({ title: "Processing one", status: "processing" }),
+        card({ title: "Failed one", status: "failed", failureMessage: "No luck" }),
+      );
+
+      for (const title of ["Ready one", "Processing one", "Failed one"]) {
+        expect(moreActions(title)).toBeTruthy();
+      }
+    });
+
+    it("names the button by the Source URL when the Item has no title or an empty one", async () => {
+      await show(
+        card({ title: null, sourceUrl: "https://example.com/none" }),
+        card({ title: "", sourceUrl: "https://example.com/empty" }),
+      );
+
+      expect(moreActions("https://example.com/none")).toBeTruthy();
+      expect(moreActions("https://example.com/empty")).toBeTruthy();
+    });
+
+    it("opens a menu whose Delete Item… entry asks to confirm, saying what goes and that it can't be undone", async () => {
+      await show(card({ title: "Doomed" }));
+
+      const { dialog } = await chooseDelete("Doomed");
+
+      expect(within(dialog).getByText("Delete this Item?")).toBeTruthy();
+      expect(
+        within(dialog).getByText(
+          "This Item, its Thumbnail and its Tags go for good. This can’t be undone.",
+        ),
+      ).toBeTruthy();
+      expect(within(dialog).getByRole("button", { name: "Delete Item" })).toBeTruthy();
+      expect(screen.queryByRole("menu")).toBeNull();
+    });
+
+    it("cancels with Cancel, leaving the Item and returning focus to the card's button", async () => {
+      await show(card({ title: "Kept" }));
+      const { person, dialog } = await chooseDelete("Kept");
+
+      await person.click(within(dialog).getByRole("button", { name: "Cancel" }));
+
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+      expect(screen.getByText("Kept")).toBeTruthy();
+      expect(document.activeElement).toBe(moreActions("Kept"));
+    });
+
+    it("cancels with Escape, leaving the Item and returning focus to the card's button", async () => {
+      await show(card({ title: "Kept" }));
+      const { person } = await chooseDelete("Kept");
+
+      await person.keyboard("{Escape}");
+
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+      expect(screen.getByText("Kept")).toBeTruthy();
+      expect(document.activeElement).toBe(moreActions("Kept"));
+    });
+
+    describe("confirming", () => {
+      // The HTTP boundary: the delete leaves through `fetch`, which each test answers.
+      const fetchMock = vi.fn<typeof fetch>();
+      beforeEach(() => {
+        fetchMock.mockReset();
+        vi.stubGlobal("fetch", fetchMock);
+      });
+
+      const confirmButton = (dialog: HTMLElement) =>
+        within(dialog).getByRole("button", { name: /^Delete Item$|^Deleting…$/ });
+
+      it("sends DELETE /items/:id with the Session cookie, no Content-Type and no body, busy while it runs", async () => {
+        let answer: (res: Response) => void = () => {};
+        fetchMock.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+        const doomed = card({ title: "Doomed" });
+        await show(doomed);
+        const { person, dialog } = await chooseDelete("Doomed");
+
+        await person.click(confirmButton(dialog));
+
+        const busy = await within(dialog).findByRole("button", { name: "Deleting…" });
+        expect(busy.hasAttribute("disabled")).toBe(true);
+        const [url, init] = fetchMock.mock.calls[0]!;
+        expect(new URL(String(url)).pathname).toBe(`/items/${String(doomed.id)}`);
+        expect(init?.method).toBe("DELETE");
+        expect(init?.credentials).toBe("include");
+        expect(new Headers(init?.headers).has("content-type")).toBe(false);
+        expect(init?.body).toBeUndefined();
+
+        await person.click(busy);
+        await person.keyboard("{Enter}");
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+
+        await act(async () => answer(new Response(null, { status: 204 })));
+      });
+
+      it("ignores Escape and Cancel while the delete runs, keeping the dialog", async () => {
+        let answer: (res: Response) => void = () => {};
+        fetchMock.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+        await show(card({ title: "Doomed" }));
+        const { person, dialog } = await chooseDelete("Doomed");
+        await person.click(confirmButton(dialog));
+        await within(dialog).findByRole("button", { name: "Deleting…" });
+
+        await person.keyboard("{Escape}");
+        await person.click(within(dialog).getByRole("button", { name: "Cancel" }));
+
+        expect(screen.getByRole("alertdialog")).toBeTruthy();
+        expect(screen.getByText("Doomed")).toBeTruthy();
+
+        await act(async () => answer(new Response(null, { status: 204 })));
+        await waitFor(() => expect(screen.queryByText("Doomed")).toBeNull());
+      });
+
+      it("sends one request for two confirm clicks made before the page redraws", async () => {
+        let answer: (res: Response) => void = () => {};
+        fetchMock.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+        await show(card({ title: "Doomed" }));
+        const { dialog } = await chooseDelete("Doomed");
+        const button = confirmButton(dialog);
+
+        // One act: React redraws (and disables the button) only after both clicks.
+        act(() => {
+          button.click();
+          button.click();
+        });
+
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+        await act(async () => answer(new Response(null, { status: 204 })));
+      });
+
+      it("takes the card away on 204 without a reload, the others keeping their order", async () => {
+        fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+        await show(card({ title: "First" }), card({ title: "Second" }), card({ title: "Third" }));
+        const { person, dialog } = await chooseDelete("Second");
+
+        await person.click(confirmButton(dialog));
+
+        await waitFor(() => expect(screen.queryByText("Second")).toBeNull());
+        expect(screen.queryByRole("alertdialog")).toBeNull();
+        const titles = screen
+          .getAllByRole("article")
+          .map((a) => within(a).getByText(/First|Third/).textContent);
+        expect(titles).toEqual(["First", "Third"]);
+        expect(fetchItems).toHaveBeenCalledTimes(1);
+      });
+
+      it("shows the empty Library when the last Item is deleted", async () => {
+        fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+        await show(card({ title: "Only one" }));
+        const { person, dialog } = await chooseDelete("Only one");
+
+        await person.click(confirmButton(dialog));
+
+        expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe(
+          "Nothing here.",
+        );
+        expect(screen.queryByRole("article")).toBeNull();
+      });
+
+      it("moves focus to the next card's button when a card goes, so a keyboard User keeps their place", async () => {
+        fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+        await show(card({ title: "First" }), card({ title: "Second" }), card({ title: "Third" }));
+        const { person, dialog } = await chooseDelete("Second");
+
+        await person.click(confirmButton(dialog));
+
+        await waitFor(() => expect(screen.queryByText("Second")).toBeNull());
+        expect(document.activeElement).toBe(moreActions("Third"));
+      });
+
+      it("moves focus to the previous card's button when the last card goes", async () => {
+        fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+        await show(card({ title: "First" }), card({ title: "Second" }));
+        const { person, dialog } = await chooseDelete("Second");
+
+        await person.click(confirmButton(dialog));
+
+        await waitFor(() => expect(screen.queryByText("Second")).toBeNull());
+        expect(document.activeElement).toBe(moreActions("First"));
+      });
+
+      it("moves focus to the empty Library's heading when the only Item goes", async () => {
+        fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+        await show(card({ title: "Only one" }));
+        const { person, dialog } = await chooseDelete("Only one");
+
+        await person.click(confirmButton(dialog));
+
+        const heading = await screen.findByRole("heading", { level: 1 });
+        expect(document.activeElement).toBe(heading);
+      });
+
+      it("moves focus the same way when the Item was already gone (404)", async () => {
+        fetchMock.mockResolvedValue(new Response(null, { status: 404 }));
+        await show(card({ title: "First" }), card({ title: "Gone" }));
+        const { person, dialog } = await chooseDelete("Gone");
+
+        await person.click(confirmButton(dialog));
+
+        await waitFor(() => expect(screen.queryByText("Gone")).toBeNull());
+        expect(document.activeElement).toBe(moreActions("First"));
+      });
+
+      // jsdom has no layout, so the grid is one column; a test that needs the masonry's columns gives the grid a
+      // width (600px fits two columns). Cards of one shape alternate: A and C in the first column, B and D in the second.
+      const inTwoColumns = () =>
+        vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({
+          width: 600,
+          height: 0,
+          x: 0,
+          y: 0,
+          top: 0,
+          left: 0,
+          right: 600,
+          bottom: 0,
+          toJSON: () => ({}),
+        });
+
+      it("moves focus to the next card in Library order, not the next one in the page, when the Library has columns", async () => {
+        inTwoColumns();
+        fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+        await show(
+          card({ title: "Aaaa" }),
+          card({ title: "Bbbb" }),
+          card({ title: "Cccc" }),
+          card({ title: "Dddd" }),
+        );
+        // In the page the first column holds Aaaa then Cccc, so a walk through the page's buttons would pick Cccc.
+        const { person, dialog } = await chooseDelete("Aaaa");
+
+        await person.click(confirmButton(dialog));
+
+        await waitFor(() => expect(screen.queryByText("Aaaa")).toBeNull());
+        expect(document.activeElement).toBe(moreActions("Bbbb"));
+      });
+
+      it("does not replay the rise on the cards that stay when a delete re-deals the columns", async () => {
+        inTwoColumns();
+        fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+        await show(
+          card({ title: "Aaaa" }),
+          card({ title: "Bbbb" }),
+          card({ title: "Cccc" }),
+          card({ title: "Dddd" }),
+        );
+        expect(screen.getAllByRole("article")[0]!.className).toContain("lg-rise");
+        const { person, dialog } = await chooseDelete("Aaaa");
+
+        await person.click(confirmButton(dialog));
+
+        await waitFor(() => expect(screen.queryByText("Aaaa")).toBeNull());
+        // Bbbb, Cccc and Dddd are dealt again, some into another column, which remounts them: they must not rise again.
+        for (const article of screen.getAllByRole("article")) {
+          expect(article.className).not.toContain("lg-rise");
+        }
+      });
+
+      it("keeps a card's error toast when a delete elsewhere re-deals the columns under it", async () => {
+        inTwoColumns();
+        fetchMock.mockResolvedValueOnce(envelope(500, "internal", "Something broke on our side"));
+        await show(
+          card({ title: "Aaaa" }),
+          card({ title: "Bbbb" }),
+          card({ title: "Cccc" }),
+          card({ title: "Dddd" }),
+        );
+        // Cccc is in the first column now; once Aaaa goes it is dealt into the second.
+        const stuck = await chooseDelete("Cccc");
+        await stuck.person.click(confirmButton(stuck.dialog));
+        await toastsSettleTo(["Something broke on our side"]);
+        await stuck.person.click(within(stuck.dialog).getByRole("button", { name: "Cancel" }));
+
+        fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
+        const fine = await chooseDelete("Aaaa");
+        await fine.person.click(confirmButton(fine.dialog));
+
+        await waitFor(() => expect(screen.queryByText("Aaaa")).toBeNull());
+        await toastsSettleTo(["Something broke on our side"]);
+        expect(screen.getByText("Cccc")).toBeTruthy();
+      });
+
+      it("still takes a card's error toast away when a search hides the card after a delete elsewhere re-dealt it", async () => {
+        inTwoColumns();
+        fetchMock.mockResolvedValueOnce(envelope(500, "internal", "Something broke on our side"));
+        await show(
+          card({ title: "Aaaa" }),
+          card({ title: "Bbbb" }),
+          card({ title: "Cccc" }),
+          card({ title: "Dddd" }),
+        );
+        const stuck = await chooseDelete("Cccc");
+        await stuck.person.click(confirmButton(stuck.dialog));
+        await toastsSettleTo(["Something broke on our side"]);
+        await stuck.person.click(within(stuck.dialog).getByRole("button", { name: "Cancel" }));
+        // Cccc is remounted when Aaaa goes and the columns are dealt again.
+        fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
+        const fine = await chooseDelete("Aaaa");
+        await fine.person.click(confirmButton(fine.dialog));
+        await waitFor(() => expect(screen.queryByText("Aaaa")).toBeNull());
+
+        await userEvent.type(
+          screen.getByRole("searchbox", { name: "Search your Library" }),
+          "Bbbb",
+        );
+
+        await waitFor(() => expect(screen.queryByText("Cccc")).toBeNull());
+        await toastsSettleTo([]);
+      });
+
+      it("takes a card's error toast away when the card leaves the screen another way, such as a search that hides it", async () => {
+        fetchMock.mockResolvedValueOnce(envelope(500, "internal", "Something broke on our side"));
+        await show(card({ title: "Stuck" }), card({ title: "Other" }));
+        const stuck = await chooseDelete("Stuck");
+        await stuck.person.click(confirmButton(stuck.dialog));
+        await toastsSettleTo(["Something broke on our side"]);
+        await stuck.person.click(within(stuck.dialog).getByRole("button", { name: "Cancel" }));
+
+        await userEvent.type(
+          screen.getByRole("searchbox", { name: "Search your Library" }),
+          "Other",
+        );
+
+        await waitFor(() => expect(screen.queryByText("Stuck")).toBeNull());
+        await toastsSettleTo([]);
+      });
+
+      it("deletes an Item that failed to save the same way", async () => {
+        fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+        await show(
+          card({ title: "Broken", status: "failed", failureMessage: "No luck" }),
+          card({ title: "Fine" }),
+        );
+        const { person, dialog } = await chooseDelete("Broken");
+
+        await person.click(confirmButton(dialog));
+
+        await waitFor(() => expect(screen.queryByText("Broken")).toBeNull());
+        expect(screen.getByText("Fine")).toBeTruthy();
+      });
+
+      const envelope = (status: number, code: string, message: string) =>
+        new Response(JSON.stringify({ error: { code, message } }), {
+          status,
+          headers: { "Content-Type": "application/json" },
+        });
+
+      it("takes the card away quietly, with no message, when the Item is already gone (404)", async () => {
+        fetchMock.mockResolvedValue(envelope(404, "not_found", "Item not found"));
+        await show(card({ title: "Gone" }), card({ title: "Other" }));
+        const { person, dialog } = await chooseDelete("Gone");
+
+        await person.click(confirmButton(dialog));
+
+        await waitFor(() => expect(screen.queryByText("Gone")).toBeNull());
+        expect(screen.queryByRole("alertdialog")).toBeNull();
+        expect(screen.getByText("Other")).toBeTruthy();
+        expect(toastTexts()).toEqual([]);
+        expect(endSession).not.toHaveBeenCalled();
+      });
+
+      it("takes the card away quietly on any 404, even with no error envelope", async () => {
+        fetchMock.mockResolvedValue(new Response("<html>not here</html>", { status: 404 }));
+        await show(card({ title: "Gone" }), card({ title: "Other" }));
+        const { person, dialog } = await chooseDelete("Gone");
+
+        await person.click(confirmButton(dialog));
+
+        await waitFor(() => expect(screen.queryByText("Gone")).toBeNull());
+        expect(screen.getByText("Other")).toBeTruthy();
+        expect(toastTexts()).toEqual([]);
+      });
+
+      it("shows the error's message in a toast and keeps the card and the dialog, ready to retry, for any other failure", async () => {
+        fetchMock.mockResolvedValueOnce(envelope(500, "internal", "Something broke on our side"));
+        await show(card({ title: "Stays" }));
+        const { person, dialog } = await chooseDelete("Stays");
+
+        await person.click(confirmButton(dialog));
+
+        await toastsSettleTo(["Something broke on our side"]);
+        expect(errorToastTexts()).toEqual(["Something broke on our side"]);
+        expect(confirmButton(dialog).hasAttribute("disabled")).toBe(false);
+        expect(confirmButton(dialog).textContent).toBe("Delete Item");
+        expect(screen.getByRole("alertdialog")).toBeTruthy();
+        expect(screen.getByText("Stays")).toBeTruthy();
+        expect(endSession).not.toHaveBeenCalled();
+
+        // The retry works: the old toast goes with the new try, and the card leaves.
+        fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
+        await person.click(confirmButton(dialog));
+
+        await waitFor(() => expect(screen.queryByText("Stays")).toBeNull());
+        await toastsSettleTo([]);
+      });
+
+      it("keeps one card's error toast when another card's delete works", async () => {
+        fetchMock.mockResolvedValueOnce(envelope(500, "internal", "Something broke on our side"));
+        await show(card({ title: "Stuck" }), card({ title: "Fine" }));
+        const stuck = await chooseDelete("Stuck");
+        await stuck.person.click(confirmButton(stuck.dialog));
+        await toastsSettleTo(["Something broke on our side"]);
+        await stuck.person.click(within(stuck.dialog).getByRole("button", { name: "Cancel" }));
+
+        fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
+        const fine = await chooseDelete("Fine");
+        await fine.person.click(confirmButton(fine.dialog));
+
+        await waitFor(() => expect(screen.queryByText("Fine")).toBeNull());
+        await toastsSettleTo(["Something broke on our side"]);
+        expect(screen.getByText("Stuck")).toBeTruthy();
+      });
+
+      it("shows a message of our own when the failure has no error envelope", async () => {
+        fetchMock.mockResolvedValue(new Response("<html>bad gateway</html>", { status: 502 }));
+        await show(card({ title: "Stays" }));
+        const { person, dialog } = await chooseDelete("Stays");
+
+        await person.click(confirmButton(dialog));
+
+        await toastsSettleTo([
+          "We couldn't delete this Item just now. It is still in your Library. Check your connection and try again.",
+        ]);
+        expect(screen.getByText("Stays")).toBeTruthy();
+      });
+
+      it("shows a toast and keeps the card when the request itself fails", async () => {
+        fetchMock.mockRejectedValue(new TypeError("Failed to fetch"));
+        await show(card({ title: "Stays" }));
+        const { person, dialog } = await chooseDelete("Stays");
+
+        await person.click(confirmButton(dialog));
+
+        await waitFor(() => expect(errorToastTexts()).toHaveLength(1));
+        expect(screen.getByText("Stays")).toBeTruthy();
+        expect(screen.getByRole("alertdialog")).toBeTruthy();
+      });
+
+      it("signs the User out, with no toast, when the Session has ended (401)", async () => {
+        fetchMock.mockResolvedValue(envelope(401, "unauthorized", "Not signed in"));
+        await show(card({ title: "Stays" }));
+        const { person, dialog } = await chooseDelete("Stays");
+
+        await person.click(confirmButton(dialog));
+
+        await waitFor(() => expect(endSession).toHaveBeenCalledTimes(1));
+        expect(toastTexts()).toEqual([]);
+        expect(screen.getByText("Stays")).toBeTruthy();
+      });
     });
   });
 
@@ -865,7 +1337,9 @@ describe("LibraryItems", () => {
 
     it("keeps the empty state, calmly, when a later look fails", async () => {
       vi.useFakeTimers();
-      fetchItems.mockResolvedValueOnce(empty).mockRejectedValue(new ApiError("Down", "internal"));
+      fetchItems
+        .mockResolvedValueOnce(empty)
+        .mockRejectedValue(new ApiError("Down", "internal", 500));
       renderPage();
       await act(async () => {});
 

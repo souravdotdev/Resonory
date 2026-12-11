@@ -24,6 +24,9 @@ export function clearFailure(id: string) {
   toast.dismiss(id);
 }
 
+/** The tries made so far, by the `base` of the `tryFailure` that made them. */
+const attempts = new Map<string, number>();
+
 /**
  * The error toast for something the User can try again (sign out, save, start Google sign-in, re-check the
  * Session). Each try gets its own toast id, and the previous try's toast goes when a new try begins.
@@ -32,15 +35,18 @@ export function clearFailure(id: string) {
  * under the same id inside that window is taken off with it. A local API answers a retry in about that
  * long, so a retry that failed at once showed nothing. An id of its own per try means the old toast's
  * removal can never reach the new one.
+ *
+ * The count of tries is kept here by `base`, not inside the returned object, so a second `tryFailure` for the
+ * same `base` (a card that remounts when the Library deals its columns again) carries on from the toast on
+ * screen and can still clear it.
  */
 export function tryFailure(base: string) {
-  let attempt = 0;
-  const id = () => `${base}:${attempt}`;
+  const id = () => `${base}:${attempts.get(base) ?? 0}`;
   return {
     /** A new try starts: the last try's toast goes, and this try's failure will have an id of its own. */
     begin() {
       clearFailure(id());
-      attempt += 1;
+      attempts.set(base, (attempts.get(base) ?? 0) + 1);
     },
     /** This try failed. */
     fail(message: string, action?: { label: string; onClick: () => void }) {

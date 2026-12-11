@@ -13,14 +13,19 @@ import { env } from "../env";
 
 const API_URL = env.NEXT_PUBLIC_API_URL;
 
-/** A failed API call. `code` is the error envelope's code, or null when the body wasn't an envelope. */
+/**
+ * A failed API call. `code` is the error envelope's code, or null when the body wasn't an envelope; `status`
+ * is the HTTP status, so a caller can act on it whatever the body said.
+ */
 export class ApiError extends Error {
   readonly code: ErrorCode | null;
+  readonly status: number;
 
-  constructor(message: string, code: ErrorCode | null) {
+  constructor(message: string, code: ErrorCode | null, status: number) {
     super(message);
     this.name = "ApiError";
     this.code = code;
+    this.status = status;
   }
 }
 
@@ -29,8 +34,9 @@ export class ApiError extends Error {
 async function toApiError(res: Response, fallback: string): Promise<ApiError> {
   const body: unknown = await res.json().catch(() => null);
   const parsed = ErrorResponseSchema.safeParse(body);
-  if (parsed.success) return new ApiError(parsed.data.error.message, parsed.data.error.code);
-  return new ApiError(fallback, res.status === 401 ? "unauthorized" : null);
+  if (parsed.success)
+    return new ApiError(parsed.data.error.message, parsed.data.error.code, res.status);
+  return new ApiError(fallback, res.status === 401 ? "unauthorized" : null, res.status);
 }
 
 /** The newest page of the User's Item cards. Throws if the response breaks the contract. */
@@ -43,6 +49,21 @@ export async function fetchItems(): Promise<ListItemsResponse> {
 
   if (!res.ok) throw await toApiError(res, "Failed to load items");
   return ListItemsResponseSchema.parse(await res.json());
+}
+
+/**
+ * Deletes one of the User's Items for good: `DELETE /items/:id`, which answers 204 with no body. The request
+ * has no body and so no `Content-Type` header: the API rejects a JSON content type with an empty body. Any
+ * failure throws; an `unauthorized` error means the Session has ended.
+ */
+export async function deleteItem(itemId: string): Promise<void> {
+  const res = await fetch(`${API_URL}/items/${encodeURIComponent(itemId)}`, {
+    method: "DELETE",
+    // The API knows the User from the Session cookie (ADR 0003).
+    credentials: "include",
+  });
+
+  if (!res.ok) throw await toApiError(res, "Failed to delete the Item");
 }
 
 // What Better Auth's social sign-in answers with: Google's authorization address (it also says `redirect`).

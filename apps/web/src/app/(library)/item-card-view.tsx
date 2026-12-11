@@ -2,6 +2,7 @@ import { ArrowUpRight } from "@phosphor-icons/react";
 import type { ItemCard } from "@resonory/shared/schemas/items";
 import { itemTypeLabel } from "@/lib/item-type-label";
 import { cardMeta } from "./item-card-meta";
+import { ItemMenu } from "./item-menu";
 
 const MAX_TAGS = 3;
 
@@ -19,7 +20,15 @@ export function sourceDomain(sourceUrl: string): string {
  * one and nothing in its place when there isn't. Thumbnails are short-lived signed links to private storage
  * (Items ADR 0008), so it is a plain lazy `img`, not `next/image`.
  */
-export function ItemCardView({ item, rise }: { item: ItemCard; rise?: number }) {
+export function ItemCardView({
+  item,
+  rise,
+  onDeleted,
+}: {
+  item: ItemCard;
+  rise?: number;
+  onDeleted: (itemId: string) => void;
+}) {
   const type = itemTypeLabel(item.type);
   const extra = item.tags.length - MAX_TAGS;
   const meta = cardMeta(item);
@@ -55,6 +64,9 @@ export function ItemCardView({ item, rise }: { item: ItemCard; rise?: number }) 
             <span className="truncate">{sourceDomain(item.sourceUrl)}</span>
             <ArrowUpRight size={14} aria-hidden className="shrink-0" />
           </a>
+          <span className="ml-auto shrink-0">
+            <ItemMenu itemId={item.id} title={item.title || item.sourceUrl} onDeleted={onDeleted} />
+          </span>
         </div>
         {item.title ? (
           <h2 className="line-clamp-3 text-[14px] wrap-anywhere leading-5 font-[550] tracking-[-0.015em]">

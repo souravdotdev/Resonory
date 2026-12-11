@@ -1,7 +1,9 @@
 "use client";
 
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import type { ItemCard } from "@resonory/shared/schemas/items";
+import { focusAfterRemoval, neighbourIn } from "./focus-after-removal";
 import { ItemCardView } from "./item-card-view";
 import { GAP, columnCountFor, columnWidthFor, placeInColumns } from "./library-layout";
 import "./library-grid.css";
@@ -34,15 +36,35 @@ function useWidth(ref: React.RefObject<HTMLElement | null>): number | null {
  * The Items, newest first, as a masonry: as many columns as fit, each Item in the shortest column. Nothing
  * is drawn until the width is known, so the cards' rise never runs on a one-column guess that then reflows.
  */
-export function LibraryGrid({ items }: { items: ItemCard[] }) {
+export function LibraryGrid({
+  items,
+  onDeleted,
+}: {
+  items: ItemCard[];
+  onDeleted: (itemId: string) => void;
+}) {
   const ref = useRef<HTMLElement>(null);
   const width = useWidth(ref);
+  // The rise is for the first draw. After a delete the cards are dealt again and some change column, which
+  // remounts them: they must stay where they are, not rise in a second time.
+  const [rising, setRising] = useState(true);
   const columns = columnCountFor(width ?? 0);
   const stacks = useMemo(
     () => (width === null ? [] : placeInColumns(items, columns, columnWidthFor(width, columns))),
     [items, columns, width],
   );
   const position = new Map(items.map((item, index) => [item.id, index]));
+
+  // The card goes at once (not batched), so focus can move to what is left before the User tabs anywhere. The
+  // neighbour is picked from the list, in Library order, not from the page, where the columns interleave.
+  function handleDeleted(itemId: string) {
+    const neighbour = neighbourIn(items, itemId);
+    flushSync(() => {
+      setRising(false);
+      onDeleted(itemId);
+    });
+    focusAfterRemoval(neighbour);
+  }
 
   return (
     <section ref={ref} aria-label="Items" className="flex items-start" style={{ gap: GAP }}>
@@ -54,7 +76,8 @@ export function LibraryGrid({ items }: { items: ItemCard[] }) {
               <ItemCardView
                 key={item.id}
                 item={item}
-                rise={index < RISE_COUNT ? index : undefined}
+                rise={rising && index < RISE_COUNT ? index : undefined}
+                onDeleted={handleDeleted}
               />
             );
           })}
