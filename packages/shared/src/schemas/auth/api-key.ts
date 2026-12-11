@@ -34,3 +34,10 @@ export const CreateApiKeyResponseSchema = ApiKeySchema.extend({
 });
 
 export type CreateApiKeyResponse = z.infer<typeof CreateApiKeyResponseSchema>;
+
+/** `DELETE /api-keys/:keyId`'s path: which of the User's keys to revoke. */
+export const RevokeApiKeyParamsSchema = z.object({
+  keyId: z.string().min(1).max(128),
+});
+
+export type RevokeApiKeyParams = z.infer<typeof RevokeApiKeyParamsSchema>;

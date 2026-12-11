@@ -4,7 +4,11 @@ import { describe, expect, it, vi } from "vitest";
 import { Container } from "inversify";
 import { z } from "zod";
 import { createLogger } from "@resonory/logger";
-import { MeResponseSchema } from "@resonory/shared/schemas/auth";
+import {
+  CreateApiKeyResponseSchema,
+  ListApiKeysResponseSchema,
+  MeResponseSchema,
+} from "@resonory/shared/schemas/auth";
 import { ErrorResponseSchema } from "@resonory/shared/schemas/common";
 import {
   CreateItemResponseSchema,
@@ -16,7 +20,10 @@ import {
   MAX_TAG_INPUT_LENGTH,
 } from "@resonory/shared/schemas/items";
 import { buildApp } from "@/app";
+import { CreateApiKeyUseCase } from "@/application/use-cases/auth/CreateApiKeyUseCase";
 import { GetMeUseCase } from "@/application/use-cases/auth/GetMeUseCase";
+import { ListApiKeysUseCase } from "@/application/use-cases/auth/ListApiKeysUseCase";
+import { RevokeApiKeyUseCase } from "@/application/use-cases/auth/RevokeApiKeyUseCase";
 import { ResolveSignedInUserUseCase } from "@/application/use-cases/auth/ResolveSignedInUserUseCase";
 import { DeleteItemUseCase } from "@/application/use-cases/items/DeleteItemUseCase";
 import { ListItemsUseCase } from "@/application/use-cases/items/ListItemsUseCase";
@@ -34,6 +41,7 @@ import {
   UnauthorizedError,
   UserPermanentlyDeletedError,
 } from "@/domain/errors";
+import type { IApiKeyProvider } from "@/domain/providers/IApiKeyProvider";
 import type { IQueueProvider } from "@/domain/providers/IQueueProvider";
 import type { ISessionProvider } from "@/domain/providers/ISessionProvider";
 import type { IThumbnailStore } from "@/domain/providers/IThumbnailStore";
@@ -43,12 +51,14 @@ import type { ITagRepository } from "@/domain/repositories/ITagRepository";
 import { TOKENS } from "@/di/tokens";
 import type { Env } from "@/env";
 import { IN_MEMORY_RATE_LIMITS, type RateLimitRedis } from "@/rate-limit-store";
+import { ApiKeysController } from "@/interface/controllers/ApiKeysController";
 import { ItemsController } from "@/interface/controllers/ItemsController";
 import { MeController } from "@/interface/controllers/MeController";
 import { TagsController } from "@/interface/controllers/TagsController";
 import { authMiddleware, signedInUser } from "@/interface/middleware/auth.middleware";
 import type { AuthRequestHandler } from "@/interface/routes/auth.routes";
 import { CREATE_ITEM_IP_LIMIT } from "@/interface/routes/items.routes";
+import { anApiKey, apiKeysInMemory } from "./fakes/apiKeys";
 import { anItem, taggingInMemory } from "./fakes/tagging";
 
 const env: Env = {
@@ -175,6 +185,7 @@ interface TestDoubles {
   items?: IItemRepository;
   queue?: IQueueProvider;
   tags?: ITagRepository;
+  apiKeys?: IApiKeyProvider;
   // Left out, no Thumbnail provider is bound, as when Thumbnail storage isn't configured.
   thumbnails?: IThumbnailUrlProvider;
   // Left out, no Thumbnail store is bound, as when Thumbnail storage isn't configured.
@@ -190,6 +201,7 @@ function testContainer(
     items = itemsInMemory().repository,
     queue = queueRecording(),
     tags = taggingInMemory().tagRepository,
+    apiKeys = apiKeysInMemory().provider,
     thumbnails,
     thumbnailStore,
   }: TestDoubles = {},
@@ -215,6 +227,11 @@ function testContainer(
   container.bind(TOKENS.UntagItemUseCase).to(UntagItemUseCase);
   container.bind(TOKENS.TagsController).to(TagsController);
   container.bind(TOKENS.ListTagsUseCase).to(ListTagsUseCase);
+  container.bind<IApiKeyProvider>(TOKENS.ApiKeyProvider).toConstantValue(apiKeys);
+  container.bind(TOKENS.CreateApiKeyUseCase).to(CreateApiKeyUseCase);
+  container.bind(TOKENS.ListApiKeysUseCase).to(ListApiKeysUseCase);
+  container.bind(TOKENS.RevokeApiKeyUseCase).to(RevokeApiKeyUseCase);
+  container.bind(TOKENS.ApiKeysController).to(ApiKeysController);
   if (thumbnails) {
     container.bind<IThumbnailUrlProvider>(TOKENS.ThumbnailUrlProvider).toConstantValue(thumbnails);
   }
@@ -1221,6 +1238,189 @@ describe("DELETE /items/:itemId/tags/:tagId", () => {
     expect(ErrorResponseSchema.parse(res.json()).error.code).toBe("forbidden");
     expect(links).toHaveLength(1);
     expect(rejections).toEqual([]);
+  });
+});
+
+describe("the /api-keys routes", () => {
+  const USER_ID = "7f1c2b9e-1a2b-4c3d-8e9f-0a1b2c3d4e5f";
+  const OTHER_USER_ID = "2b8d4f60-5c1e-4a7b-9d3f-6e0a1c2b3d4e";
+  const signedIn = () => sessionsReturning(user({ id: USER_ID }));
+
+  async function scene(
+    sessions: ISessionProvider = signedIn(),
+    held: Parameters<typeof apiKeysInMemory>[0] = [],
+  ) {
+    const store = apiKeysInMemory(held);
+    const app = await buildApp(testContainer(sessions, { apiKeys: store.provider }));
+    const request = (
+      method: "GET" | "POST" | "DELETE",
+      url: string,
+      headers: Record<string, string> = withSessionCookie,
+    ) => app.inject({ method, url, headers });
+    return { ...store, app, request };
+  }
+
+  describe("GET /api-keys", () => {
+    it("answers 200 with the User's key, with its expiry, and no secret", async () => {
+      const { request } = await scene(signedIn(), [
+        { userId: USER_ID, key: anApiKey({ id: "mine" }) },
+        { userId: OTHER_USER_ID, key: anApiKey({ id: "theirs" }) },
+      ]);
+
+      const res = await request("GET", "/api-keys");
+
+      expect(res.statusCode).toBe(200);
+      expect(res.json()).toEqual({
+        apiKeys: [
+          {
+            id: "mine",
+            start: "resk_ab12",
+            createdAt: "2026-04-01T09:30:00.000Z",
+            lastRequest: null,
+            expiresAt: "2027-04-01T09:30:00.000Z",
+          },
+        ],
+      });
+      expect(ListApiKeysResponseSchema.safeParse(res.json()).success).toBe(true);
+    });
+
+    it("answers 200 with an empty list for a User with no key", async () => {
+      const { request } = await scene();
+
+      const res = await request("GET", "/api-keys");
+
+      expect(res.statusCode).toBe(200);
+      expect(res.json()).toEqual({ apiKeys: [] });
+    });
+
+    it("is 401 unauthorized without a valid Session", async () => {
+      const { request } = await scene(sessionsReturning(null));
+
+      const res = await request("GET", "/api-keys", {});
+
+      expect(res.statusCode).toBe(401);
+      expect(ErrorResponseSchema.parse(res.json()).error.code).toBe("unauthorized");
+    });
+
+    it("is 403 forbidden for a request authenticated by an API key", async () => {
+      const { request } = await scene();
+
+      const res = await request("GET", "/api-keys", { "x-api-key": "resk_valid" });
+
+      expect(res.statusCode).toBe(403);
+      expect(ErrorResponseSchema.parse(res.json()).error.code).toBe("forbidden");
+    });
+  });
+
+  describe("POST /api-keys", () => {
+    it("answers 201 with the new key, in full, and its expiry", async () => {
+      const { request, rows } = await scene();
+
+      const res = await request("POST", "/api-keys");
+
+      expect(res.statusCode).toBe(201);
+      expect(res.json()).toMatchObject({
+        id: "new-key-1",
+        key: "resk_new1_full_secret_1",
+        expiresAt: "2027-04-01T09:30:00.000Z",
+      });
+      expect(CreateApiKeyResponseSchema.safeParse(res.json()).success).toBe(true);
+      expect(rows).toHaveLength(1);
+    });
+
+    it("answers 409 conflict to a second key and leaves the first working", async () => {
+      const { request, rows } = await scene(signedIn(), [
+        { userId: USER_ID, key: anApiKey({ id: "first" }) },
+      ]);
+
+      const res = await request("POST", "/api-keys");
+
+      expect(res.statusCode).toBe(409);
+      expect(ErrorResponseSchema.parse(res.json()).error.code).toBe("conflict");
+      expect(res.body).not.toContain("resk_");
+      expect(rows.map((r) => r.key.id)).toEqual(["first"]);
+    });
+
+    it("is 401 unauthorized without a valid Session, making no key", async () => {
+      const { request, rows } = await scene(sessionsReturning(null));
+
+      const res = await request("POST", "/api-keys", {});
+
+      expect(res.statusCode).toBe(401);
+      expect(rows).toHaveLength(0);
+    });
+
+    it("is 403 forbidden for a request authenticated by an API key, making no key", async () => {
+      const { request, rows } = await scene();
+
+      const res = await request("POST", "/api-keys", { "x-api-key": "resk_valid" });
+
+      expect(res.statusCode).toBe(403);
+      expect(ErrorResponseSchema.parse(res.json()).error.code).toBe("forbidden");
+      expect(rows).toHaveLength(0);
+    });
+
+    it("never takes the User or an expiry from the request", async () => {
+      const { app, rows } = await scene();
+
+      await app.inject({
+        method: "POST",
+        url: "/api-keys",
+        headers: withSessionCookie,
+        payload: { userId: OTHER_USER_ID, expiresIn: 99999999 },
+      });
+
+      expect(rows).toHaveLength(1);
+      await expect(apiKeysInMemory(rows).provider.listForUser(OTHER_USER_ID)).resolves.toHaveLength(
+        0,
+      );
+    });
+  });
+
+  describe("DELETE /api-keys/:keyId", () => {
+    it("answers 204 and deletes the key, after which the User may make a new one", async () => {
+      const { request, rows } = await scene(signedIn(), [
+        { userId: USER_ID, key: anApiKey({ id: "mine" }) },
+      ]);
+
+      const res = await request("DELETE", "/api-keys/mine");
+
+      expect(res.statusCode).toBe(204);
+      expect(res.body).toBe("");
+      expect(rows).toHaveLength(0);
+      expect((await request("POST", "/api-keys")).statusCode).toBe(201);
+    });
+
+    it("answers 404 for a key that is not the User's, leaving it in place", async () => {
+      const { request, rows } = await scene(signedIn(), [
+        { userId: OTHER_USER_ID, key: anApiKey({ id: "theirs" }) },
+      ]);
+
+      const res = await request("DELETE", "/api-keys/theirs");
+
+      expect(res.statusCode).toBe(404);
+      expect(ErrorResponseSchema.parse(res.json()).error.code).toBe("not_found");
+      expect(rows).toHaveLength(1);
+    });
+
+    it("is 401 unauthorized without a valid Session", async () => {
+      const { request } = await scene(sessionsReturning(null));
+
+      const res = await request("DELETE", "/api-keys/mine", {});
+
+      expect(res.statusCode).toBe(401);
+    });
+
+    it("is 403 forbidden for a request authenticated by an API key, deleting nothing", async () => {
+      const { request, rows } = await scene(signedIn(), [
+        { userId: USER_ID, key: anApiKey({ id: "mine" }) },
+      ]);
+
+      const res = await request("DELETE", "/api-keys/mine", { "x-api-key": "resk_valid" });
+
+      expect(res.statusCode).toBe(403);
+      expect(rows).toHaveLength(1);
+    });
   });
 });
 

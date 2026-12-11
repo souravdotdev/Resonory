@@ -3,6 +3,9 @@ import { S3Client } from "@aws-sdk/client-s3";
 import { Container } from "inversify";
 import { createLogger, type Logger } from "@resonory/logger";
 import { AdmitSignInUseCase } from "@/application/use-cases/auth/AdmitSignInUseCase";
+import { CreateApiKeyUseCase } from "@/application/use-cases/auth/CreateApiKeyUseCase";
+import { ListApiKeysUseCase } from "@/application/use-cases/auth/ListApiKeysUseCase";
+import { RevokeApiKeyUseCase } from "@/application/use-cases/auth/RevokeApiKeyUseCase";
 import { GetMeUseCase } from "@/application/use-cases/auth/GetMeUseCase";
 import { ResolveSignedInUserUseCase } from "@/application/use-cases/auth/ResolveSignedInUserUseCase";
 import { DeleteItemUseCase } from "@/application/use-cases/items/DeleteItemUseCase";
@@ -12,6 +15,7 @@ import { TagItemUseCase } from "@/application/use-cases/tags/TagItemUseCase";
 import { ListTagsUseCase } from "@/application/use-cases/tags/ListTagsUseCase";
 import { UntagItemUseCase } from "@/application/use-cases/tags/UntagItemUseCase";
 import { TOKENS } from "@/di/tokens";
+import type { IApiKeyProvider } from "@/domain/providers/IApiKeyProvider";
 import type { IQueueProvider } from "@/domain/providers/IQueueProvider";
 import type { ISessionProvider } from "@/domain/providers/ISessionProvider";
 import type { IThumbnailStore } from "@/domain/providers/IThumbnailStore";
@@ -20,6 +24,10 @@ import type { IItemRepository } from "@/domain/repositories/IItemRepository";
 import type { ITagRepository } from "@/domain/repositories/ITagRepository";
 import type { IUserRepository } from "@/domain/repositories/IUserRepository";
 import { env, type Env, type S3StorageEnv } from "@/env";
+import {
+  BetterAuthApiKeyProvider,
+  type ApiKeyApi,
+} from "@/infrastructure/auth/BetterAuthApiKeyProvider";
 import {
   BetterAuthSessionProvider,
   type SessionApi,
@@ -37,6 +45,7 @@ import { DrizzleTagRepository } from "@/infrastructure/repositories/DrizzleTagRe
 import { DrizzleUserRepository } from "@/infrastructure/repositories/DrizzleUserRepository";
 import { S3ThumbnailStore } from "@/infrastructure/storage/S3ThumbnailStore";
 import { S3ThumbnailUrlProvider } from "@/infrastructure/storage/S3ThumbnailUrlProvider";
+import { ApiKeysController } from "@/interface/controllers/ApiKeysController";
 import { ItemsController } from "@/interface/controllers/ItemsController";
 import { MeController } from "@/interface/controllers/MeController";
 import { TagsController } from "@/interface/controllers/TagsController";
@@ -122,8 +131,9 @@ export function createContainer(): Container {
               container.get<AdmitSignInUseCase>(TOKENS.AdmitSignInUseCase).execute(input),
           },
         },
-        // BetterAuthSessionProvider takes this instance for its get-session.
-      ) satisfies { api: SessionApi };
+        // BetterAuthSessionProvider takes this instance for its get-session, and
+        // BetterAuthApiKeyProvider for its create-key.
+      ) satisfies { api: SessionApi & ApiKeyApi };
     })
     .inSingletonScope();
 
@@ -132,6 +142,14 @@ export function createContainer(): Container {
     .to(BetterAuthSessionProvider)
     .inSingletonScope();
 
+  container
+    .bind<IApiKeyProvider>(TOKENS.ApiKeyProvider)
+    .to(BetterAuthApiKeyProvider)
+    .inSingletonScope();
+
+  container.bind(TOKENS.CreateApiKeyUseCase).to(CreateApiKeyUseCase).inTransientScope();
+  container.bind(TOKENS.ListApiKeysUseCase).to(ListApiKeysUseCase).inTransientScope();
+  container.bind(TOKENS.RevokeApiKeyUseCase).to(RevokeApiKeyUseCase).inTransientScope();
   container.bind(TOKENS.AdmitSignInUseCase).to(AdmitSignInUseCase).inTransientScope();
   container
     .bind(TOKENS.ResolveSignedInUserUseCase)
@@ -146,6 +164,7 @@ export function createContainer(): Container {
   container.bind(TOKENS.ListTagsUseCase).to(ListTagsUseCase).inTransientScope();
 
   container.bind(TOKENS.MeController).to(MeController).inSingletonScope();
+  container.bind(TOKENS.ApiKeysController).to(ApiKeysController).inSingletonScope();
   container.bind(TOKENS.ItemsController).to(ItemsController).inSingletonScope();
   container.bind(TOKENS.TagsController).to(TagsController).inSingletonScope();
 
