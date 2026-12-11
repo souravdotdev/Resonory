@@ -1,7 +1,6 @@
 import { inject, injectable } from "inversify";
 import { APIError } from "better-auth/api";
 import { TOKENS } from "@/di/tokens";
-import type { User } from "@/domain/entities/User";
 import type { ISessionProvider, SessionResolution } from "@/domain/providers/ISessionProvider";
 import { toUser } from "@/infrastructure/mappers/userMapper";
 
