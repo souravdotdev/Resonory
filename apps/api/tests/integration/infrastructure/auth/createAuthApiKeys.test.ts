@@ -124,11 +124,13 @@ describe("createAuth, with a real database (API key auth)", () => {
   it("resolves no User for a missing or empty API key header, and reports an unknown key as invalid", async () => {
     const provider = new BetterAuthSessionProvider(auth);
 
-    await expect(provider.resolve(new Headers())).resolves.toBeNull();
-    await expect(provider.resolve(new Headers({ "x-api-key": "" }))).resolves.toBeNull();
+    await expect(provider.resolve(new Headers())).resolves.toEqual({ kind: "none" });
+    await expect(provider.resolve(new Headers({ "x-api-key": "" }))).resolves.toEqual({
+      kind: "none",
+    });
     await expect(
       provider.resolve(new Headers({ "x-api-key": "not-a-real-key-at-all" })),
-    ).resolves.toEqual({ keyFailure: "invalid" });
+    ).resolves.toEqual({ kind: "key-refused", reason: "invalid" });
   });
 
   it("reports a deleted key as invalid", async () => {
@@ -140,7 +142,7 @@ describe("createAuth, with a real database (API key auth)", () => {
       new Headers({ "x-api-key": created.key }),
     );
 
-    expect(resolved).toEqual({ keyFailure: "invalid" });
+    expect(resolved).toEqual({ kind: "key-refused", reason: "invalid" });
   });
 
   it("does not cap a key at 10 requests a day", async () => {
@@ -189,7 +191,7 @@ describe("createAuth, with a real database (API key auth)", () => {
       new Headers({ "x-api-key": created.key }),
     );
 
-    expect(resolved).toEqual({ keyFailure: "expired" });
+    expect(resolved).toEqual({ kind: "key-refused", reason: "expired" });
   });
 
   it("refuses an expired key as expired once, then deletes it: invalid after, and the slot is free", async () => {
@@ -203,8 +205,8 @@ describe("createAuth, with a real database (API key auth)", () => {
     const headers = new Headers({ "x-api-key": created.key });
     const sessions = new BetterAuthSessionProvider(auth);
 
-    expect(await sessions.resolve(headers)).toEqual({ keyFailure: "expired" });
-    expect(await sessions.resolve(headers)).toEqual({ keyFailure: "invalid" });
+    expect(await sessions.resolve(headers)).toEqual({ kind: "key-refused", reason: "expired" });
+    expect(await sessions.resolve(headers)).toEqual({ kind: "key-refused", reason: "invalid" });
     const left = await db
       .select()
       .from(schema.apiKeys)

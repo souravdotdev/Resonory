@@ -4,8 +4,8 @@ import { ForbiddenError } from "@/domain/errors";
 import type { IApiKeyProvider } from "@/domain/providers/IApiKeyProvider";
 
 export interface RequireApiKeyScopeInput {
-  /** The request's headers, which carry the API key. */
-  headers: Headers;
+  /** The API key that signed the request in (from `ResolveSignedInUserUseCase`); null when none did. */
+  apiKeyId: string | null;
   /** What the route needs, as `resource:action` (`items:create`). */
   scope: string;
 }
@@ -20,7 +20,8 @@ export class RequireApiKeyScopeUseCase {
   constructor(@inject(TOKENS.ApiKeyProvider) private readonly apiKeys: IApiKeyProvider) {}
 
   async execute(input: RequireApiKeyScopeInput): Promise<void> {
-    const scopes = await this.apiKeys.scopesOfRequestKey(input.headers);
+    // A request that carries a key but names none has no key we can vouch for: no scopes.
+    const scopes = input.apiKeyId === null ? [] : await this.apiKeys.scopesOfKey(input.apiKeyId);
     if (!scopes.includes(input.scope)) {
       throw new ForbiddenError(`The API key may not ${input.scope.replace(":", " ")}`);
     }

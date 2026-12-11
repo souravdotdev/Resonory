@@ -1,6 +1,5 @@
 import { and, eq } from "drizzle-orm";
 import { inject, injectable } from "inversify";
-import { APIError } from "better-auth/api";
 import { apiKeys } from "@resonory/db/schema";
 import { TOKENS } from "@/di/tokens";
 import { ConflictError } from "@/domain/errors";
@@ -10,8 +9,6 @@ import type { Database } from "@/infrastructure/database/Database";
 
 /** The pieces of Better Auth's server API this adapter uses. */
 export interface ApiKeyApi {
-  /** A request's Session; for one a key authenticated, `session.id` is that key's id. */
-  getSession(context: { headers: Headers }): Promise<{ session: { id: string } } | null>;
   createApiKey(context: { body: { userId: string } }): Promise<{
     id: string;
     key: string;
@@ -96,18 +93,11 @@ export class BetterAuthApiKeyProvider implements IApiKeyProvider {
     };
   }
 
-  async scopesOfRequestKey(headers: Headers): Promise<string[]> {
-    // `enableSessionForAPIKeys` makes the Session of a key request carry the key's id.
-    const found = await this.auth.api.getSession({ headers }).catch((error: unknown) => {
-      // A refused key (unknown, expired) has no scopes; anything else is a real failure.
-      if (error instanceof APIError) return null;
-      throw error;
-    });
-    if (found === null || !UUID.test(found.session.id)) return [];
+  async scopesOfKey(keyId: string): Promise<string[]> {
     const [row] = await this.db
       .select({ permissions: apiKeys.permissions })
       .from(apiKeys)
-      .where(eq(apiKeys.id, found.session.id));
+      .where(eq(apiKeys.id, keyId));
     return toScopes(row?.permissions ?? null);
   }
 

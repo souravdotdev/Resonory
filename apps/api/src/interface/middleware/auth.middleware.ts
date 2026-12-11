@@ -12,6 +12,8 @@ declare module "fastify" {
   interface FastifyRequest {
     /** Set by `authMiddleware`; read it through `signedInUser(request)`. */
     user?: User;
+    /** Set by `authMiddleware`: the API key that signed the request in, null for a Session cookie. */
+    apiKeyId?: string | null;
   }
 }
 
@@ -27,7 +29,11 @@ export function authMiddleware(container: Container): preHandlerAsyncHookHandler
     const resolveSignedInUser = container.get<ResolveSignedInUserUseCase>(
       TOKENS.ResolveSignedInUserUseCase,
     );
-    request.user = await resolveSignedInUser.execute({ headers: toWebHeaders(request.headers) });
+    const { user, apiKeyId } = await resolveSignedInUser.execute({
+      headers: toWebHeaders(request.headers),
+    });
+    request.user = user;
+    request.apiKeyId = apiKeyId;
   };
 }
 
@@ -63,10 +69,11 @@ export function sessionOnlyAuthMiddleware(container: Container): preHandlerAsync
  */
 export function requireKeyScope(container: Container, scope: string): preHandlerAsyncHookHandler {
   return async (request) => {
+    signedInUser(request); // fails if `authMiddleware` has not run, so the key id below is its answer
     if (!hasApiKey(request)) return;
     await container
       .get<RequireApiKeyScopeUseCase>(TOKENS.RequireApiKeyScopeUseCase)
-      .execute({ headers: toWebHeaders(request.headers), scope });
+      .execute({ apiKeyId: request.apiKeyId ?? null, scope });
   };
 }
 

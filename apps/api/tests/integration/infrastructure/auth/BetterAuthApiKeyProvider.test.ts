@@ -58,7 +58,11 @@ describe("BetterAuthApiKeyProvider, with a real database", () => {
     const resolved = await new BetterAuthSessionProvider(auth).resolve(
       new Headers({ "x-api-key": created.key }),
     );
-    expect(resolved).toMatchObject({ id: user.id });
+    expect(resolved).toMatchObject({
+      kind: "signed-in",
+      user: { id: user.id },
+      apiKeyId: created.id,
+    });
   });
 
   it("leaves one key when two creates for the same User race, the loser a ConflictError", async () => {
@@ -85,13 +89,11 @@ describe("BetterAuthApiKeyProvider, with a real database", () => {
     expect(JSON.parse(stored?.permissions ?? "null")).toEqual({ items: ["create"] });
   });
 
-  it("reports the scopes of the key a request carries, as the one it was made with", async () => {
+  it("reports the scopes of a key by its id, as the one it was made with", async () => {
     const user = await seedUser();
     const created = await provider.create(user.id);
 
-    const scopes = await provider.scopesOfRequestKey(new Headers({ "x-api-key": created.key }));
-
-    expect(scopes).toEqual(["items:create"]);
+    await expect(provider.scopesOfKey(created.id)).resolves.toEqual(["items:create"]);
   });
 
   it("reports the scopes a key was narrowed to, none when it has no permissions", async () => {
@@ -101,9 +103,8 @@ describe("BetterAuthApiKeyProvider, with a real database", () => {
       .update(schema.apiKeys)
       .set({ permissions: JSON.stringify({ items: ["create", "delete"], tags: ["read"] }) })
       .where(eq(schema.apiKeys.id, created.id));
-    const headers = new Headers({ "x-api-key": created.key });
 
-    await expect(provider.scopesOfRequestKey(headers)).resolves.toEqual([
+    await expect(provider.scopesOfKey(created.id)).resolves.toEqual([
       "items:create",
       "items:delete",
       "tags:read",
@@ -113,14 +114,11 @@ describe("BetterAuthApiKeyProvider, with a real database", () => {
       .update(schema.apiKeys)
       .set({ permissions: null })
       .where(eq(schema.apiKeys.id, created.id));
-    await expect(provider.scopesOfRequestKey(headers)).resolves.toEqual([]);
+    await expect(provider.scopesOfKey(created.id)).resolves.toEqual([]);
   });
 
-  it("reports no scopes for a request without a usable key", async () => {
-    await expect(provider.scopesOfRequestKey(new Headers())).resolves.toEqual([]);
-    await expect(
-      provider.scopesOfRequestKey(new Headers({ "x-api-key": "resk_made_up" })),
-    ).resolves.toEqual([]);
+  it("reports no scopes for a key that is gone", async () => {
+    await expect(provider.scopesOfKey(crypto.randomUUID())).resolves.toEqual([]);
   });
 
   it("lists only the User's own key, without the secret", async () => {
@@ -154,7 +152,7 @@ describe("BetterAuthApiKeyProvider, with a real database", () => {
       new Headers({ "x-api-key": created.key }),
     );
     // A deleted key is unknown to the library, so it is refused as invalid, never as expired.
-    expect(resolved).toEqual({ keyFailure: "invalid" });
+    expect(resolved).toEqual({ kind: "key-refused", reason: "invalid" });
   });
 
   it("will not revoke another User's key", async () => {

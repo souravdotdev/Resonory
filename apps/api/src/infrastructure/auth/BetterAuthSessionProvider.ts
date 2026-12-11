@@ -2,6 +2,7 @@ import { inject, injectable } from "inversify";
 import { APIError } from "better-auth/api";
 import { TOKENS } from "@/di/tokens";
 import type { ISessionProvider, SessionResolution } from "@/domain/providers/ISessionProvider";
+import { API_KEY_HEADER } from "@/infrastructure/auth/apiKeyHeader";
 import { toUser } from "@/infrastructure/mappers/userMapper";
 
 /** The User Better Auth's get-session returns: the `users` row, with optional fields possibly missing. */
@@ -19,7 +20,10 @@ export type SessionUser = {
 
 /** The one piece of Better Auth's server API this adapter uses. */
 export interface SessionApi {
-  getSession(context: { headers: Headers }): Promise<{ user: SessionUser } | null>;
+  /** For a request an API key signed in, `session.id` is that key's id (`enableSessionForAPIKeys`). */
+  getSession(context: {
+    headers: Headers;
+  }): Promise<{ user: SessionUser; session: { id: string } } | null>;
 }
 
 /** Resolves a request's Session through Better Auth, which checks the `sessions` table every time. */
@@ -36,17 +40,22 @@ export class BetterAuthSessionProvider implements ISessionProvider {
     const session = await this.auth.api.getSession({ headers }).catch((error: unknown) => {
       if (!(error instanceof APIError)) throw error;
       const code = (error.body as { code?: string } | undefined)?.code;
-      if (code === "KEY_EXPIRED") return { keyFailure: "expired" } as const;
+      if (code === "KEY_EXPIRED") return { kind: "key-refused", reason: "expired" } as const;
       if (code === "INVALID_API_KEY" || code === "KEY_DISABLED") {
-        return { keyFailure: "invalid" } as const;
+        return { kind: "key-refused", reason: "invalid" } as const;
       }
       return null;
     });
-    if (session === null) return null;
-    if ("keyFailure" in session) return session;
+    if (session === null) return { kind: "none" };
+    if ("kind" in session) return session;
 
     // Better Auth may leave the nullable columns out; as a row they're null.
     const { user } = session;
-    return toUser({ ...user, image: user.image ?? null, deletedAt: user.deletedAt ?? null });
+    return {
+      kind: "signed-in",
+      user: toUser({ ...user, image: user.image ?? null, deletedAt: user.deletedAt ?? null }),
+      // A key in the header is used over any cookie, so then the Session is the key's.
+      apiKeyId: (headers.get(API_KEY_HEADER) ?? "") !== "" ? session.session.id : null,
+    };
   }
 }

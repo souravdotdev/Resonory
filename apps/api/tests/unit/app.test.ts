@@ -86,9 +86,21 @@ const user = (overrides: Partial<User> = {}): User => ({
   ...overrides,
 });
 
-// A hand-written fake: the request's Session belongs to `found`, or there's none.
-const sessionsReturning = (found: SessionResolution): ISessionProvider => ({
-  resolve: vi.fn(async () => found),
+// A hand-written fake: the request's Session belongs to `found`, or there's none. As the real
+// adapter does, a request carrying an `x-api-key` is signed in by that key (id `key-1`).
+const KEY_ID = "key-1";
+const sessionsReturning = (
+  found: User | { keyFailure: "invalid" | "expired" } | null,
+): ISessionProvider => ({
+  resolve: vi.fn(async (headers: Headers): Promise<SessionResolution> => {
+    if (found === null) return { kind: "none" };
+    if ("keyFailure" in found) return { kind: "key-refused", reason: found.keyFailure };
+    return {
+      kind: "signed-in",
+      user: found,
+      apiKeyId: headers.has("x-api-key") ? KEY_ID : null,
+    };
+  }),
 });
 
 // An in-memory Item repository: every save is a new Processing Item with the next id.
@@ -550,6 +562,22 @@ describe("POST /items", () => {
 
     expect(res.statusCode).toBe(201);
     expect(saved).toHaveLength(1);
+  });
+
+  it("verifies the key once: the scope is read for the key that signed the request in", async () => {
+    const sessions = signedIn();
+    const store = apiKeysInMemory([], ["items:create"]);
+    const app = await buildApp(testContainer(sessions, { apiKeys: store.provider }));
+
+    await app.inject({
+      method: "POST",
+      url: "/items",
+      headers: { "x-api-key": "resk_valid" },
+      payload: { url: "https://example.com/post" },
+    });
+
+    expect(sessions.resolve).toHaveBeenCalledTimes(1);
+    expect(store.scopesAskedFor).toEqual([KEY_ID]);
   });
 
   it("does not ask a Session cookie for a key's scope", async () => {

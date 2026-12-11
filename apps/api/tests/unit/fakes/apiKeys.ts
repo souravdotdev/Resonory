@@ -21,6 +21,8 @@ export function apiKeysInMemory(
   keyScopes: string[] = ["items:create"],
 ) {
   const rows = [...held];
+  /** The key ids a scope was asked for, in order. */
+  const scopesAskedFor: string[] = [];
   let created = 0;
   const provider: IApiKeyProvider = {
     listForUser: async (userId) => rows.filter((r) => r.userId === userId).map((r) => r.key),
@@ -30,7 +32,10 @@ export function apiKeysInMemory(
       rows.push({ userId, key });
       return { ...key, key: `resk_new1_full_secret_${created}` };
     },
-    scopesOfRequestKey: async () => keyScopes,
+    scopesOfKey: async (keyId) => {
+      scopesAskedFor.push(keyId);
+      return keyScopes;
+    },
     revoke: async (userId, keyId) => {
       const index = rows.findIndex((r) => r.userId === userId && r.key.id === keyId);
       if (index === -1) return false;
@@ -38,5 +43,5 @@ export function apiKeysInMemory(
       return true;
     },
   };
-  return { provider, rows };
+  return { provider, rows, scopesAskedFor };
 }
