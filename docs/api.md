@@ -62,6 +62,8 @@ Every API error is sent in one envelope (`ErrorResponseSchema` in `@resonory/sha
 | ------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `validation_failed` | 400    | The request doesn't match its schema. `details` lists each issue as `{ "path": "/url", "message": "Enter a valid http(s) link" }`. A Tag name that breaks the Tag name rule also uses it, with no `details` and a fixed message stating the rule (see [`POST /items/:itemId/tags`](#post-itemsitemidtags)). Other client errors (malformed JSON, an unsupported content type, ...) also use this code, with a fixed generic message. |
 | `unauthorized`      | 401    | The request isn't authenticated.                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `api_key_invalid`   | 401    | The `x-api-key` header names a key that is unknown, revoked (deleted) or disabled. The extension tells the User to make a new key in Settings.                                                                                                                                                                                                                                                                                       |
+| `api_key_expired`   | 401    | The `x-api-key` header names a key past its one-year expiry. Same remedy as `api_key_invalid`.                                                                                                                                                                                                                                                                                                                                       |
 | `forbidden`         | 403    | The request is authenticated, but not in a way the route accepts: an API key on a [web-Session-only route](#web-session-only-routes).                                                                                                                                                                                                                                                                                                |
 | `not_found`         | 404    | The route or resource doesn't exist.                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `item_tag_limit`    | 409    | Tagging an Item that already has its 20 Tags (the AI's count too) with a Tag that isn't on it yet. See [Tag limits](#tag-limits).                                                                                                                                                                                                                                                                                                    |
@@ -111,6 +113,7 @@ They're rate-limited more strictly than the rest of the API (see [Security](./se
 Every protected route declares `preHandler: authMiddleware(container)` (`src/interface/middleware/auth.middleware.ts`) and its controller reads the caller with `signedInUser(request)`. No route parses identity headers itself. The middleware runs `ResolveSignedInUserUseCase`, which asks the `ISessionProvider` port for the User of the request's Session cookie (in production `BetterAuthSessionProvider`, which checks the `sessions` table on every request), then:
 
 - no valid Session (missing, expired, revoked or forged cookie) → `401 unauthorized`;
+- an API key that is unknown, revoked or disabled → `401 api_key_invalid`, and one past its expiry → `401 api_key_expired`. The session provider reports why the key failed and the use case throws `UnauthorizedError` with that code ([Auth ADR 0002](./contexts/auth/adr/0002-api-keys-are-one-per-user-expire-after-a-year-and-can-only-create-items.md)). A key failure that isn't about the key (the auth library's own rate limit, now off) stays a plain `unauthorized`;
 - a Session whose User has a deletion time → `401 unauthorized`, so a deleted User's old Sessions stop working;
 - otherwise the domain User is attached to the request and the route runs.
 
@@ -183,7 +186,7 @@ POST /items
 **`captions`** (`CreateItemSchema`, optional): a YouTube video's plain caption text, read by the extension from the tab the User is watching ([Browser extension](./extension.md#youtube-captions)), at most 1 Mi characters (`MAX_CAPTIONS_LENGTH`). Additive like `html`, and carried unchanged through the enqueued job; the worker uses it as the Item's Text ahead of the page's, and only alongside captured `html`: captions without it are ignored (see [Queue](./queue.md#text)).
 
 - No valid Session or API key → `401 unauthorized`. The User always comes from the authenticated identity, never from the body.
-- An API key that has expired (a key lasts a year from when it was made) is not accepted, so → `401 unauthorized`. The plugin's own limit of 10 requests a day per key is off; only the 30 a minute below applies.
+- An API key that has expired (a key lasts a year from when it was made) is not accepted, so → `401 api_key_expired`; an unknown or revoked key → `401 api_key_invalid`. The plugin's own limit of 10 requests a day per key is off; only the 30 a minute below applies.
 - A missing URL, one that isn't `http`/`https`, or one over 2048 characters → `400 validation_failed` with the issue at `/url`.
 - Captured content over 5 Mi characters → `400 validation_failed` with the issue at `/html`. The route sets its own request-body limit (`CREATE_ITEM_BODY_LIMIT`, derived from the schema's caps: two bytes per character plus headroom), so an oversized capture reaches the schema instead of getting Fastify's 413 from its 1 MiB default. Captions over 1 Mi characters are the same `400`, at `/captions`.
 - More than 30 saves in a minute → `429 rate_limited`. `POST /items` replaces the app-wide 100 a minute with 30, counted per API key (`x-api-key`, hashed), or per client IP for a request without one, and every IP gets at most 60 a minute whatever keys it sends (see [Security](./security.md#rate-limiting)).
@@ -235,7 +238,7 @@ GET /items
 
 - A User with no Items → `200 OK` with `{ "items": [], "nextCursor": null }`.
 - Any query parameter (`q`, `tagId`, `cursor`, `limit`, ...) → `400 validation_failed`: there's no filtering or pagination yet, so a client never mistakes the whole Library for a filtered one. The query is checked before auth, so this holds without a Session too.
-- No valid Session (or an invalid API key) → `401 unauthorized`.
+- No valid Session → `401 unauthorized`; an invalid or expired API key → `401 api_key_invalid` or `401 api_key_expired`.
 - A valid API key → `403 forbidden`.
 
 ### `DELETE /items/:itemId`
@@ -261,7 +264,7 @@ DELETE /items/3b241101-e2bb-4255-8caf-4136c566a962
 - Success → `204 No Content` with an empty body; the Item is gone from `GET /items` at once.
 - An Item that doesn't exist, was already deleted, or belongs to another User → `404 not_found`, never 403, so the API doesn't reveal whose an Item is. Nothing is deleted, in the database or in Storage.
 - An `itemId` that isn't a uuid → `400 validation_failed`.
-- No valid Session (or an invalid API key) → `401 unauthorized`.
+- No valid Session → `401 unauthorized`; an invalid or expired API key → `401 api_key_invalid` or `401 api_key_expired`.
 - A valid API key → `403 forbidden`, and nothing is deleted.
 
 ## Tags
@@ -287,7 +290,7 @@ GET /tags
 ```
 
 - A User with no Tags → `200 OK` with `[]`.
-- No valid Session (or an invalid API key) → `401 unauthorized`.
+- No valid Session → `401 unauthorized`; an invalid or expired API key → `401 api_key_invalid` or `401 api_key_expired`.
 - A valid API key → `403 forbidden`.
 
 ### `POST /items/:itemId/tags`
@@ -312,7 +315,7 @@ POST /items/3b241101-e2bb-4255-8caf-4136c566a962/tags
 ]
 ```
 
-- No valid Session (or an invalid API key) → `401 unauthorized`.
+- No valid Session → `401 unauthorized`; an invalid or expired API key → `401 api_key_invalid` or `401 api_key_expired`.
 - A valid API key → `403 forbidden`, and nothing changes.
 - An `itemId` that isn't a uuid, or a `name` that isn't text or is over 200 characters as sent (`MAX_TAG_INPUT_LENGTH`, checked before slugifying, so a huge string is never processed) → `400 validation_failed` with the issues in `details`.
 - A name that's empty or over 50 characters once slugified → `400 validation_failed` with the message "A Tag name must be 1 to 50 characters of letters, digits, +, #, . or - (spaces become hyphens, other characters are dropped)" and no `details`, and no Tag is created.
@@ -348,7 +351,7 @@ DELETE /items/3b241101-e2bb-4255-8caf-4136c566a962/tags/0f1e2d3c-4b5a-4968-8776-
 ]
 ```
 
-- No valid Session (or an invalid API key) → `401 unauthorized`.
+- No valid Session → `401 unauthorized`; an invalid or expired API key → `401 api_key_invalid` or `401 api_key_expired`.
 - A valid API key → `403 forbidden`, and nothing changes.
 - An `itemId` or `tagId` that isn't a uuid → `400 validation_failed`.
 - An Item or Tag that doesn't exist or belongs to another User → `404 not_found`, never 403.
