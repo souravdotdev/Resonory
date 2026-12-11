@@ -92,15 +92,15 @@ describe("BetterAuthSessionProvider", () => {
   });
 
   it.each([
-    ["an invalid key", "INVALID_API_KEY", "invalid"],
-    ["a disabled key", "KEY_DISABLED", "invalid"],
-    ["an expired key", "KEY_EXPIRED", "expired"],
-  ] as const)("reports %s as a %s key failure, not a throw", async (_name, code, reason) => {
+    ["an invalid key", "INVALID_API_KEY", "API_KEY_INVALID"],
+    ["a disabled key", "KEY_DISABLED", "API_KEY_INVALID"],
+    ["an expired key", "KEY_EXPIRED", "API_KEY_EXPIRED"],
+  ] as const)("reports %s as the %s failure, not a throw", async (_name, code, failure) => {
     const auth = authThrowing(new APIError("UNAUTHORIZED", { message: "x", code }));
 
     await expect(new BetterAuthSessionProvider(auth).resolve(headers)).resolves.toEqual({
       kind: "key-refused",
-      reason,
+      code: failure,
     });
   });
 

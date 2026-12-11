@@ -130,7 +130,7 @@ describe("createAuth, with a real database (API key auth)", () => {
     });
     await expect(
       provider.resolve(new Headers({ "x-api-key": "not-a-real-key-at-all" })),
-    ).resolves.toEqual({ kind: "key-refused", reason: "invalid" });
+    ).resolves.toEqual({ kind: "key-refused", code: "API_KEY_INVALID" });
   });
 
   it("reports a deleted key as invalid", async () => {
@@ -142,7 +142,7 @@ describe("createAuth, with a real database (API key auth)", () => {
       new Headers({ "x-api-key": created.key }),
     );
 
-    expect(resolved).toEqual({ kind: "key-refused", reason: "invalid" });
+    expect(resolved).toEqual({ kind: "key-refused", code: "API_KEY_INVALID" });
   });
 
   it("does not cap a key at 10 requests a day", async () => {
@@ -191,7 +191,7 @@ describe("createAuth, with a real database (API key auth)", () => {
       new Headers({ "x-api-key": created.key }),
     );
 
-    expect(resolved).toEqual({ kind: "key-refused", reason: "expired" });
+    expect(resolved).toEqual({ kind: "key-refused", code: "API_KEY_EXPIRED" });
   });
 
   it("refuses an expired key as expired once, then deletes it: invalid after, and the slot is free", async () => {
@@ -205,8 +205,14 @@ describe("createAuth, with a real database (API key auth)", () => {
     const headers = new Headers({ "x-api-key": created.key });
     const sessions = new BetterAuthSessionProvider(auth);
 
-    expect(await sessions.resolve(headers)).toEqual({ kind: "key-refused", reason: "expired" });
-    expect(await sessions.resolve(headers)).toEqual({ kind: "key-refused", reason: "invalid" });
+    expect(await sessions.resolve(headers)).toEqual({
+      kind: "key-refused",
+      code: "API_KEY_EXPIRED",
+    });
+    expect(await sessions.resolve(headers)).toEqual({
+      kind: "key-refused",
+      code: "API_KEY_INVALID",
+    });
     const left = await db
       .select()
       .from(schema.apiKeys)

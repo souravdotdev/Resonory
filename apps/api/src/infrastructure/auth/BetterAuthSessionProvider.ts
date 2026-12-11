@@ -40,9 +40,9 @@ export class BetterAuthSessionProvider implements ISessionProvider {
     const session = await this.auth.api.getSession({ headers }).catch((error: unknown) => {
       if (!(error instanceof APIError)) throw error;
       const code = (error.body as { code?: string } | undefined)?.code;
-      if (code === "KEY_EXPIRED") return { kind: "key-refused", reason: "expired" } as const;
+      if (code === "KEY_EXPIRED") return { kind: "key-refused", code: "API_KEY_EXPIRED" } as const;
       if (code === "INVALID_API_KEY" || code === "KEY_DISABLED") {
-        return { kind: "key-refused", reason: "invalid" } as const;
+        return { kind: "key-refused", code: "API_KEY_INVALID" } as const;
       }
       return null;
     });

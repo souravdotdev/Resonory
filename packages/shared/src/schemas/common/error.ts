@@ -20,6 +20,17 @@ export const ErrorCodeSchema = z.enum([
 
 export type ErrorCode = z.infer<typeof ErrorCodeSchema>;
 
+/** The 401 codes that say the API key itself no longer works, so the User should make a new one. */
+export const API_KEY_FAILURE_CODES = [
+  "api_key_invalid",
+  "api_key_expired",
+] as const satisfies ErrorCode[];
+
+/** Whether an error code says the API key itself no longer works. */
+export function isApiKeyFailureCode(code: string): boolean {
+  return (API_KEY_FAILURE_CODES as readonly string[]).includes(code);
+}
+
 /** The one envelope every API error is sent in. */
 export const ErrorResponseSchema = z.object({
   error: z.object({

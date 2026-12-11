@@ -94,7 +94,12 @@ const sessionsReturning = (
 ): ISessionProvider => ({
   resolve: vi.fn(async (headers: Headers): Promise<SessionResolution> => {
     if (found === null) return { kind: "none" };
-    if ("keyFailure" in found) return { kind: "key-refused", reason: found.keyFailure };
+    if ("keyFailure" in found) {
+      return {
+        kind: "key-refused",
+        code: found.keyFailure === "expired" ? "API_KEY_EXPIRED" : "API_KEY_INVALID",
+      };
+    }
     return {
       kind: "signed-in",
       user: found,

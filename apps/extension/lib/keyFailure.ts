@@ -1,4 +1,4 @@
-import { ErrorResponseSchema } from "@resonory/shared/schemas/common";
+import { ErrorResponseSchema, isApiKeyFailureCode } from "@resonory/shared/schemas/common";
 
 /**
  * Whether the API refused a save because the API key is revoked, unknown or
@@ -9,8 +9,7 @@ export async function isKeyFailure(response: Pick<Response, "json">): Promise<bo
   try {
     const parsed = ErrorResponseSchema.safeParse(await response.json());
     if (!parsed.success) return false;
-    const { code } = parsed.data.error;
-    return code === "api_key_invalid" || code === "api_key_expired";
+    return isApiKeyFailureCode(parsed.data.error.code);
   } catch {
     return false;
   }

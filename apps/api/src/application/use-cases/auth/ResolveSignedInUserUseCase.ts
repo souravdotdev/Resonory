@@ -28,9 +28,7 @@ export class ResolveSignedInUserUseCase {
     const resolution = await this.sessions.resolve(input.headers);
     if (resolution.kind === "none") throw new UnauthorizedError();
     if (resolution.kind === "key-refused") {
-      throw resolution.reason === "expired"
-        ? new UnauthorizedError("API key expired", "API_KEY_EXPIRED")
-        : new UnauthorizedError("API key invalid", "API_KEY_INVALID");
+      throw new UnauthorizedError("API key refused", resolution.code);
     }
     if (isDeleted(resolution.user)) throw new UnauthorizedError();
     return { user: resolution.user, apiKeyId: resolution.apiKeyId };

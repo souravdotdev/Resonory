@@ -12,6 +12,9 @@ export type AppErrorCode =
   | "USER_PERMANENTLY_DELETED"
   | "USER_TAG_LIMIT";
 
+/** The codes that say an API key was refused: unknown, disabled or revoked, or past its expiry. */
+export type ApiKeyFailureCode = Extract<AppErrorCode, "API_KEY_INVALID" | "API_KEY_EXPIRED">;
+
 /**
  * The base of every domain error: a message for logs and a code for callers.
  * It carries no HTTP status; `interface/middleware/error.middleware.ts` maps codes to responses.

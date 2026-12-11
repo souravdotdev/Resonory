@@ -152,7 +152,7 @@ describe("BetterAuthApiKeyProvider, with a real database", () => {
       new Headers({ "x-api-key": created.key }),
     );
     // A deleted key is unknown to the library, so it is refused as invalid, never as expired.
-    expect(resolved).toEqual({ kind: "key-refused", reason: "invalid" });
+    expect(resolved).toEqual({ kind: "key-refused", code: "API_KEY_INVALID" });
   });
 
   it("will not revoke another User's key", async () => {

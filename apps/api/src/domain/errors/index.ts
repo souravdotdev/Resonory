@@ -1,4 +1,4 @@
-export { AppError, type AppErrorCode } from "./AppError";
+export { AppError, type ApiKeyFailureCode, type AppErrorCode } from "./AppError";
 export { ConflictError } from "./ConflictError";
 export { ForbiddenError } from "./ForbiddenError";
 export { InvalidTagNameError } from "./InvalidTagNameError";

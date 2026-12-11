@@ -62,19 +62,19 @@ describe("ResolveSignedInUserUseCase", () => {
     await expect(useCase.execute({ headers })).rejects.toBeInstanceOf(UnauthorizedError);
   });
 
-  it.each([
-    ["invalid", "API_KEY_INVALID"],
-    ["expired", "API_KEY_EXPIRED"],
-  ] as const)("refuses a %s API key with the %s code", async (reason, code) => {
-    const useCase = new ResolveSignedInUserUseCase(
-      sessionsReturning({ kind: "key-refused", reason }),
-    );
+  it.each(["API_KEY_INVALID", "API_KEY_EXPIRED"] as const)(
+    "refuses a request whose API key failed with %s, carrying that code",
+    async (code) => {
+      const useCase = new ResolveSignedInUserUseCase(
+        sessionsReturning({ kind: "key-refused", code }),
+      );
 
-    await expect(useCase.execute({ headers })).rejects.toMatchObject({
-      name: "UnauthorizedError",
-      code,
-    });
-  });
+      await expect(useCase.execute({ headers })).rejects.toMatchObject({
+        name: "UnauthorizedError",
+        code,
+      });
+    },
+  );
 
   it("keeps the plain UNAUTHORIZED code when there is no Session", async () => {
     const useCase = new ResolveSignedInUserUseCase(sessionsReturning(none));

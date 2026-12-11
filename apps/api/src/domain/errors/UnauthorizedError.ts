@@ -1,4 +1,4 @@
-import { AppError } from "./AppError";
+import { AppError, type ApiKeyFailureCode } from "./AppError";
 
 /**
  * The request has no valid Session, or its Session belongs to a deleted User. Its
@@ -7,7 +7,7 @@ import { AppError } from "./AppError";
 export class UnauthorizedError extends AppError {
   constructor(
     message = "No valid Session",
-    code: "UNAUTHORIZED" | "API_KEY_INVALID" | "API_KEY_EXPIRED" = "UNAUTHORIZED",
+    code: "UNAUTHORIZED" | ApiKeyFailureCode = "UNAUTHORIZED",
   ) {
     super(message, code);
   }
