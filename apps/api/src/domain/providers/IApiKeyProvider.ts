@@ -1,0 +1,14 @@
+import type { ApiKey, CreatedApiKey } from "@/domain/entities/ApiKey";
+
+/**
+ * Makes, lists and deletes the keys the extension saves Items with. The auth library
+ * implements it; the rules about them (one per User, revoke only your own) live in the use cases.
+ */
+export interface IApiKeyProvider {
+  /** The User's keys, which the rules keep to at most one. */
+  listForUser(userId: string): Promise<ApiKey[]>;
+  /** Makes a key for the User that expires after a year and can only create Items. */
+  create(userId: string): Promise<CreatedApiKey>;
+  /** Deletes the User's key with this id; false when they have no such key. */
+  revoke(userId: string, keyId: string): Promise<boolean>;
+}

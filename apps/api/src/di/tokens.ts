@@ -13,6 +13,16 @@ export const TOKENS = {
   Auth: Symbol("Auth"),
   /** Finds the User behind a request's Session (`ISessionProvider`). */
   SessionProvider: Symbol("ISessionProvider"),
+  /** Makes, lists and deletes a User's API keys (`IApiKeyProvider`). */
+  ApiKeyProvider: Symbol("IApiKeyProvider"),
+  /** Makes the User's one API key; a conflict when they have one (`CreateApiKeyUseCase`). */
+  CreateApiKeyUseCase: Symbol("CreateApiKeyUseCase"),
+  /** The User's API key, for the Settings page (`ListApiKeysUseCase`). */
+  ListApiKeysUseCase: Symbol("ListApiKeysUseCase"),
+  /** Revokes the User's API key by deleting it (`RevokeApiKeyUseCase`). */
+  RevokeApiKeyUseCase: Symbol("RevokeApiKeyUseCase"),
+  /** Serves the `/api-keys` routes (`ApiKeysController`). */
+  ApiKeysController: Symbol("ApiKeysController"),
   /** The sign-in rules run before a Session is created (`AdmitSignInUseCase`). */
   AdmitSignInUseCase: Symbol("AdmitSignInUseCase"),
   /** Who is calling; refuses no Session or a deleted User (`ResolveSignedInUserUseCase`). */

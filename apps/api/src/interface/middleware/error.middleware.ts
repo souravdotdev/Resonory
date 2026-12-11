@@ -13,6 +13,7 @@ const clientErrors: Partial<Record<number, SafeError>> = {
   401: { code: "unauthorized", message: "You need to sign in to do that" },
   403: { code: "forbidden", message: "That isn't allowed with these credentials" },
   404: { code: "not_found", message: "That resource doesn't exist" },
+  409: { code: "conflict", message: "That clashes with what already exists" },
   429: { code: "rate_limited", message: "Too many requests, please try again later" },
 };
 // Domain codes that share a status but mean different things to a client get
@@ -47,6 +48,7 @@ const serverError: SafeError = {
 const statusOfCode: Record<AppErrorCode, number> = {
   INVALID_TAG_NAME: 400,
   NOT_FOUND: 404,
+  CONFLICT: 409,
   UNAUTHORIZED: 401,
   USER_PERMANENTLY_DELETED: 401,
   FORBIDDEN: 403,

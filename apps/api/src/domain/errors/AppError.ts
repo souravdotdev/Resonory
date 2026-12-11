@@ -1,5 +1,6 @@
 /** Every code a domain error can carry. The interface layer decides what each means over HTTP. */
 export type AppErrorCode =
+  | "CONFLICT"
   | "FORBIDDEN"
   | "INVALID_TAG_NAME"
   | "ITEM_TAG_LIMIT"
