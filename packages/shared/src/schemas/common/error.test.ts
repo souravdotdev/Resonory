@@ -5,6 +5,8 @@ describe("ErrorResponseSchema", () => {
   it.each([
     "validation_failed",
     "unauthorized",
+    "api_key_invalid",
+    "api_key_expired",
     "forbidden",
     "not_found",
     "item_tag_limit",

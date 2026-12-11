@@ -121,14 +121,26 @@ describe("createAuth, with a real database (API key auth)", () => {
     for (const key of listed.apiKeys) expect(key).not.toHaveProperty("key");
   });
 
-  it("rejects a request with a missing, malformed, or invalid API key header the same way an invalid Session is", async () => {
+  it("resolves no User for a missing or empty API key header, and reports an unknown key as invalid", async () => {
     const provider = new BetterAuthSessionProvider(auth);
 
     await expect(provider.resolve(new Headers())).resolves.toBeNull();
     await expect(provider.resolve(new Headers({ "x-api-key": "" }))).resolves.toBeNull();
     await expect(
       provider.resolve(new Headers({ "x-api-key": "not-a-real-key-at-all" })),
-    ).resolves.toBeNull();
+    ).resolves.toEqual({ keyFailure: "invalid" });
+  });
+
+  it("reports a deleted key as invalid", async () => {
+    const { cookie } = await seedSignedInUser();
+    const created = await auth.api.createApiKey({ headers: new Headers({ cookie }), body: {} });
+    await db.delete(schema.apiKeys).where(eq(schema.apiKeys.id, created.id));
+
+    const resolved = await new BetterAuthSessionProvider(auth).resolve(
+      new Headers({ "x-api-key": created.key }),
+    );
+
+    expect(resolved).toEqual({ keyFailure: "invalid" });
   });
 
   it("does not cap a key at 10 requests a day", async () => {
@@ -165,7 +177,7 @@ describe("createAuth, with a real database (API key auth)", () => {
     ).rejects.toThrow();
   });
 
-  it("stops resolving a key once it has expired", async () => {
+  it("reports a key as expired once it has expired", async () => {
     const { cookie } = await seedSignedInUser();
     const created = await auth.api.createApiKey({ headers: new Headers({ cookie }), body: {} });
     await db
@@ -177,7 +189,7 @@ describe("createAuth, with a real database (API key auth)", () => {
       new Headers({ "x-api-key": created.key }),
     );
 
-    expect(resolved).toBeNull();
+    expect(resolved).toEqual({ keyFailure: "expired" });
   });
 
   it("gives a created key only the create-Items permission", async () => {

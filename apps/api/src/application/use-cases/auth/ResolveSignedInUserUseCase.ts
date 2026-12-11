@@ -20,7 +20,13 @@ export class ResolveSignedInUserUseCase {
 
   async execute(input: ResolveSignedInUserInput): Promise<User> {
     const user = await this.sessions.resolve(input.headers);
-    if (user === null || isDeleted(user)) throw new UnauthorizedError();
+    if (user === null) throw new UnauthorizedError();
+    if ("keyFailure" in user) {
+      throw user.keyFailure === "expired"
+        ? new UnauthorizedError("API key expired", "API_KEY_EXPIRED")
+        : new UnauthorizedError("API key invalid", "API_KEY_INVALID");
+    }
+    if (isDeleted(user)) throw new UnauthorizedError();
     return user;
   }
 }

@@ -4,6 +4,9 @@ export const ErrorCodeSchema = z.enum([
   "validation_failed",
   "not_found",
   "unauthorized",
+  // 401s for an API key that is unknown, disabled or revoked, or past its expiry.
+  "api_key_invalid",
+  "api_key_expired",
   // Authenticated, but not in a way this route accepts (an API key on a web-Session-only route).
   "forbidden",
   // A 409 for what already exists, such as a second API key.
