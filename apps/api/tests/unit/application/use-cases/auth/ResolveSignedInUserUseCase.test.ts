@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { ResolveSignedInUserUseCase } from "@/application/use-cases/auth/ResolveSignedInUserUseCase";
 import type { User } from "@/domain/entities/User";
 import { UnauthorizedError } from "@/domain/errors";
-import type { ISessionProvider } from "@/domain/providers/ISessionProvider";
+import type { ISessionProvider, SessionResolution } from "@/domain/providers/ISessionProvider";
 
 // An active User; each test overrides only what it's about.
 const user = (overrides: Partial<User> = {}): User => ({
@@ -16,7 +16,7 @@ const user = (overrides: Partial<User> = {}): User => ({
   ...overrides,
 });
 
-const sessionsReturning = (found: User | null): ISessionProvider => ({
+const sessionsReturning = (found: SessionResolution): ISessionProvider => ({
   resolve: vi.fn(async () => found),
 });
 
@@ -44,5 +44,23 @@ describe("ResolveSignedInUserUseCase", () => {
     const useCase = new ResolveSignedInUserUseCase(sessionsReturning(deleted));
 
     await expect(useCase.execute({ headers })).rejects.toBeInstanceOf(UnauthorizedError);
+  });
+
+  it.each([
+    ["invalid", "API_KEY_INVALID"],
+    ["expired", "API_KEY_EXPIRED"],
+  ] as const)("refuses a %s API key with the %s code", async (reason, code) => {
+    const useCase = new ResolveSignedInUserUseCase(sessionsReturning({ keyFailure: reason }));
+
+    await expect(useCase.execute({ headers })).rejects.toMatchObject({
+      name: "UnauthorizedError",
+      code,
+    });
+  });
+
+  it("keeps the plain UNAUTHORIZED code when there is no Session", async () => {
+    const useCase = new ResolveSignedInUserUseCase(sessionsReturning(null));
+
+    await expect(useCase.execute({ headers })).rejects.toMatchObject({ code: "UNAUTHORIZED" });
   });
 });

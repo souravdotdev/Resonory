@@ -19,6 +19,14 @@ const clientErrors: Partial<Record<number, SafeError>> = {
 // their own code and message, chosen ahead of the status's. A code can also keep
 // the status's client code and only say what the client can fix (the Tag name rule).
 const clientErrorsByCode: Partial<Record<AppErrorCode, SafeError>> = {
+  API_KEY_INVALID: {
+    code: "api_key_invalid",
+    message: "That API key doesn't work, make a new one in Settings",
+  },
+  API_KEY_EXPIRED: {
+    code: "api_key_expired",
+    message: "That API key has expired, make a new one in Settings",
+  },
   INVALID_TAG_NAME: {
     code: "validation_failed",
     message:
@@ -45,6 +53,8 @@ const serverError: SafeError = {
 
 // The HTTP meaning of each domain error code; 5xx codes are logged and sent as `internal`.
 const statusOfCode: Record<AppErrorCode, number> = {
+  API_KEY_EXPIRED: 401,
+  API_KEY_INVALID: 401,
   INVALID_TAG_NAME: 400,
   NOT_FOUND: 404,
   UNAUTHORIZED: 401,

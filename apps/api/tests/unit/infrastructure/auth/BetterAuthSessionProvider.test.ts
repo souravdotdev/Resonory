@@ -55,19 +55,33 @@ describe("BetterAuthSessionProvider", () => {
     });
   });
 
-  // Unlike a missing/malformed Session cookie, a present-but-invalid API key header
-  // makes Better Auth's getSession *throw* an APIError (spec #144) rather than
-  // answer null. That's normalized here to the same null every other case above
-  // already produces, so a bad API key is refused the same way (401, via
-  // ResolveSignedInUserUseCase) as a missing/invalid Session is today.
-  it("is null, not thrown, when Better Auth rejects an invalid API key header", async () => {
-    const auth: { api: SessionApi } = {
-      api: {
-        getSession: vi.fn(async () => {
-          throw new APIError("FORBIDDEN", { message: "Invalid API key.", code: "INVALID_API_KEY" });
-        }),
-      },
-    };
+  // Unlike a missing/malformed Session cookie, a present-but-bad API key header makes Better
+  // Auth's getSession *throw* an APIError (spec #144) rather than answer null. The provider
+  // reports why the key failed (spec #303) so the API can tell the User, instead of a plain null.
+  const authThrowing = (error: unknown): { api: SessionApi } => ({
+    api: {
+      getSession: vi.fn(async () => {
+        throw error;
+      }),
+    },
+  });
+
+  it.each([
+    ["an invalid key", "INVALID_API_KEY", "invalid"],
+    ["a disabled key", "KEY_DISABLED", "invalid"],
+    ["an expired key", "KEY_EXPIRED", "expired"],
+  ] as const)("reports %s as a %s key failure, not a throw", async (_name, code, reason) => {
+    const auth = authThrowing(new APIError("UNAUTHORIZED", { message: "x", code }));
+
+    await expect(new BetterAuthSessionProvider(auth).resolve(headers)).resolves.toEqual({
+      keyFailure: reason,
+    });
+  });
+
+  it("is null, not a key failure, for another Better Auth error such as a rate limit", async () => {
+    const auth = authThrowing(
+      new APIError("TOO_MANY_REQUESTS", { message: "x", code: "RATE_LIMITED" }),
+    );
 
     await expect(new BetterAuthSessionProvider(auth).resolve(headers)).resolves.toBeNull();
   });

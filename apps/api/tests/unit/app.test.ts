@@ -35,7 +35,7 @@ import {
   UserPermanentlyDeletedError,
 } from "@/domain/errors";
 import type { IQueueProvider } from "@/domain/providers/IQueueProvider";
-import type { ISessionProvider } from "@/domain/providers/ISessionProvider";
+import type { ISessionProvider, SessionResolution } from "@/domain/providers/ISessionProvider";
 import type { IThumbnailStore } from "@/domain/providers/IThumbnailStore";
 import type { IThumbnailUrlProvider } from "@/domain/providers/IThumbnailUrlProvider";
 import type { IItemRepository, NewItem } from "@/domain/repositories/IItemRepository";
@@ -76,7 +76,7 @@ const user = (overrides: Partial<User> = {}): User => ({
 });
 
 // A hand-written fake: the request's Session belongs to `found`, or there's none.
-const sessionsReturning = (found: User | null): ISessionProvider => ({
+const sessionsReturning = (found: SessionResolution): ISessionProvider => ({
   resolve: vi.fn(async () => found),
 });
 
@@ -389,6 +389,27 @@ describe("GET /me", () => {
     const app = await buildApp(testContainer(sessionsReturning(deleted)));
 
     const res = await app.inject({ method: "GET", url: "/me", headers: withSessionCookie });
+
+    expect(res.statusCode).toBe(401);
+    expect(ErrorResponseSchema.parse(res.json()).error.code).toBe("unauthorized");
+  });
+
+  it.each([
+    ["invalid", "api_key_invalid"],
+    ["expired", "api_key_expired"],
+  ] as const)("an %s API key is 401 with the %s code", async (reason, code) => {
+    const app = await buildApp(testContainer(sessionsReturning({ keyFailure: reason })));
+
+    const res = await app.inject({ method: "GET", url: "/me", headers: { "x-api-key": "resk_x" } });
+
+    expect(res.statusCode).toBe(401);
+    expect(ErrorResponseSchema.parse(res.json()).error.code).toBe(code);
+  });
+
+  it("is the plain 401 unauthorized when no API key or Session is sent", async () => {
+    const app = await buildApp(testContainer(sessionsReturning(null)));
+
+    const res = await app.inject({ method: "GET", url: "/me" });
 
     expect(res.statusCode).toBe(401);
     expect(ErrorResponseSchema.parse(res.json()).error.code).toBe("unauthorized");

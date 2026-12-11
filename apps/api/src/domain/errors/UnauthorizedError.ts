@@ -1,8 +1,14 @@
 import { AppError } from "./AppError";
 
-/** The request has no valid Session, or its Session belongs to a deleted User. */
+/**
+ * The request has no valid Session, or its Session belongs to a deleted User. Its
+ * code says more when an API key was refused (`API_KEY_INVALID`, `API_KEY_EXPIRED`).
+ */
 export class UnauthorizedError extends AppError {
-  constructor(message = "No valid Session") {
-    super(message, "UNAUTHORIZED");
+  constructor(
+    message = "No valid Session",
+    code: "UNAUTHORIZED" | "API_KEY_INVALID" | "API_KEY_EXPIRED" = "UNAUTHORIZED",
+  ) {
+    super(message, code);
   }
 }
