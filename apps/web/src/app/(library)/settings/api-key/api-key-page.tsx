@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ApiKey } from "@resonory/shared/schemas/auth";
-import { createApiKey, fetchApiKey } from "@/lib/api";
+import { ApiError, createApiKey, fetchApiKey } from "@/lib/api";
 import { tryFailure } from "@/lib/notify";
 import { endSessionOrFail } from "../../end-session-or-fail";
 import { useSession } from "../../session-gate";
@@ -22,7 +22,7 @@ type View =
 
 /**
  * Settings, "API key": the Guided setup for the User's key. It fetches whether they have one and, if so, its
- * start, when it was created and when it was last used (never the key itself: the API keeps only a hash),
+ * start, when it was created, when it expires and when it was last used (never the key itself: the API keeps only a hash),
  * creates a key on request and shows it once, and hands revoking to `GuidedSetup`. All of it runs in the
  * browser, where the Session cookie lives (ADR 0003). An ended Session goes to the gate, which signs the
  * User out; any other failure of the load is an error toast with a "Try again" action over a page with no
@@ -106,14 +106,26 @@ export function ApiKeyPage() {
             endSession();
           },
           () => {
-            createFailure.fail("We couldn't create your API key just now. Please try again.");
+            // The API refuses a second key (409): another tab or an earlier create made one. Nothing
+            // went wrong with this create, and the key that exists is not a lost one.
+            const alreadyHasKey = error instanceof ApiError && error.code === "conflict";
+            createFailure.fail(
+              alreadyHasKey
+                ? "You already have an API key. Revoke it under Manage to create a new one."
+                : "We couldn't create your API key just now. Please try again.",
+            );
             // The key may have been made although its answer never arrived. Look before offering Create
             // again, or a second key is made and the first can't be seen. A failed look changes nothing.
             fetchApiKey()
               .then(
                 (apiKey) => {
                   if (epoch.current !== started || apiKey === null) return;
-                  setView({ kind: "loaded", apiKey, revealedKey: null, valueLost: true });
+                  setView({
+                    kind: "loaded",
+                    apiKey,
+                    revealedKey: null,
+                    valueLost: !alreadyHasKey,
+                  });
                 },
                 () => {},
               )

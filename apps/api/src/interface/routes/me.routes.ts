@@ -9,7 +9,8 @@ export interface MeRoutesOptions {
   container: Container;
 }
 
-/** `GET /me`: who the signed-in User is. The web app uses it for the header and server-side checks. */
+/** `GET /me`: who the signed-in User is. The web app uses it for the header and server-side checks.
+ * An API key is refused with 403: a key may only create Items. */
 export const meRoutes: FastifyPluginAsyncZod<MeRoutesOptions> = async (app, { container }) => {
   // The container builds the controller; the route file never does.
   const meController = () => container.get<MeController>(TOKENS.MeController);

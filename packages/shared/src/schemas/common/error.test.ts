@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { ErrorResponseSchema } from "./index";
+import { ErrorResponseSchema, isApiKeyFailureCode } from "./index";
 
 describe("ErrorResponseSchema", () => {
   it.each([
     "validation_failed",
     "unauthorized",
+    "api_key_invalid",
+    "api_key_expired",
     "forbidden",
     "not_found",
     "item_tag_limit",
@@ -30,4 +32,17 @@ describe("ErrorResponseSchema", () => {
 
     expect(ErrorResponseSchema.safeParse(body).success).toBe(false);
   });
+});
+
+describe("isApiKeyFailureCode", () => {
+  it.each(["api_key_invalid", "api_key_expired"])("is true for %s", (code) => {
+    expect(isApiKeyFailureCode(code)).toBe(true);
+  });
+
+  it.each(["unauthorized", "forbidden", "conflict", "rate_limited", "teapot"])(
+    "is false for %s",
+    (code) => {
+      expect(isApiKeyFailureCode(code)).toBe(false);
+    },
+  );
 });

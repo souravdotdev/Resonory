@@ -33,5 +33,5 @@ One signed-in browser. A User can have several Sessions at once, and User deleti
 _Avoid_: Login, connection
 
 **API key**:
-A secret a User gives the browser extension so it can save Items for them without a Session. It can't manage Tags.
+A secret a User gives the browser extension so it can save Items for them without a Session. A User has at most one. It expires a year after it is created (the first request after that is refused as expired and deletes the key, so the User then has none), can only create Items (it can't read or delete them, or manage Tags), and is revoked by deleting it, after which it never works again.
 _Avoid_: Token, access key

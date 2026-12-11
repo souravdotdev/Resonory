@@ -62,14 +62,17 @@ Every API error is sent in one envelope (`ErrorResponseSchema` in `@resonory/sha
 | ------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `validation_failed` | 400    | The request doesn't match its schema. `details` lists each issue as `{ "path": "/url", "message": "Enter a valid http(s) link" }`. A Tag name that breaks the Tag name rule also uses it, with no `details` and a fixed message stating the rule (see [`POST /items/:itemId/tags`](#post-itemsitemidtags)). Other client errors (malformed JSON, an unsupported content type, ...) also use this code, with a fixed generic message. |
 | `unauthorized`      | 401    | The request isn't authenticated.                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `forbidden`         | 403    | The request is authenticated, but not in a way the route accepts: an API key on a [web-Session-only route](#web-session-only-routes).                                                                                                                                                                                                                                                                                                |
+| `api_key_invalid`   | 401    | The `x-api-key` header names a key that is unknown, revoked (deleted) or disabled. The extension tells the User to make a new key in Settings.                                                                                                                                                                                                                                                                                       |
+| `api_key_expired`   | 401    | The `x-api-key` header names a key past its one-year expiry, and only the first request after the expiry gets this: the auth library deletes the key then, so every later request is `api_key_invalid`. Same remedy as `api_key_invalid`.                                                                                                                                                                                            |
+| `forbidden`         | 403    | The request is authenticated, but not in a way the route accepts: an API key on a [web-Session-only route](#web-session-only-routes), or a key without the create-Items permission on `POST /items`.                                                                                                                                                                                                                                 |
 | `not_found`         | 404    | The route or resource doesn't exist.                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `conflict`          | 409    | The action clashes with what exists: creating an API key when the User already has one. See [`/api-keys`](#api-keys).                                                                                                                                                                                                                                                                                                                |
 | `item_tag_limit`    | 409    | Tagging an Item that already has its 20 Tags (the AI's count too) with a Tag that isn't on it yet. See [Tag limits](#tag-limits).                                                                                                                                                                                                                                                                                                    |
 | `user_tag_limit`    | 409    | Tagging an Item with a new Tag when the User already has 1,000 Tags. See [Tag limits](#tag-limits).                                                                                                                                                                                                                                                                                                                                  |
 | `rate_limited`      | 429    | The client went over the rate limit (100 requests a minute, see [Security](./security.md)).                                                                                                                                                                                                                                                                                                                                          |
 | `internal`          | 500    | Anything unexpected. The message is always generic: the real error is logged on the server and never sent to the client, so no stack traces, SQL or internal hostnames leak.                                                                                                                                                                                                                                                         |
 
-Use cases throw domain errors from `apps/api/src/domain/errors` (`AppError` and its subclasses), never HTTP errors. The error middleware maps each error's code to a status: `INVALID_TAG_NAME` → 400, `UNAUTHORIZED` and `USER_PERMANENTLY_DELETED` → 401, `FORBIDDEN` → 403, `NOT_FOUND` → 404, `ITEM_TAG_LIMIT` and `USER_TAG_LIMIT` → 409, `REPOSITORY_ERROR` → 500. Each is then sent with a fixed, safe envelope code and message: the domain code's own when it has one (`clientErrorsByCode`: the two Tag limits share 409 but get `item_tag_limit` and `user_tag_limit`; `INVALID_TAG_NAME` keeps `validation_failed` but gets a message stating the Tag name rule), otherwise its status's. A domain error's own message never reaches the client.
+Use cases throw domain errors from `apps/api/src/domain/errors` (`AppError` and its subclasses), never HTTP errors. The error middleware maps each error's code to a status: `INVALID_TAG_NAME` → 400, `UNAUTHORIZED` and `USER_PERMANENTLY_DELETED` → 401, `FORBIDDEN` → 403, `NOT_FOUND` → 404, `CONFLICT`, `ITEM_TAG_LIMIT` and `USER_TAG_LIMIT` → 409, `REPOSITORY_ERROR` → 500. Each is then sent with a fixed, safe envelope code and message: the domain code's own when it has one (`clientErrorsByCode`: `CONFLICT` takes its status's `conflict`; the two Tag limits share 409 but get `item_tag_limit` and `user_tag_limit`; `INVALID_TAG_NAME` keeps `validation_failed` but gets a message stating the Tag name rule), otherwise its status's. A domain error's own message never reaches the client.
 
 Example validation failure:
 
@@ -104,6 +107,10 @@ Three pieces, all in `apps/api`: Better Auth's own routes under `/api/auth/*` (s
 - `GET /api/auth/get-session` and `POST /api/auth/sign-out` read and end the current Session.
 - `GET /api/auth/ok` is a liveness check: `{ "ok": true }`.
 
+Better Auth's own `/api/auth/api-key/*` endpoints (create, list, delete, update, ...) are not reachable: `authRoutes` answers any request to them, in any spelling (case, percent-encoding, repeated slashes, dot segments), with `404 not_found` before it reaches Better Auth. Keys are managed only through [`/api-keys`](#api-keys), so a browser can't ask the library for a second key, a longer life or a wider scope.
+
+Any request to `/api/auth/*` that carries an `x-api-key` is refused with `403 forbidden` before it reaches Better Auth. `enableSessionForAPIKeys` would otherwise build a Session from the key on any of its endpoints, so a key could read its User (`get-session`), list their accounts or change them, though `GET /me` refuses it. A key belongs on `POST /items` only.
+
 They're rate-limited more strictly than the rest of the API (see [Security](./security.md#rate-limiting)).
 
 ### The auth middleware
@@ -111,6 +118,7 @@ They're rate-limited more strictly than the rest of the API (see [Security](./se
 Every protected route declares `preHandler: authMiddleware(container)` (`src/interface/middleware/auth.middleware.ts`) and its controller reads the caller with `signedInUser(request)`. No route parses identity headers itself. The middleware runs `ResolveSignedInUserUseCase`, which asks the `ISessionProvider` port for the User of the request's Session cookie (in production `BetterAuthSessionProvider`, which checks the `sessions` table on every request), then:
 
 - no valid Session (missing, expired, revoked or forged cookie) → `401 unauthorized`;
+- an API key that is unknown, revoked or disabled → `401 api_key_invalid`, and one past its expiry → `401 api_key_expired` for the first request that meets it (the auth library deletes an expired key then, so the next is `api_key_invalid`). The session provider reports why the key failed and the use case throws `UnauthorizedError` with that code ([Auth ADR 0002](./contexts/auth/adr/0002-one-api-key-per-user-with-a-year-of-life-and-create-only-scope.md)). A key failure that isn't about the key (the auth library's own rate limit, now off) stays a plain `unauthorized`;
 - a Session whose User has a deletion time → `401 unauthorized`, so a deleted User's old Sessions stop working;
 - otherwise the domain User is attached to the request and the route runs.
 
@@ -124,7 +132,7 @@ The web app's requests (`apps/web/src/lib/api.ts`) send the Session cookie with 
 
 ### Web-Session-only routes
 
-Better Auth turns a valid `x-api-key` header (the extension's) into a Session just as it does a cookie, so the auth middleware accepts both. Routes only the web app may call (today [`GET /items`](#get-items), [`DELETE /items/:itemId`](#delete-itemsitemid) and the [Tag routes](#tags)) declare `preHandler: sessionOnlyAuthMiddleware(container)` instead. It runs the same guard first, so a request with no Session, or an invalid key, still gets `401 unauthorized`; then a request carrying an `x-api-key` header is refused with `ForbiddenError`, sent as:
+Better Auth turns a valid `x-api-key` header (the extension's) into a Session just as it does a cookie, so the guard has to say whether a key may use a route, and `authMiddleware(container)` says no: it runs `ResolveSignedInUserUseCase` first, so a request with no Session, or an invalid key, still gets `401 unauthorized`; then a request carrying an `x-api-key` header is refused with `ForbiddenError`, sent as the response below. A route is open to a key only by naming the one scope the key may use, `authMiddleware(container, { apiKeyScope: CREATE_ITEMS })` (today only [`POST /items`](#post-items)), so a route written without thinking about keys is closed to them. Today the web app's Session alone may call [`GET /me`](#get-me), [`GET /items`](#get-items), [`DELETE /items/:itemId`](#delete-itemsitemid), the [Tag routes](#tags) and [`/api-keys`](#api-keys):
 
 ```json
 { "error": { "code": "forbidden", "message": "That isn't allowed with these credentials" } }
@@ -134,7 +142,7 @@ It looks at the header because Better Auth's api-key plugin uses the key over an
 
 ### `GET /me`
 
-The signed-in User, in `MeResponseSchema` (`@resonory/shared/schemas/auth`). Protected by the auth middleware. Served by `meRoutes` → `MeController` → `GetMeUseCase`, which turns the domain User into `MeOutput`.
+The signed-in User, in `MeResponseSchema` (`@resonory/shared/schemas/auth`). Only the web app's Session may call it (`authMiddleware(container)`, which refuses keys): a valid API key gets `403 forbidden`, since a key may only create Items. Served by `meRoutes` → `MeController` → `GetMeUseCase`, which turns the domain User into `MeOutput`.
 
 ```
 200 OK
@@ -149,11 +157,23 @@ The signed-in User, in `MeResponseSchema` (`@resonory/shared/schemas/auth`). Pro
 
 `avatarUrl` is null when the User has no Google photo. Without a valid Session it's `401 unauthorized`.
 
+### `/api-keys`
+
+The routes behind the Settings "API key" page, served by `apiKeysRoutes` (`src/interface/routes/apiKeys.routes.ts`) → `ApiKeysController` → `ListApiKeysUseCase`, `CreateApiKeyUseCase` and `RevokeApiKeyUseCase`, over the `IApiKeyProvider` port (`BetterAuthApiKeyProvider`). The rules are Auth ADR 0002's: a User holds at most one key, it expires a year after it is made (set by the server; the request cannot choose it), it can only create Items, and revoking deletes it. Only the web app's Session may call them: each declares `preHandler: authMiddleware(container)`, which refuses keys, so a request authenticated by an API key is `403 forbidden` (a leaked key cannot list, replace or revoke itself) and one with no valid Session is `401 unauthorized`. They keep the app-wide rate limit. The shapes are in `@resonory/shared/schemas/auth` (`ApiKeySchema`, `ListApiKeysResponseSchema`, `CreateApiKeyResponseSchema`, `RevokeApiKeyParamsSchema`). A key never carries a secret except in the create answer.
+
+- `GET /api-keys` → `200` `{ "apiKeys": [ { "id", "start", "createdAt", "lastRequest", "expiresAt" } ] }`: the signed-in User's key (an empty list when they have none; never anyone else's). `start` is the key's first characters (`resk_ab12`); `lastRequest` is null until it is used; `expiresAt` is an ISO time (a key past it stays listed until a request carrying it is refused, when the library deletes it and the list is empty; null only for a key made before keys expired, which the migration revoked).
+- `POST /api-keys` → `201` with the same fields plus `key`, the full raw key, which exists only in this answer (the API stores a hash). It takes no body; any body sent is ignored, and the User is always the Session's. While the User already has a key, including an expired one that no request has met yet (the library deletes it on the first request after expiry, which frees the slot), it is `409 conflict` and the existing key is untouched: revoke first.
+- `DELETE /api-keys/:keyId` → `204` with no body, after which a request carrying that key is refused with `401 api_key_invalid` and the User may create a new one. A key that isn't the User's, or is already revoked, is `404 not_found`, so nothing reveals whose a key is. The request has no body and so no JSON `Content-Type`.
+
+Create checks for a key first, and a unique index on the key's User (`api_keys_reference_id_unique`) backs the check, so two creates at the same instant leave one key: the loser's insert is refused and the adapter turns that into the same `409 conflict`.
+
 ## Items
 
 ### `POST /items`
 
 Saves a pasted URL as an Item for the signed-in User and answers straight away with its Item card, still Processing and with no Item type. Protected by the auth middleware — a Session cookie or (issue #143) an `x-api-key` header, resolved identically (see [Security](./security.md#authentication)). Served by `itemsRoutes` → `ItemsController` → `SaveItemUseCase`, which:
+
+A key is scoped: `preHandler: authMiddleware(container, { apiKeyScope: CREATE_ITEMS })`. A request authenticated by an `x-api-key` whose key lacks the create-Items permission is refused with `403 forbidden` before anything is stored; a key made through `/api-keys` always has it. A Session-cookie request is not asked for a scope. A route that names no scope refuses every key (see [Web-Session-only routes](#web-session-only-routes)).
 
 1. stores the Item through the `IItemRepository` port (`DrizzleItemRepository`): status `processing`, type null, the Source URL exactly as pasted after trimming. Source URLs aren't unique, so saving the same one twice creates two Items;
 2. enqueues its Processing through the `IQueueProvider` port (`BullMqQueueProvider`): a Process Item job with `{ itemId, userId, html, captions }` on the Item processing queue (see [Queue](./queue.md#captured-content-the-browser-extension-path));
@@ -183,6 +203,7 @@ POST /items
 **`captions`** (`CreateItemSchema`, optional): a YouTube video's plain caption text, read by the extension from the tab the User is watching ([Browser extension](./extension.md#youtube-captions)), at most 1 Mi characters (`MAX_CAPTIONS_LENGTH`). Additive like `html`, and carried unchanged through the enqueued job; the worker uses it as the Item's Text ahead of the page's, and only alongside captured `html`: captions without it are ignored (see [Queue](./queue.md#text)).
 
 - No valid Session or API key → `401 unauthorized`. The User always comes from the authenticated identity, never from the body.
+- An API key that has expired (a key lasts a year from when it was made) is not accepted, so the first request after the expiry is `401 api_key_expired`; an unknown or revoked key, or an expired one met before, → `401 api_key_invalid` (the library deletes an expired key on that first request). The plugin's own limit of 10 requests a day per key is off; only the 30 a minute below applies.
 - A missing URL, one that isn't `http`/`https`, or one over 2048 characters → `400 validation_failed` with the issue at `/url`.
 - Captured content over 5 Mi characters → `400 validation_failed` with the issue at `/html`. The route sets its own request-body limit (`CREATE_ITEM_BODY_LIMIT`, derived from the schema's caps: two bytes per character plus headroom), so an oversized capture reaches the schema instead of getting Fastify's 413 from its 1 MiB default. Captions over 1 Mi characters are the same `400`, at `/captions`.
 - More than 30 saves in a minute → `429 rate_limited`. `POST /items` replaces the app-wide 100 a minute with 30, counted per API key (`x-api-key`, hashed), or per client IP for a request without one, and every IP gets at most 60 a minute whatever keys it sends (see [Security](./security.md#rate-limiting)).
@@ -190,7 +211,7 @@ POST /items
 
 ### `GET /items`
 
-The signed-in User's Library: every Item they've saved, newest first, Processing and Failed ones included, as Item cards. Only the web app's Session may call it: it declares `preHandler: sessionOnlyAuthMiddleware(container)`, like the [Tag routes](#tags) (see [Web-Session-only routes](#web-session-only-routes)). It keeps the app-wide rate limit. Served by `itemsRoutes` → `ItemsController` → `ListItemsUseCase`, which:
+The signed-in User's Library: every Item they've saved, newest first, Processing and Failed ones included, as Item cards. Only the web app's Session may call it: it declares `preHandler: authMiddleware(container)`, which refuses keys, like the [Tag routes](#tags) (see [Web-Session-only routes](#web-session-only-routes)). It keeps the app-wide rate limit. Served by `itemsRoutes` → `ItemsController` → `ListItemsUseCase`, which:
 
 1. loads the User's Items through `IItemRepository.listForUser`, newest first (`created_at` descending, then id descending, so two saved at the same moment keep a stable order), over the `items_user_id_created_at_idx` index. Each comes as an `ItemSummary`, an Item without its Text: the select leaves out `extracted_text`, which can be long and which no card shows;
 2. loads every card's Tags in one query (`ITagRepository.listOnItems`), each with its Tag source, oldest link first, then by Tag name;
@@ -234,12 +255,12 @@ GET /items
 
 - A User with no Items → `200 OK` with `{ "items": [], "nextCursor": null }`.
 - Any query parameter (`q`, `tagId`, `cursor`, `limit`, ...) → `400 validation_failed`: there's no filtering or pagination yet, so a client never mistakes the whole Library for a filtered one. The query is checked before auth, so this holds without a Session too.
-- No valid Session (or an invalid API key) → `401 unauthorized`.
+- No valid Session → `401 unauthorized`; an invalid or expired API key → `401 api_key_invalid` or `401 api_key_expired`.
 - A valid API key → `403 forbidden`.
 
 ### `DELETE /items/:itemId`
 
-Item deletion: permanently deletes one of the signed-in User's Items, at any point, Processing included. The Item leaves their Library, and its Thumbnail, Text, Tag links and Rejected tags go with it; the User's Tags stay. There's no undo. Only the web app's Session may call it: it declares `preHandler: sessionOnlyAuthMiddleware(container)`, like [`GET /items`](#get-items), so the extension's API key can save Items but never delete them (see [Web-Session-only routes](#web-session-only-routes)). It keeps the app-wide rate limit. The path is validated by `DeleteItemParamsSchema` (an `itemId` that's a uuid). Served by `itemsRoutes` → `ItemsController` → `DeleteItemUseCase`, which:
+Item deletion: permanently deletes one of the signed-in User's Items, at any point, Processing included. The Item leaves their Library, and its Thumbnail, Text, Tag links and Rejected tags go with it; the User's Tags stay. There's no undo. Only the web app's Session may call it: it declares `preHandler: authMiddleware(container)`, which refuses keys, like [`GET /items`](#get-items), so the extension's API key can save Items but never delete them (see [Web-Session-only routes](#web-session-only-routes)). It keeps the app-wide rate limit. The path is validated by `DeleteItemParamsSchema` (an `itemId` that's a uuid). Served by `itemsRoutes` → `ItemsController` → `DeleteItemUseCase`, which:
 
 1. deletes the User's Item through `IItemRepository.delete(userId, itemId)`: one `DELETE ... WHERE id = ? AND user_id = ?`, returning whether it deleted a row. The `item_tags` and `rejected_item_tags` foreign keys cascade, so its Tag links and Rejected tags go in the same statement (see [Database](./database.md#item-deletion));
 2. throws `NotFoundError` if no row was deleted: the Item doesn't exist, was already deleted, or is another User's;
@@ -260,14 +281,14 @@ DELETE /items/3b241101-e2bb-4255-8caf-4136c566a962
 - Success → `204 No Content` with an empty body; the Item is gone from `GET /items` at once.
 - An Item that doesn't exist, was already deleted, or belongs to another User → `404 not_found`, never 403, so the API doesn't reveal whose an Item is. Nothing is deleted, in the database or in Storage.
 - An `itemId` that isn't a uuid → `400 validation_failed`.
-- No valid Session (or an invalid API key) → `401 unauthorized`.
+- No valid Session → `401 unauthorized`; an invalid or expired API key → `401 api_key_invalid` or `401 api_key_expired`.
 - A valid API key → `403 forbidden`, and nothing is deleted.
 
 ## Tags
 
 This section is the endpoint reference. For the feature as a whole (the rules and why, concurrency, what's not built yet), see [Tags](./tags.md).
 
-Tag routes are served by `tagsRoutes` (`src/interface/routes/tags.routes.ts`) → `TagsController`. Only the web app's Session may call them: each declares `preHandler: sessionOnlyAuthMiddleware(container)`, which runs the auth middleware and then refuses a request authenticated by an API key (see [Web-Session-only routes](#web-session-only-routes)). Tag names are slugs: a name is reduced by `slugifyTagName` (`src/domain/rules/tagName.ts`), and that slug is both stored and shown, so "Machine Learning", "machine learning" and "machine-learning" are the same Tag. Tags and their links live in the `tags` and `item_tags` tables, behind the `ITagRepository` port (`DrizzleTagRepository`).
+Tag routes are served by `tagsRoutes` (`src/interface/routes/tags.routes.ts`) → `TagsController`. Only the web app's Session may call them: each declares `preHandler: authMiddleware(container)`, which refuses a request authenticated by an API key (see [Web-Session-only routes](#web-session-only-routes)). Tag names are slugs: a name is reduced by `slugifyTagName` (`src/domain/rules/tagName.ts`), and that slug is both stored and shown, so "Machine Learning", "machine learning" and "machine-learning" are the same Tag. Tags and their links live in the `tags` and `item_tags` tables, behind the `ITagRepository` port (`DrizzleTagRepository`).
 
 ### `GET /tags`
 
@@ -286,7 +307,7 @@ GET /tags
 ```
 
 - A User with no Tags → `200 OK` with `[]`.
-- No valid Session (or an invalid API key) → `401 unauthorized`.
+- No valid Session → `401 unauthorized`; an invalid or expired API key → `401 api_key_invalid` or `401 api_key_expired`.
 - A valid API key → `403 forbidden`.
 
 ### `POST /items/:itemId/tags`
@@ -311,7 +332,7 @@ POST /items/3b241101-e2bb-4255-8caf-4136c566a962/tags
 ]
 ```
 
-- No valid Session (or an invalid API key) → `401 unauthorized`.
+- No valid Session → `401 unauthorized`; an invalid or expired API key → `401 api_key_invalid` or `401 api_key_expired`.
 - A valid API key → `403 forbidden`, and nothing changes.
 - An `itemId` that isn't a uuid, or a `name` that isn't text or is over 200 characters as sent (`MAX_TAG_INPUT_LENGTH`, checked before slugifying, so a huge string is never processed) → `400 validation_failed` with the issues in `details`.
 - A name that's empty or over 50 characters once slugified → `400 validation_failed` with the message "A Tag name must be 1 to 50 characters of letters, digits, +, #, . or - (spaces become hyphens, other characters are dropped)" and no `details`, and no Tag is created.
@@ -347,7 +368,7 @@ DELETE /items/3b241101-e2bb-4255-8caf-4136c566a962/tags/0f1e2d3c-4b5a-4968-8776-
 ]
 ```
 
-- No valid Session (or an invalid API key) → `401 unauthorized`.
+- No valid Session → `401 unauthorized`; an invalid or expired API key → `401 api_key_invalid` or `401 api_key_expired`.
 - A valid API key → `403 forbidden`, and nothing changes.
 - An `itemId` or `tagId` that isn't a uuid → `400 validation_failed`.
 - An Item or Tag that doesn't exist or belongs to another User → `404 not_found`, never 403.

@@ -226,6 +226,20 @@ describe("the production container", () => {
     SLOW_CONTAINER_TEST_TIMEOUT,
   );
 
+  it(
+    "wires the API key controller down to the Better Auth adapter",
+    async () => {
+      const { container, tokens } = await productionContainer(withoutStorage);
+      const { ApiKeysController } = await import("@/interface/controllers/ApiKeysController");
+      const { BetterAuthApiKeyProvider } =
+        await import("@/infrastructure/auth/BetterAuthApiKeyProvider");
+
+      expect(container.get(tokens.ApiKeysController)).toBeInstanceOf(ApiKeysController);
+      expect(container.get(tokens.ApiKeyProvider)).toBeInstanceOf(BetterAuthApiKeyProvider);
+    },
+    SLOW_CONTAINER_TEST_TIMEOUT,
+  );
+
   // Item deletion works with or without a Thumbnail store.
   it.each([
     ["with S3 configured", {}],

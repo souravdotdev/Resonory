@@ -109,6 +109,86 @@ describe("the /api/auth/* routes", () => {
     expect(await requests[0]!.text()).toBe("");
   });
 
+  // The API's own /api-keys routes enforce the key rules (one per User, a year's expiry, create-only
+  // scope), so the plugin's own endpoints, which a browser could call with its own options, never
+  // reach Better Auth. Spellings Better Auth might still route are refused too.
+  it.each([
+    ["POST", "/api/auth/api-key/create"],
+    ["GET", "/api/auth/api-key/list"],
+    ["POST", "/api/auth/api-key/delete"],
+    ["POST", "/api/auth/api-key/update"],
+    ["GET", "/api/auth/api-key/get?id=1"],
+    ["POST", "/api/auth/api-key/delete-all-expired-api-keys"],
+    ["POST", "/api/auth/API-KEY/create"],
+    ["POST", "/api/auth/api%2Dkey/create"],
+    ["POST", "/api/auth//api-key/create"],
+    ["POST", "/api/auth/x/../api-key/create"],
+    ["POST", "/api/auth/api-key"],
+  ])("refuse %s %s with a 404 and never reach Better Auth", async (method, url) => {
+    const { auth, requests } = fakeAuth();
+    const app = await appWith(auth);
+
+    const res = await app.inject({
+      method: method as "GET" | "POST",
+      url,
+      headers: { cookie: "better-auth.session_token=abc" },
+    });
+
+    expect(res.statusCode).toBe(404);
+    expect(ErrorResponseSchema.parse(res.json()).error.code).toBe("not_found");
+    expect(requests).toHaveLength(0);
+  });
+
+  // enableSessionForAPIKeys builds a Session from x-api-key for any Better Auth endpoint, so a key
+  // would otherwise read its User (get-session), list their accounts or update them here, though
+  // GET /me refuses it. A key belongs on /items only.
+  it.each([
+    ["GET", "/api/auth/get-session"],
+    ["GET", "/api/auth/list-accounts"],
+    ["POST", "/api/auth/update-user"],
+    ["POST", "/api/auth/sign-out"],
+  ])(
+    "refuse %s %s with a 403 for a request carrying an API key, never reaching Better Auth",
+    async (method, url) => {
+      const { auth, requests } = fakeAuth();
+      const app = await appWith(auth);
+
+      const res = await app.inject({
+        method: method as "GET" | "POST",
+        url,
+        headers: { "x-api-key": "resk_valid" },
+      });
+
+      expect(res.statusCode).toBe(403);
+      expect(ErrorResponseSchema.parse(res.json()).error.code).toBe("forbidden");
+      expect(requests).toHaveLength(0);
+    },
+  );
+
+  it("still hand Better Auth a request with no API key, a blank one included", async () => {
+    const { auth, requests } = fakeAuth();
+    const app = await appWith(auth);
+
+    const res = await app.inject({
+      method: "GET",
+      url: "/api/auth/get-session",
+      headers: { "x-api-key": "", cookie: "better-auth.session_token=abc" },
+    });
+
+    expect(res.statusCode).toBe(200);
+    expect(requests).toHaveLength(1);
+  });
+
+  it("still hand Better Auth other routes that merely start like the key routes", async () => {
+    const { auth, requests } = fakeAuth();
+    const app = await appWith(auth);
+
+    const res = await app.inject({ method: "GET", url: "/api/auth/api-keyboard" });
+
+    expect(res.statusCode).toBe(200);
+    expect(requests).toHaveLength(1);
+  });
+
   it("send back Better Auth's status, headers and body", async () => {
     const { auth } = fakeAuth(
       () =>

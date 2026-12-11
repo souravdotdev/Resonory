@@ -1,5 +1,8 @@
 /** Every code a domain error can carry. The interface layer decides what each means over HTTP. */
 export type AppErrorCode =
+  | "API_KEY_EXPIRED"
+  | "API_KEY_INVALID"
+  | "CONFLICT"
   | "FORBIDDEN"
   | "INVALID_TAG_NAME"
   | "ITEM_TAG_LIMIT"
@@ -8,6 +11,9 @@ export type AppErrorCode =
   | "UNAUTHORIZED"
   | "USER_PERMANENTLY_DELETED"
   | "USER_TAG_LIMIT";
+
+/** The codes that say an API key was refused: unknown, disabled or revoked, or past its expiry. */
+export type ApiKeyFailureCode = Extract<AppErrorCode, "API_KEY_INVALID" | "API_KEY_EXPIRED">;
 
 /**
  * The base of every domain error: a message for logs and a code for callers.

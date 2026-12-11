@@ -92,6 +92,20 @@
       "when": 1795099496020,
       "tag": "0012_add_items_processing_created_at_index",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796969610249,
+      "tag": "0013_revoke_all_api_keys",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796970901733,
+      "tag": "0014_one_api_key_per_user",
+      "breakpoints": true
     }
   ]
 }

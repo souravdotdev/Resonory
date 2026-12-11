@@ -2,11 +2,12 @@ import { defineBackground } from "wxt/utils/define-background";
 import { browser } from "wxt/browser";
 import { watchActionPopup } from "../lib/actionPopup";
 import { getStoredApiKey } from "../lib/apiKeyStorage";
-import { showFailureBadge, showSuccessBadge } from "../lib/badge";
+import { showFailureBadge, showKeyFailureBadge, showSuccessBadge } from "../lib/badge";
 import { captureCaptions } from "../lib/captureCaptions";
 import { capturedHtml, type CapturedDocument } from "../lib/capturedHtml";
 import { capturePage } from "../lib/capturePage";
 import { buildCreateItemRequest } from "../lib/createItemRequest";
+import { isKeyFailure } from "../lib/keyFailure";
 import { API_BASE_URL } from "../lib/config";
 
 /**
@@ -53,7 +54,8 @@ async function saveActiveTab(tab: { id?: number }): Promise<void> {
     });
 
     if (!response.ok) {
-      await showFailureBadge();
+      if (await isKeyFailure(response)) await showKeyFailureBadge();
+      else await showFailureBadge();
       return;
     }
 

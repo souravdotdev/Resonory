@@ -121,13 +121,109 @@ describe("createAuth, with a real database (API key auth)", () => {
     for (const key of listed.apiKeys) expect(key).not.toHaveProperty("key");
   });
 
-  it("rejects a request with a missing, malformed, or invalid API key header the same way an invalid Session is", async () => {
+  it("resolves no User for a missing or empty API key header, and reports an unknown key as invalid", async () => {
     const provider = new BetterAuthSessionProvider(auth);
 
-    await expect(provider.resolve(new Headers())).resolves.toBeNull();
-    await expect(provider.resolve(new Headers({ "x-api-key": "" }))).resolves.toBeNull();
+    await expect(provider.resolve(new Headers())).resolves.toEqual({ kind: "none" });
+    await expect(provider.resolve(new Headers({ "x-api-key": "" }))).resolves.toEqual({
+      kind: "none",
+    });
     await expect(
       provider.resolve(new Headers({ "x-api-key": "not-a-real-key-at-all" })),
-    ).resolves.toBeNull();
+    ).resolves.toEqual({ kind: "key-refused", code: "API_KEY_INVALID" });
+  });
+
+  it("reports a deleted key as invalid", async () => {
+    const { cookie } = await seedSignedInUser();
+    const created = await auth.api.createApiKey({ headers: new Headers({ cookie }), body: {} });
+    await db.delete(schema.apiKeys).where(eq(schema.apiKeys.id, created.id));
+
+    const resolved = await new BetterAuthSessionProvider(auth).resolve(
+      new Headers({ "x-api-key": created.key }),
+    );
+
+    expect(resolved).toEqual({ kind: "key-refused", code: "API_KEY_INVALID" });
+  });
+
+  it("does not cap a key at 10 requests a day", async () => {
+    const { cookie } = await seedSignedInUser();
+    const created = await auth.api.createApiKey({ headers: new Headers({ cookie }), body: {} });
+
+    for (let request = 1; request <= 12; request++) {
+      const session = await auth.api.getSession({
+        headers: new Headers({ "x-api-key": created.key }),
+      });
+      expect(session, `request ${request}`).not.toBeNull();
+    }
+  });
+
+  it("expires a created key a year after it was made", async () => {
+    const { cookie } = await seedSignedInUser();
+    const before = Date.now();
+    const created = await auth.api.createApiKey({ headers: new Headers({ cookie }), body: {} });
+
+    const year = 365 * 24 * 60 * 60 * 1000;
+    const expiresAt = created.expiresAt?.getTime();
+    expect(expiresAt).toBeGreaterThanOrEqual(before + year);
+    expect(expiresAt).toBeLessThanOrEqual(Date.now() + year);
+  });
+
+  it("ignores an expiry the caller asks for", async () => {
+    const { cookie } = await seedSignedInUser();
+
+    await expect(
+      auth.api.createApiKey({
+        headers: new Headers({ cookie }),
+        body: { expiresIn: 60 * 60 * 24 * 400 },
+      }),
+    ).rejects.toThrow();
+  });
+
+  it("reports a key as expired once it has expired", async () => {
+    const { cookie } = await seedSignedInUser();
+    const created = await auth.api.createApiKey({ headers: new Headers({ cookie }), body: {} });
+    await db
+      .update(schema.apiKeys)
+      .set({ expiresAt: new Date(Date.now() - 1000) })
+      .where(eq(schema.apiKeys.id, created.id));
+
+    const resolved = await new BetterAuthSessionProvider(auth).resolve(
+      new Headers({ "x-api-key": created.key }),
+    );
+
+    expect(resolved).toEqual({ kind: "key-refused", code: "API_KEY_EXPIRED" });
+  });
+
+  it("refuses an expired key as expired once, then deletes it: invalid after, and the slot is free", async () => {
+    // The api-key plugin deletes an expired key on the first request that meets it (Auth ADR 0002).
+    const { user, cookie } = await seedSignedInUser();
+    const created = await auth.api.createApiKey({ headers: new Headers({ cookie }), body: {} });
+    await db
+      .update(schema.apiKeys)
+      .set({ expiresAt: new Date(Date.now() - 1000) })
+      .where(eq(schema.apiKeys.id, created.id));
+    const headers = new Headers({ "x-api-key": created.key });
+    const sessions = new BetterAuthSessionProvider(auth);
+
+    expect(await sessions.resolve(headers)).toEqual({
+      kind: "key-refused",
+      code: "API_KEY_EXPIRED",
+    });
+    expect(await sessions.resolve(headers)).toEqual({
+      kind: "key-refused",
+      code: "API_KEY_INVALID",
+    });
+    const left = await db
+      .select()
+      .from(schema.apiKeys)
+      .where(eq(schema.apiKeys.referenceId, user.id));
+    expect(left).toEqual([]);
+  });
+
+  it("gives a created key only the create-Items permission", async () => {
+    const { cookie } = await seedSignedInUser();
+    const created = await auth.api.createApiKey({ headers: new Headers({ cookie }), body: {} });
+
+    expect(created.permissions).toEqual({ items: ["create"] });
   });
 });

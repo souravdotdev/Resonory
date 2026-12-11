@@ -9,18 +9,28 @@ export interface ResolveSignedInUserInput {
   headers: Headers;
 }
 
+export interface ResolveSignedInUserOutput {
+  user: User;
+  /** The API key that signed the request in; null for a Session cookie. */
+  apiKeyId: string | null;
+}
+
 /**
- * Who is calling: the User of the request's Session. No valid Session, or a
- * deleted User's old Session, is refused with `UnauthorizedError`, so a deleted
- * User is refused everywhere (Auth ADR 0001).
+ * Who is calling: the User of the request's Session, and the API key that signed the request
+ * in when one did. No valid Session, or a deleted User's old Session, is refused with
+ * `UnauthorizedError`, so a deleted User is refused everywhere (Auth ADR 0001).
  */
 @injectable()
 export class ResolveSignedInUserUseCase {
   constructor(@inject(TOKENS.SessionProvider) private readonly sessions: ISessionProvider) {}
 
-  async execute(input: ResolveSignedInUserInput): Promise<User> {
-    const user = await this.sessions.resolve(input.headers);
-    if (user === null || isDeleted(user)) throw new UnauthorizedError();
-    return user;
+  async execute(input: ResolveSignedInUserInput): Promise<ResolveSignedInUserOutput> {
+    const resolution = await this.sessions.resolve(input.headers);
+    if (resolution.kind === "none") throw new UnauthorizedError();
+    if (resolution.kind === "key-refused") {
+      throw new UnauthorizedError("API key refused", resolution.code);
+    }
+    if (isDeleted(resolution.user)) throw new UnauthorizedError();
+    return { user: resolution.user, apiKeyId: resolution.apiKeyId };
   }
 }

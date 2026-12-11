@@ -11,6 +11,7 @@ import {
 import { TOKENS } from "@/di/tokens";
 import type { Env } from "@/env";
 import { registerErrorMiddleware } from "@/interface/middleware/error.middleware";
+import { apiKeysRoutes } from "@/interface/routes/apiKeys.routes";
 import { authRoutes } from "@/interface/routes/auth.routes";
 import { itemsRoutes } from "@/interface/routes/items.routes";
 import { meRoutes } from "@/interface/routes/me.routes";
@@ -63,6 +64,7 @@ export async function buildApp(container: Container, options: FastifyServerOptio
   app.get("/health", async () => ({ status: "ok" }));
   // Protected routes: each one runs authMiddleware before its handler.
   await app.register(meRoutes, { container });
+  await app.register(apiKeysRoutes, { container });
   await app.register(itemsRoutes, { container });
   await app.register(tagsRoutes, { container });
 
