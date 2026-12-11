@@ -1,0 +1,70 @@
+import { and, eq } from "drizzle-orm";
+import { inject, injectable } from "inversify";
+import { apiKeys } from "@resonory/db/schema";
+import { TOKENS } from "@/di/tokens";
+import type { ApiKey, CreatedApiKey } from "@/domain/entities/ApiKey";
+import type { IApiKeyProvider } from "@/domain/providers/IApiKeyProvider";
+import type { Database } from "@/infrastructure/database/Database";
+
+/** The one piece of Better Auth's server API this adapter uses. */
+export interface ApiKeyApi {
+  createApiKey(context: { body: { userId: string } }): Promise<{
+    id: string;
+    key: string;
+    start: string | null;
+    createdAt: Date;
+    lastRequest: Date | null;
+    expiresAt: Date | null;
+  }>;
+}
+
+// A key id is a uuid column; anything else can't be a key, and Postgres would throw on it.
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Better Auth's api-key plugin behind `IApiKeyProvider`. A key is created through the plugin
+ * with a body and no headers, so a call with no request may set what a browser may not (the
+ * User it belongs to); the plugin's configuration in `createAuth` gives it its one-year expiry
+ * and create-Items permission. The plugin's own list and delete endpoints need a Session, which
+ * a use case does not have, so those read and delete its `api_keys` rows directly (a revoked key
+ * is a deleted row, which is how the plugin itself revokes).
+ */
+@injectable()
+export class BetterAuthApiKeyProvider implements IApiKeyProvider {
+  constructor(
+    @inject(TOKENS.Auth) private readonly auth: { api: ApiKeyApi },
+    @inject(TOKENS.Database) private readonly db: Database,
+  ) {}
+
+  async listForUser(userId: string): Promise<ApiKey[]> {
+    const rows = await this.db.select().from(apiKeys).where(eq(apiKeys.referenceId, userId));
+    return rows.map(({ id, start, createdAt, lastRequest, expiresAt }) => ({
+      id,
+      start,
+      createdAt,
+      lastRequest,
+      expiresAt,
+    }));
+  }
+
+  async create(userId: string): Promise<CreatedApiKey> {
+    const created = await this.auth.api.createApiKey({ body: { userId } });
+    return {
+      id: created.id,
+      key: created.key,
+      start: created.start,
+      createdAt: created.createdAt,
+      lastRequest: created.lastRequest,
+      expiresAt: created.expiresAt,
+    };
+  }
+
+  async revoke(userId: string, keyId: string): Promise<boolean> {
+    if (!UUID.test(keyId)) return false;
+    const deleted = await this.db
+      .delete(apiKeys)
+      .where(and(eq(apiKeys.id, keyId), eq(apiKeys.referenceId, userId)))
+      .returning({ id: apiKeys.id });
+    return deleted.length > 0;
+  }
+}
