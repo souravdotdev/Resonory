@@ -20,7 +20,7 @@ const wire = {
   requestCount: 0,
   remaining: null,
   lastRequest: null,
-  expiresAt: null,
+  expiresAt: "2027-04-01T09:30:00.000Z",
   createdAt: "2026-04-01T09:30:00.000Z",
   updatedAt: "2026-04-01T09:30:00.000Z",
   permissions: null,
@@ -34,6 +34,7 @@ describe("ApiKeySchema", () => {
       start: "resk_a",
       createdAt: "2026-04-01T09:30:00.000Z",
       lastRequest: null,
+      expiresAt: "2027-04-01T09:30:00.000Z",
     });
   });
 
@@ -46,6 +47,7 @@ describe("ApiKeySchema", () => {
   it("strips everything but what the User may see", () => {
     expect(Object.keys(ApiKeySchema.parse(wire)).sort()).toEqual([
       "createdAt",
+      "expiresAt",
       "id",
       "lastRequest",
       "start",
@@ -54,6 +56,17 @@ describe("ApiKeySchema", () => {
 
   it("accepts a key whose start was not stored", () => {
     expect(ApiKeySchema.parse({ ...wire, start: null }).start).toBeNull();
+  });
+
+  it("accepts a key with no expiry (one made before keys expired)", () => {
+    expect(ApiKeySchema.parse({ ...wire, expiresAt: null }).expiresAt).toBeNull();
+  });
+
+  it("rejects a key with no expiry field, or one that isn't an ISO timestamp", () => {
+    const { expiresAt: _omitted, ...withoutExpiry } = wire;
+
+    expect(ApiKeySchema.safeParse(withoutExpiry).success).toBe(false);
+    expect(ApiKeySchema.safeParse({ ...wire, expiresAt: "next year" }).success).toBe(false);
   });
 
   it("rejects a created time that isn't an ISO timestamp", () => {
@@ -80,6 +93,7 @@ describe("CreateApiKeyResponseSchema", () => {
       start: "resk_a",
       createdAt: "2026-04-01T09:30:00.000Z",
       lastRequest: null,
+      expiresAt: "2027-04-01T09:30:00.000Z",
       key: "resk_example_key",
     });
   });
