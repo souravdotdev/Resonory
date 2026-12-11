@@ -11,6 +11,7 @@ const { browserMock } = vi.hoisted(() => ({
       setPopup: vi.fn().mockResolvedValue(undefined),
       setBadgeBackgroundColor: vi.fn().mockResolvedValue(undefined),
       setBadgeText: vi.fn().mockResolvedValue(undefined),
+      setTitle: vi.fn().mockResolvedValue(undefined),
     },
     runtime: {
       getURL: vi.fn((path: string) => `chrome-extension://test-id${path}`),
@@ -129,6 +130,67 @@ describe("background entrypoint", () => {
     });
 
     vi.unstubAllGlobals();
+  });
+
+  describe("when the API refuses the key", () => {
+    const clickWithResponse = async (response: unknown) => {
+      browserMock.storage.local.get.mockResolvedValue({ resonory_api_key: "resk_old" });
+      browserMock.scripting.executeScript.mockResolvedValue([
+        { result: { url: "https://example.com", head: "<head></head>", body: "<body></body>" } },
+      ]);
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response));
+      const background = await import("../entrypoints/background");
+      background.default.main?.();
+      onClickedListener?.({ id: 7 });
+    };
+    const refusal = (code: string) => ({
+      ok: false,
+      status: 401,
+      json: async () => ({ error: { code, message: "x" } }),
+    });
+
+    it.each(["api_key_invalid", "api_key_expired"])(
+      "tells the User to make a new key in Settings on %s",
+      async (code) => {
+        await clickWithResponse(refusal(code));
+
+        await vi.waitFor(() => {
+          expect(browserMock.action.setTitle).toHaveBeenCalledWith({
+            title: "Key no longer works, make a new one in Settings",
+          });
+        });
+        expect(browserMock.action.setBadgeText).toHaveBeenCalledWith({ text: "!" });
+        vi.unstubAllGlobals();
+      },
+    );
+
+    it("keeps the generic failure for any other refusal, even a plain 401", async () => {
+      await clickWithResponse(refusal("unauthorized"));
+
+      await vi.waitFor(() => {
+        expect(browserMock.action.setBadgeText).toHaveBeenCalledWith({ text: "!" });
+      });
+      expect(browserMock.action.setTitle).not.toHaveBeenCalledWith({
+        title: "Key no longer works, make a new one in Settings",
+      });
+      vi.unstubAllGlobals();
+    });
+
+    it("keeps the generic failure when the refusal has no readable body", async () => {
+      await clickWithResponse({
+        ok: false,
+        status: 502,
+        json: async () => {
+          throw new SyntaxError("not json");
+        },
+      });
+
+      await vi.waitFor(() => {
+        expect(browserMock.action.setBadgeText).toHaveBeenCalledWith({ text: "!" });
+      });
+      expect(browserMock.action.setTitle).toHaveBeenCalledWith({ title: "" });
+      vi.unstubAllGlobals();
+    });
   });
 
   describe("on a YouTube video", () => {
