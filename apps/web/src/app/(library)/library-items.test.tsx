@@ -595,6 +595,34 @@ describe("LibraryItems", () => {
         expect(screen.getByText("Cccc")).toBeTruthy();
       });
 
+      it("still takes a card's error toast away when a search hides the card after a delete elsewhere re-dealt it", async () => {
+        inTwoColumns();
+        fetchMock.mockResolvedValueOnce(envelope(500, "internal", "Something broke on our side"));
+        await show(
+          card({ title: "Aaaa" }),
+          card({ title: "Bbbb" }),
+          card({ title: "Cccc" }),
+          card({ title: "Dddd" }),
+        );
+        const stuck = await chooseDelete("Cccc");
+        await stuck.person.click(confirmButton(stuck.dialog));
+        await toastsSettleTo(["Something broke on our side"]);
+        await stuck.person.click(within(stuck.dialog).getByRole("button", { name: "Cancel" }));
+        // Cccc is remounted when Aaaa goes and the columns are dealt again.
+        fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
+        const fine = await chooseDelete("Aaaa");
+        await fine.person.click(confirmButton(fine.dialog));
+        await waitFor(() => expect(screen.queryByText("Aaaa")).toBeNull());
+
+        await userEvent.type(
+          screen.getByRole("searchbox", { name: "Search your Library" }),
+          "Bbbb",
+        );
+
+        await waitFor(() => expect(screen.queryByText("Cccc")).toBeNull());
+        await toastsSettleTo([]);
+      });
+
       it("takes a card's error toast away when the card leaves the screen another way, such as a search that hides it", async () => {
         fetchMock.mockResolvedValueOnce(envelope(500, "internal", "Something broke on our side"));
         await show(card({ title: "Stuck" }), card({ title: "Other" }));

@@ -40,6 +40,18 @@ describe("tryFailure", () => {
     await toastsGone();
   });
 
+  it("lets a second failure for the same base clear the toast the first one left on screen", async () => {
+    render(<Toaster />);
+    const first = tryFailure("same-base");
+    first.begin();
+    first.fail("It failed");
+    await waitFor(() => expect(toastTexts()).toEqual(["It failed"]));
+
+    tryFailure("same-base").clear();
+
+    await toastsGone();
+  });
+
   // The regression this exists for: a retry that fails about as fast as a local API answers (here 20ms,
   // inside the window in which sonner is still removing the last try's toast) must still show its toast.
   it.each([0, 8, 16, 20, 24, 28, 40])(
