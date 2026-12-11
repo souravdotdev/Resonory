@@ -192,6 +192,26 @@ describe("createAuth, with a real database (API key auth)", () => {
     expect(resolved).toEqual({ keyFailure: "expired" });
   });
 
+  it("refuses an expired key as expired once, then deletes it: invalid after, and the slot is free", async () => {
+    // The api-key plugin deletes an expired key on the first request that meets it (Auth ADR 0002).
+    const { user, cookie } = await seedSignedInUser();
+    const created = await auth.api.createApiKey({ headers: new Headers({ cookie }), body: {} });
+    await db
+      .update(schema.apiKeys)
+      .set({ expiresAt: new Date(Date.now() - 1000) })
+      .where(eq(schema.apiKeys.id, created.id));
+    const headers = new Headers({ "x-api-key": created.key });
+    const sessions = new BetterAuthSessionProvider(auth);
+
+    expect(await sessions.resolve(headers)).toEqual({ keyFailure: "expired" });
+    expect(await sessions.resolve(headers)).toEqual({ keyFailure: "invalid" });
+    const left = await db
+      .select()
+      .from(schema.apiKeys)
+      .where(eq(schema.apiKeys.referenceId, user.id));
+    expect(left).toEqual([]);
+  });
+
   it("gives a created key only the create-Items permission", async () => {
     const { cookie } = await seedSignedInUser();
     const created = await auth.api.createApiKey({ headers: new Headers({ cookie }), body: {} });

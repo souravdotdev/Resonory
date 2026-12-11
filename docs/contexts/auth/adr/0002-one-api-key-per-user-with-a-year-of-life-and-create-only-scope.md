@@ -10,7 +10,7 @@ A User holds at most one API key. It expires one year after it is created, can o
 - **Revoke is a hard delete.** A revoked key is gone and can never work again. There is no audit trail of revoked keys.
 - **One rate limiter.** The API's own limit on saving (per key, falling back to per IP) is the only one. The auth library's per-key limit (10 requests per key per day by default, shown to the User as a plain "unauthorized") is switched off, so a working extension isn't silently capped and the refusal for saving too fast says so.
 - **Our own key routes.** The web app lists, creates and revokes the key through web-Session-only API routes. A Better Auth adapter creates keys on the server, which is the only way to set server-only fields such as permissions and expiry.
-- **Distinct failures.** A revoked or unknown key and an expired key are reported with different 401 codes, so the extension can tell the User to make a new key in Settings instead of showing a generic error.
+- **Distinct failures.** A revoked or unknown key and an expired key are reported with different 401 codes (an expired key only on the first request after expiry; see Consequences), so the extension can tell the User to make a new key in Settings instead of showing a generic error.
 - **Existing keys are revoked once.** A one-off migration deletes every key made before this change, since none of them has an expiry or a scope. Users make a new one.
 
 ## Considered Options
@@ -24,5 +24,5 @@ A User holds at most one API key. It expires one year after it is created, can o
 ## Consequences
 
 - **Revoking keys when a User is soft-deleted is deferred.** A soft-deleted User is already refused with a valid key, because sign-in and session lookup reject deleted Users ([soft-delete ADR](./0001-soft-delete-users-with-30-day-restore.md)). Deleting the keys too belongs to the delete-account use case, which doesn't exist yet. When it ships, User deletion deletes the key, and a User restore then needs a new one.
-- An expired key still occupies the User's one slot until they revoke it, so the page offers Create only after that.
+- The auth library deletes an expired key on the first request that carries it: that request gets `api_key_expired`, every later one `api_key_invalid`, and the User's slot is free again, so the Settings page then shows no key. Until such a request arrives, an expired key still holds the slot and the page shows it as expired, offering Revoke, not Create. We accept this rather than patch the library: the extension's first failure after expiry says to make a new key, and a later one still says the key no longer works.
 - The behaviour the rules rely on (expiry, no hidden cap, a stored permission) comes from the auth library, so it is proven against the real library and a real database, and a library upgrade that changes it fails a test.

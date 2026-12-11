@@ -73,7 +73,8 @@ export function GuidedSetup({
   onRevoked: () => void;
 }) {
   const hasKey = apiKey !== null;
-  // An expired key still holds the User's one slot, so the page says so and offers Revoke, not Create.
+  // An expired key holds the User's one slot until a request carrying it makes the API delete it,
+  // so until then the page says so and offers Revoke, not Create.
   const expired = apiKey?.expiresAt != null && new Date(apiKey.expiresAt).getTime() <= Date.now();
   const createTitle = useRef<HTMLParagraphElement>(null);
   const hadKey = useRef(hasKey);
