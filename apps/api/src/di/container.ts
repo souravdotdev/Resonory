@@ -5,6 +5,7 @@ import { createLogger, type Logger } from "@resonory/logger";
 import { AdmitSignInUseCase } from "@/application/use-cases/auth/AdmitSignInUseCase";
 import { CreateApiKeyUseCase } from "@/application/use-cases/auth/CreateApiKeyUseCase";
 import { ListApiKeysUseCase } from "@/application/use-cases/auth/ListApiKeysUseCase";
+import { RequireApiKeyScopeUseCase } from "@/application/use-cases/auth/RequireApiKeyScopeUseCase";
 import { RevokeApiKeyUseCase } from "@/application/use-cases/auth/RevokeApiKeyUseCase";
 import { GetMeUseCase } from "@/application/use-cases/auth/GetMeUseCase";
 import { ResolveSignedInUserUseCase } from "@/application/use-cases/auth/ResolveSignedInUserUseCase";
@@ -150,6 +151,7 @@ export function createContainer(): Container {
   container.bind(TOKENS.CreateApiKeyUseCase).to(CreateApiKeyUseCase).inTransientScope();
   container.bind(TOKENS.ListApiKeysUseCase).to(ListApiKeysUseCase).inTransientScope();
   container.bind(TOKENS.RevokeApiKeyUseCase).to(RevokeApiKeyUseCase).inTransientScope();
+  container.bind(TOKENS.RequireApiKeyScopeUseCase).to(RequireApiKeyScopeUseCase).inTransientScope();
   container.bind(TOKENS.AdmitSignInUseCase).to(AdmitSignInUseCase).inTransientScope();
   container
     .bind(TOKENS.ResolveSignedInUserUseCase)

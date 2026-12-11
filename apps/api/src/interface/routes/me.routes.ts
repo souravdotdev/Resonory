@@ -3,13 +3,14 @@ import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { MeResponseSchema } from "@resonory/shared/schemas/auth";
 import { TOKENS } from "@/di/tokens";
 import type { MeController } from "@/interface/controllers/MeController";
-import { authMiddleware } from "@/interface/middleware/auth.middleware";
+import { sessionOnlyAuthMiddleware } from "@/interface/middleware/auth.middleware";
 
 export interface MeRoutesOptions {
   container: Container;
 }
 
-/** `GET /me`: who the signed-in User is. The web app uses it for the header and server-side checks. */
+/** `GET /me`: who the signed-in User is. The web app uses it for the header and server-side checks.
+ * An API key is refused with 403: a key may only create Items. */
 export const meRoutes: FastifyPluginAsyncZod<MeRoutesOptions> = async (app, { container }) => {
   // The container builds the controller; the route file never does.
   const meController = () => container.get<MeController>(TOKENS.MeController);
@@ -17,7 +18,7 @@ export const meRoutes: FastifyPluginAsyncZod<MeRoutesOptions> = async (app, { co
   app.get(
     "/me",
     {
-      preHandler: authMiddleware(container),
+      preHandler: sessionOnlyAuthMiddleware(container),
       schema: { response: { 200: MeResponseSchema } },
     },
     (request) => meController().getMe(request),

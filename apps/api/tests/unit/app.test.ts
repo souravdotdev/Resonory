@@ -23,6 +23,7 @@ import { buildApp } from "@/app";
 import { CreateApiKeyUseCase } from "@/application/use-cases/auth/CreateApiKeyUseCase";
 import { GetMeUseCase } from "@/application/use-cases/auth/GetMeUseCase";
 import { ListApiKeysUseCase } from "@/application/use-cases/auth/ListApiKeysUseCase";
+import { RequireApiKeyScopeUseCase } from "@/application/use-cases/auth/RequireApiKeyScopeUseCase";
 import { RevokeApiKeyUseCase } from "@/application/use-cases/auth/RevokeApiKeyUseCase";
 import { ResolveSignedInUserUseCase } from "@/application/use-cases/auth/ResolveSignedInUserUseCase";
 import { DeleteItemUseCase } from "@/application/use-cases/items/DeleteItemUseCase";
@@ -231,6 +232,7 @@ function testContainer(
   container.bind(TOKENS.CreateApiKeyUseCase).to(CreateApiKeyUseCase);
   container.bind(TOKENS.ListApiKeysUseCase).to(ListApiKeysUseCase);
   container.bind(TOKENS.RevokeApiKeyUseCase).to(RevokeApiKeyUseCase);
+  container.bind(TOKENS.RequireApiKeyScopeUseCase).to(RequireApiKeyScopeUseCase);
   container.bind(TOKENS.ApiKeysController).to(ApiKeysController);
   if (thumbnails) {
     container.bind<IThumbnailUrlProvider>(TOKENS.ThumbnailUrlProvider).toConstantValue(thumbnails);
@@ -423,6 +425,19 @@ describe("GET /me", () => {
     expect(ErrorResponseSchema.parse(res.json()).error.code).toBe(code);
   });
 
+  it("is 403 forbidden for a valid API key, which may only create Items", async () => {
+    const app = await buildApp(testContainer(sessionsReturning(user())));
+
+    const res = await app.inject({
+      method: "GET",
+      url: "/me",
+      headers: { "x-api-key": "resk_valid" },
+    });
+
+    expect(res.statusCode).toBe(403);
+    expect(ErrorResponseSchema.parse(res.json()).error.code).toBe("forbidden");
+  });
+
   it("is the plain 401 unauthorized when no API key or Session is sent", async () => {
     const app = await buildApp(testContainer(sessionsReturning(null)));
 
@@ -502,6 +517,65 @@ describe("POST /items", () => {
       tags: [],
     });
     expect(CreateItemResponseSchema.safeParse(res.json()).success).toBe(true);
+  });
+
+  it("is 403 forbidden for an API key that may not create Items, and saves nothing", async () => {
+    const { repository, saved } = itemsInMemory();
+    const apiKeys = apiKeysInMemory([], []).provider;
+    const app = await buildApp(testContainer(signedIn(), { items: repository, apiKeys }));
+
+    const res = await app.inject({
+      method: "POST",
+      url: "/items",
+      headers: { "x-api-key": "resk_valid" },
+      payload: { url: "https://example.com/post" },
+    });
+
+    expect(res.statusCode).toBe(403);
+    expect(ErrorResponseSchema.parse(res.json()).error.code).toBe("forbidden");
+    expect(saved).toHaveLength(0);
+  });
+
+  it("lets an API key that may create Items save one", async () => {
+    const { repository, saved } = itemsInMemory();
+    const apiKeys = apiKeysInMemory([], ["items:create"]).provider;
+    const app = await buildApp(testContainer(signedIn(), { items: repository, apiKeys }));
+
+    const res = await app.inject({
+      method: "POST",
+      url: "/items",
+      headers: { "x-api-key": "resk_valid" },
+      payload: { url: "https://example.com/post" },
+    });
+
+    expect(res.statusCode).toBe(201);
+    expect(saved).toHaveLength(1);
+  });
+
+  it("does not ask a Session cookie for a key's scope", async () => {
+    const apiKeys = apiKeysInMemory([], []).provider;
+    const app = await buildApp(testContainer(signedIn(), { apiKeys }));
+
+    const res = await save(app, { url: "https://example.com/post" });
+
+    expect(res.statusCode).toBe(201);
+  });
+
+  it("is 401 for an invalid API key, before its scope is asked", async () => {
+    const apiKeys = apiKeysInMemory([], []).provider;
+    const app = await buildApp(
+      testContainer(sessionsReturning({ keyFailure: "invalid" }), { apiKeys }),
+    );
+
+    const res = await app.inject({
+      method: "POST",
+      url: "/items",
+      headers: { "x-api-key": "resk_made_up" },
+      payload: { url: "https://example.com/post" },
+    });
+
+    expect(res.statusCode).toBe(401);
+    expect(ErrorResponseSchema.parse(res.json()).error.code).toBe("api_key_invalid");
   });
 
   it("limits saves to 30 a minute, while other routes keep 100", async () => {

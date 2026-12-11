@@ -21,6 +21,8 @@ export const TOKENS = {
   ListApiKeysUseCase: Symbol("ListApiKeysUseCase"),
   /** Revokes the User's API key by deleting it (`RevokeApiKeyUseCase`). */
   RevokeApiKeyUseCase: Symbol("RevokeApiKeyUseCase"),
+  /** Refuses an API key that may not do what a route needs (`RequireApiKeyScopeUseCase`). */
+  RequireApiKeyScopeUseCase: Symbol("RequireApiKeyScopeUseCase"),
   /** Serves the `/api-keys` routes (`ApiKeysController`). */
   ApiKeysController: Symbol("ApiKeysController"),
   /** The sign-in rules run before a Session is created (`AdmitSignInUseCase`). */

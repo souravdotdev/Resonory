@@ -1,5 +1,6 @@
 import type { FastifyRequest, preHandlerAsyncHookHandler } from "fastify";
 import type { Container } from "inversify";
+import type { RequireApiKeyScopeUseCase } from "@/application/use-cases/auth/RequireApiKeyScopeUseCase";
 import type { ResolveSignedInUserUseCase } from "@/application/use-cases/auth/ResolveSignedInUserUseCase";
 import { TOKENS } from "@/di/tokens";
 import type { User } from "@/domain/entities/User";
@@ -44,13 +45,35 @@ export function sessionOnlyAuthMiddleware(container: Container): preHandlerAsync
     // Better Auth's api-key plugin reads keys only from API_KEY_HEADER (createAuth
     // sets it, and createAuth.test.ts fails if that changes), and uses the key
     // over any Session cookie sent alongside it.
-    const apiKey = request.headers[API_KEY_HEADER];
-    if (typeof apiKey === "string" && apiKey !== "") {
+    if (hasApiKey(request)) {
       throw new ForbiddenError(
         `${request.method} ${request.routeOptions.url} takes only a web Session`,
       );
     }
   };
+}
+
+/**
+ * Lets an API key through only if it may do `scope` (`items:create`); a key without it
+ * is refused with `ForbiddenError`, sent as 403 `forbidden`. A Session-cookie request is
+ * not asked for a scope. Put it after `authMiddleware` in the route's `preHandler` list, so
+ * a missing or invalid key gets that guard's 401 first. A route that lists only
+ * `authMiddleware` accepts any valid key, and one that uses `sessionOnlyAuthMiddleware`
+ * refuses every key: an allow-list, so a route is closed to keys unless it asks for a scope.
+ */
+export function requireKeyScope(container: Container, scope: string): preHandlerAsyncHookHandler {
+  return async (request) => {
+    if (!hasApiKey(request)) return;
+    await container
+      .get<RequireApiKeyScopeUseCase>(TOKENS.RequireApiKeyScopeUseCase)
+      .execute({ headers: toWebHeaders(request.headers), scope });
+  };
+}
+
+/** Whether the request carries an API key, which Better Auth then uses over any cookie. */
+function hasApiKey(request: FastifyRequest): boolean {
+  const apiKey = request.headers[API_KEY_HEADER];
+  return typeof apiKey === "string" && apiKey !== "";
 }
 
 /** The User `authMiddleware` attached. Calling it on a route without the guard is a bug. */

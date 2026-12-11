@@ -14,7 +14,11 @@ import {
 } from "@resonory/shared/schemas/items";
 import { TOKENS } from "@/di/tokens";
 import type { ItemsController } from "@/interface/controllers/ItemsController";
-import { authMiddleware, sessionOnlyAuthMiddleware } from "@/interface/middleware/auth.middleware";
+import {
+  authMiddleware,
+  requireKeyScope,
+  sessionOnlyAuthMiddleware,
+} from "@/interface/middleware/auth.middleware";
 
 /**
  * `POST /items`' request-body limit, in bytes, derived from the create-Item
@@ -101,7 +105,8 @@ export const itemsRoutes: FastifyPluginAsyncZod<ItemsRoutesOptions> = async (
         // The error middleware sends it as 429 rate_limited, like the plugin's own.
         throw Object.assign(new Error("Too many saves from this IP"), { statusCode: 429 });
       },
-      preHandler: authMiddleware(container),
+      // A key may only save Items (Auth ADR 0002); a Session cookie is not scoped.
+      preHandler: [authMiddleware(container), requireKeyScope(container, "items:create")],
       bodyLimit: CREATE_ITEM_BODY_LIMIT,
       config: {
         rateLimit: { max: 30, timeWindow: "1 minute", keyGenerator: createItemRateLimitKey },
