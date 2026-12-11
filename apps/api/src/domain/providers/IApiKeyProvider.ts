@@ -9,6 +9,11 @@ export interface IApiKeyProvider {
   listForUser(userId: string): Promise<ApiKey[]>;
   /** Makes a key for the User that expires after a year and can only create Items. */
   create(userId: string): Promise<CreatedApiKey>;
+  /**
+   * What the API key a request carries may do, as `resource:action` scopes (`items:create`).
+   * Empty when the request carries no key the auth library accepts, or the key has no permissions.
+   */
+  scopesOfRequestKey(headers: Headers): Promise<string[]>;
   /** Deletes the User's key with this id; false when they have no such key. */
   revoke(userId: string, keyId: string): Promise<boolean>;
 }

@@ -1,13 +1,16 @@
 import { and, eq } from "drizzle-orm";
 import { inject, injectable } from "inversify";
+import { APIError } from "better-auth/api";
 import { apiKeys } from "@resonory/db/schema";
 import { TOKENS } from "@/di/tokens";
 import type { ApiKey, CreatedApiKey } from "@/domain/entities/ApiKey";
 import type { IApiKeyProvider } from "@/domain/providers/IApiKeyProvider";
 import type { Database } from "@/infrastructure/database/Database";
 
-/** The one piece of Better Auth's server API this adapter uses. */
+/** The pieces of Better Auth's server API this adapter uses. */
 export interface ApiKeyApi {
+  /** A request's Session; for one a key authenticated, `session.id` is that key's id. */
+  getSession(context: { headers: Headers }): Promise<{ session: { id: string } } | null>;
   createApiKey(context: { body: { userId: string } }): Promise<{
     id: string;
     key: string;
@@ -20,6 +23,16 @@ export interface ApiKeyApi {
 
 // A key id is a uuid column; anything else can't be a key, and Postgres would throw on it.
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** The plugin stores permissions as JSON, `{ "items": ["create"] }`; as scopes that is `items:create`. */
+function toScopes(stored: string | null): string[] {
+  if (stored === null) return [];
+  const parsed: unknown = JSON.parse(stored);
+  if (typeof parsed !== "object" || parsed === null) return [];
+  return Object.entries(parsed).flatMap(([resource, actions]) =>
+    Array.isArray(actions) ? actions.map((action) => `${resource}:${String(action)}`) : [],
+  );
+}
 
 /**
  * Better Auth's api-key plugin behind `IApiKeyProvider`. A key is created through the plugin
@@ -57,6 +70,21 @@ export class BetterAuthApiKeyProvider implements IApiKeyProvider {
       lastRequest: created.lastRequest,
       expiresAt: created.expiresAt,
     };
+  }
+
+  async scopesOfRequestKey(headers: Headers): Promise<string[]> {
+    // `enableSessionForAPIKeys` makes the Session of a key request carry the key's id.
+    const found = await this.auth.api.getSession({ headers }).catch((error: unknown) => {
+      // A refused key (unknown, expired) has no scopes; anything else is a real failure.
+      if (error instanceof APIError) return null;
+      throw error;
+    });
+    if (found === null || !UUID.test(found.session.id)) return [];
+    const [row] = await this.db
+      .select({ permissions: apiKeys.permissions })
+      .from(apiKeys)
+      .where(eq(apiKeys.id, found.session.id));
+    return toScopes(row?.permissions ?? null);
   }
 
   async revoke(userId: string, keyId: string): Promise<boolean> {

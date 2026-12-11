@@ -15,7 +15,11 @@ export const anApiKey = (overrides: Partial<ApiKey> = {}): ApiKey => ({
  * An in-memory API-key provider holding (userId, key) pairs. It stores what it is given and
  * enforces nothing, so the rules a test sees are the use cases' own.
  */
-export function apiKeysInMemory(held: Array<{ userId: string; key: ApiKey }> = []) {
+export function apiKeysInMemory(
+  held: Array<{ userId: string; key: ApiKey }> = [],
+  /** What every key of this provider may do, as a real key made by `create` may only create Items. */
+  keyScopes: string[] = ["items:create"],
+) {
   const rows = [...held];
   let created = 0;
   const provider: IApiKeyProvider = {
@@ -26,6 +30,7 @@ export function apiKeysInMemory(held: Array<{ userId: string; key: ApiKey }> = [
       rows.push({ userId, key });
       return { ...key, key: `resk_new1_full_secret_${created}` };
     },
+    scopesOfRequestKey: async () => keyScopes,
     revoke: async (userId, keyId) => {
       const index = rows.findIndex((r) => r.userId === userId && r.key.id === keyId);
       if (index === -1) return false;

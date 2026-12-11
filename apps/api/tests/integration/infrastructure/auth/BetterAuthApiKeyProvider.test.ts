@@ -72,6 +72,44 @@ describe("BetterAuthApiKeyProvider, with a real database", () => {
     expect(JSON.parse(stored?.permissions ?? "null")).toEqual({ items: ["create"] });
   });
 
+  it("reports the scopes of the key a request carries, as the one it was made with", async () => {
+    const user = await seedUser();
+    const created = await provider.create(user.id);
+
+    const scopes = await provider.scopesOfRequestKey(new Headers({ "x-api-key": created.key }));
+
+    expect(scopes).toEqual(["items:create"]);
+  });
+
+  it("reports the scopes a key was narrowed to, none when it has no permissions", async () => {
+    const user = await seedUser();
+    const created = await provider.create(user.id);
+    await db
+      .update(schema.apiKeys)
+      .set({ permissions: JSON.stringify({ items: ["create", "delete"], tags: ["read"] }) })
+      .where(eq(schema.apiKeys.id, created.id));
+    const headers = new Headers({ "x-api-key": created.key });
+
+    await expect(provider.scopesOfRequestKey(headers)).resolves.toEqual([
+      "items:create",
+      "items:delete",
+      "tags:read",
+    ]);
+
+    await db
+      .update(schema.apiKeys)
+      .set({ permissions: null })
+      .where(eq(schema.apiKeys.id, created.id));
+    await expect(provider.scopesOfRequestKey(headers)).resolves.toEqual([]);
+  });
+
+  it("reports no scopes for a request without a usable key", async () => {
+    await expect(provider.scopesOfRequestKey(new Headers())).resolves.toEqual([]);
+    await expect(
+      provider.scopesOfRequestKey(new Headers({ "x-api-key": "resk_made_up" })),
+    ).resolves.toEqual([]);
+  });
+
   it("lists only the User's own key, without the secret", async () => {
     const user = await seedUser();
     const other = await seedUser();
