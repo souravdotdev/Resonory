@@ -5,6 +5,7 @@ import { TOKENS } from "@/di/tokens";
 import { ConflictError } from "@/domain/errors";
 import type { ApiKey, CreatedApiKey } from "@/domain/entities/ApiKey";
 import type { IApiKeyProvider } from "@/domain/providers/IApiKeyProvider";
+import type { ApiKeyScope } from "@/domain/rules/apiKeyScope";
 import type { Database } from "@/infrastructure/database/Database";
 
 /** The pieces of Better Auth's server API this adapter uses. */
@@ -37,13 +38,13 @@ function isOneKeyPerUserViolation(error: unknown): boolean {
   );
 }
 
-/** The plugin stores permissions as JSON, `{ "items": ["create"] }`; as scopes that is `items:create`. */
-function toScopes(stored: string | null): string[] {
+/** The plugin stores permissions as JSON, `{ "items": ["create"] }`; as scopes that is create on items. */
+function toScopes(stored: string | null): ApiKeyScope[] {
   if (stored === null) return [];
   const parsed: unknown = JSON.parse(stored);
   if (typeof parsed !== "object" || parsed === null) return [];
   return Object.entries(parsed).flatMap(([resource, actions]) =>
-    Array.isArray(actions) ? actions.map((action) => `${resource}:${String(action)}`) : [],
+    Array.isArray(actions) ? actions.map((action) => ({ resource, action: String(action) })) : [],
   );
 }
 
@@ -93,7 +94,7 @@ export class BetterAuthApiKeyProvider implements IApiKeyProvider {
     };
   }
 
-  async scopesOfKey(keyId: string): Promise<string[]> {
+  async scopesOfKey(keyId: string): Promise<ApiKeyScope[]> {
     const [row] = await this.db
       .select({ permissions: apiKeys.permissions })
       .from(apiKeys)

@@ -1,4 +1,5 @@
 import type { ApiKey, CreatedApiKey } from "@/domain/entities/ApiKey";
+import { CREATE_ITEMS, type ApiKeyScope } from "@/domain/rules/apiKeyScope";
 import type { IApiKeyProvider } from "@/domain/providers/IApiKeyProvider";
 
 /** A key as the provider lists it; each test overrides only what it is about. */
@@ -18,7 +19,7 @@ export const anApiKey = (overrides: Partial<ApiKey> = {}): ApiKey => ({
 export function apiKeysInMemory(
   held: Array<{ userId: string; key: ApiKey }> = [],
   /** What every key of this provider may do, as a real key made by `create` may only create Items. */
-  keyScopes: string[] = ["items:create"],
+  keyScopes: ApiKeyScope[] = [CREATE_ITEMS],
 ) {
   const rows = [...held];
   /** The key ids a scope was asked for, in order. */

@@ -5,6 +5,7 @@ import type { ResolveSignedInUserUseCase } from "@/application/use-cases/auth/Re
 import { TOKENS } from "@/di/tokens";
 import type { User } from "@/domain/entities/User";
 import { ForbiddenError } from "@/domain/errors";
+import type { ApiKeyScope } from "@/domain/rules/apiKeyScope";
 import { API_KEY_HEADER } from "@/infrastructure/auth/apiKeyHeader";
 import { toWebHeaders } from "@/interface/http/toWebHeaders";
 
@@ -60,14 +61,17 @@ export function sessionOnlyAuthMiddleware(container: Container): preHandlerAsync
 }
 
 /**
- * Lets an API key through only if it may do `scope` (`items:create`); a key without it
+ * Lets an API key through only if it may do `scope` (`CREATE_ITEMS`); a key without it
  * is refused with `ForbiddenError`, sent as 403 `forbidden`. A Session-cookie request is
  * not asked for a scope. Put it after `authMiddleware` in the route's `preHandler` list, so
  * a missing or invalid key gets that guard's 401 first. A route that lists only
  * `authMiddleware` accepts any valid key, and one that uses `sessionOnlyAuthMiddleware`
  * refuses every key: an allow-list, so a route is closed to keys unless it asks for a scope.
  */
-export function requireKeyScope(container: Container, scope: string): preHandlerAsyncHookHandler {
+export function requireKeyScope(
+  container: Container,
+  scope: ApiKeyScope,
+): preHandlerAsyncHookHandler {
   return async (request) => {
     signedInUser(request); // fails if `authMiddleware` has not run, so the key id below is its answer
     if (!hasApiKey(request)) return;

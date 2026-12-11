@@ -93,7 +93,9 @@ describe("BetterAuthApiKeyProvider, with a real database", () => {
     const user = await seedUser();
     const created = await provider.create(user.id);
 
-    await expect(provider.scopesOfKey(created.id)).resolves.toEqual(["items:create"]);
+    await expect(provider.scopesOfKey(created.id)).resolves.toEqual([
+      { resource: "items", action: "create" },
+    ]);
   });
 
   it("reports the scopes a key was narrowed to, none when it has no permissions", async () => {
@@ -105,9 +107,9 @@ describe("BetterAuthApiKeyProvider, with a real database", () => {
       .where(eq(schema.apiKeys.id, created.id));
 
     await expect(provider.scopesOfKey(created.id)).resolves.toEqual([
-      "items:create",
-      "items:delete",
-      "tags:read",
+      { resource: "items", action: "create" },
+      { resource: "items", action: "delete" },
+      { resource: "tags", action: "read" },
     ]);
 
     await db

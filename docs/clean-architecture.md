@@ -21,7 +21,7 @@ apps/api/src/
     repositories/       IUserRepository.ts, IItemRepository.ts, ITagRepository.ts
     providers/          ISessionProvider.ts, IApiKeyProvider.ts, IThumbnailUrlProvider.ts, IThumbnailStore.ts, IQueueProvider.ts
     errors/             AppError and its subclasses (barrel: @/domain/errors)
-    rules/              signInDecision.ts, tagName.ts, thumbnailKey.ts (pure functions)
+    rules/              signInDecision.ts, tagName.ts, thumbnailKey.ts, apiKeyScope.ts (pure functions)
   application/
     use-cases/auth/     AdmitSignInUseCase, ResolveSignedInUserUseCase, GetMeUseCase, RequireApiKeyScopeUseCase,
                         ListApiKeysUseCase, CreateApiKeyUseCase, RevokeApiKeyUseCase
@@ -139,7 +139,7 @@ Below both seams, a fake can't stand in for what Postgres guarantees (unique con
 1. **A new business rule** is a pure function in `domain/rules/`, tested on its own.
 2. **A new workflow** is a use case in `application/use-cases/<feature>/XUseCase.ts`, with an output DTO in `application/dto/<feature>/` if it returns something. Add its token and a transient binding.
 3. **A new need from the outside world** (storage, email, a queue, a model API) is a port in `domain/repositories/` or `domain/providers/`, an adapter in `infrastructure/`, a token, and a singleton binding. The port changes first, then the adapter.
-4. **A new endpoint** is a route plugin in `interface/routes/` that declares shared schemas from `@resonory/shared`. Add a controller class in `interface/controllers/` that calls one use case, bind it as a singleton, and register the plugin in `buildApp`. Protected routes use `authMiddleware(container)`, or `sessionOnlyAuthMiddleware(container)` when only the web app's Session may call them (it refuses an API key with `403 forbidden`, as the Tag routes do), and read the User with `signedInUser(request)`. They never read identity from the body. A route an API key may use lists `requireKeyScope(container, "items:create")` after `authMiddleware` (as `POST /items` does): it runs `RequireApiKeyScopeUseCase` with the key id `authMiddleware` attached, which asks `IApiKeyProvider.scopesOfKey` and refuses a key without the scope with `403 forbidden`; a route without it is closed to keys by default (Auth ADR 0002).
+4. **A new endpoint** is a route plugin in `interface/routes/` that declares shared schemas from `@resonory/shared`. Add a controller class in `interface/controllers/` that calls one use case, bind it as a singleton, and register the plugin in `buildApp`. Protected routes use `authMiddleware(container)`, or `sessionOnlyAuthMiddleware(container)` when only the web app's Session may call them (it refuses an API key with `403 forbidden`, as the Tag routes do), and read the User with `signedInUser(request)`. They never read identity from the body. A route an API key may use lists `requireKeyScope(container, CREATE_ITEMS)` after `authMiddleware` (as `POST /items` does): it runs `RequireApiKeyScopeUseCase` with the key id `authMiddleware` attached, which asks `IApiKeyProvider.scopesOfKey` and refuses a key without the scope with `403 forbidden`; a route without it is closed to keys by default (Auth ADR 0002).
 5. **A new error case** (`ConflictError` is the latest) is an `AppError` subclass with a new `AppErrorCode`. Add the code to `statusOfCode` in `error.middleware.ts` (it is a `Record`, so tsc forces this).
 
 Don't create empty layer folders ahead of time. A folder appears with its first file.

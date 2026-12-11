@@ -34,6 +34,7 @@ import { ListTagsUseCase } from "@/application/use-cases/tags/ListTagsUseCase";
 import { UntagItemUseCase } from "@/application/use-cases/tags/UntagItemUseCase";
 import type { Item } from "@/domain/entities/Item";
 import type { User } from "@/domain/entities/User";
+import { CREATE_ITEMS } from "@/domain/rules/apiKeyScope";
 import {
   ForbiddenError,
   InvalidTagNameError,
@@ -555,7 +556,7 @@ describe("POST /items", () => {
 
   it("lets an API key that may create Items save one", async () => {
     const { repository, saved } = itemsInMemory();
-    const apiKeys = apiKeysInMemory([], ["items:create"]).provider;
+    const apiKeys = apiKeysInMemory([], [CREATE_ITEMS]).provider;
     const app = await buildApp(testContainer(signedIn(), { items: repository, apiKeys }));
 
     const res = await app.inject({
@@ -571,7 +572,7 @@ describe("POST /items", () => {
 
   it("verifies the key once: the scope is read for the key that signed the request in", async () => {
     const sessions = signedIn();
-    const store = apiKeysInMemory([], ["items:create"]);
+    const store = apiKeysInMemory([], [CREATE_ITEMS]);
     const app = await buildApp(testContainer(sessions, { apiKeys: store.provider }));
 
     await app.inject({

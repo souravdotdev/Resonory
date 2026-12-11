@@ -1,13 +1,14 @@
 import { inject, injectable } from "inversify";
 import { TOKENS } from "@/di/tokens";
 import { ForbiddenError } from "@/domain/errors";
+import { hasScope, type ApiKeyScope } from "@/domain/rules/apiKeyScope";
 import type { IApiKeyProvider } from "@/domain/providers/IApiKeyProvider";
 
 export interface RequireApiKeyScopeInput {
   /** The API key that signed the request in (from `ResolveSignedInUserUseCase`); null when none did. */
   apiKeyId: string | null;
-  /** What the route needs, as `resource:action` (`items:create`). */
-  scope: string;
+  /** What the route needs. */
+  scope: ApiKeyScope;
 }
 
 /**
@@ -22,8 +23,8 @@ export class RequireApiKeyScopeUseCase {
   async execute(input: RequireApiKeyScopeInput): Promise<void> {
     // A request that carries a key but names none has no key we can vouch for: no scopes.
     const scopes = input.apiKeyId === null ? [] : await this.apiKeys.scopesOfKey(input.apiKeyId);
-    if (!scopes.includes(input.scope)) {
-      throw new ForbiddenError(`The API key may not ${input.scope.replace(":", " ")}`);
+    if (!hasScope(scopes, input.scope)) {
+      throw new ForbiddenError(`The API key may not ${input.scope.action} ${input.scope.resource}`);
     }
   }
 }

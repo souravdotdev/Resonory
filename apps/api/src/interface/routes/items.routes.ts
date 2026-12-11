@@ -13,6 +13,7 @@ import {
   MAX_URL_LENGTH,
 } from "@resonory/shared/schemas/items";
 import { TOKENS } from "@/di/tokens";
+import { CREATE_ITEMS } from "@/domain/rules/apiKeyScope";
 import type { ItemsController } from "@/interface/controllers/ItemsController";
 import {
   authMiddleware,
@@ -106,7 +107,7 @@ export const itemsRoutes: FastifyPluginAsyncZod<ItemsRoutesOptions> = async (
         throw Object.assign(new Error("Too many saves from this IP"), { statusCode: 429 });
       },
       // A key may only save Items (Auth ADR 0002); a Session cookie is not scoped.
-      preHandler: [authMiddleware(container), requireKeyScope(container, "items:create")],
+      preHandler: [authMiddleware(container), requireKeyScope(container, CREATE_ITEMS)],
       bodyLimit: CREATE_ITEM_BODY_LIMIT,
       config: {
         rateLimit: { max: 30, timeWindow: "1 minute", keyGenerator: createItemRateLimitKey },
