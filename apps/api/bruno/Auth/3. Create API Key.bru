@@ -5,19 +5,14 @@ meta {
 }
 
 post {
-  url: {{baseUrl}}/api/auth/api-key/create
-  body: json
+  url: {{baseUrl}}/api-keys
+  body: none
   auth: none
 }
 
 headers {
-  Content-Type: application/json
   Cookie: better-auth.session_token={{sessionCookie}}
   Origin: http://localhost:3000
-}
-
-body:json {
-  {}
 }
 
 script:post-response {
@@ -29,10 +24,15 @@ script:post-response {
 docs {
   Requires `sessionCookie` to be set (see "1. Sign In (Google)").
 
-  The raw `key` in the response is the only time it's ever shown — per
-  `@better-auth/api-key`'s design (packages/db/src/schema/apiKeys.ts), only
-  its hash is persisted, so losing this value means creating a new key. The
-  post-response script above stashes it straight into the `apiKey` secret
-  variable so "Create Item (with API key)" can reuse it without you copying
-  anything by hand.
+  Answers `201` with the key's fields, its `expiresAt` (a year on) and the raw
+  `key`. The request has no body and no Content-Type: the API alone decides the
+  key's expiry and scope (a key can only create Items). A User holds at most one
+  key, so a second create answers `409 conflict` until the first is revoked
+  (`DELETE {{baseUrl}}/api-keys/<id>`, `204`). `GET {{baseUrl}}/api-keys` lists it.
+
+  The raw `key` in the response is the only time it's ever shown — only its hash
+  is persisted (packages/db/src/schema/apiKeys.ts), so losing this value means
+  revoking the key and creating a new one. The post-response script above stashes
+  it straight into the `apiKey` secret variable so "Create Item (with API key)"
+  can reuse it without you copying anything by hand.
 }

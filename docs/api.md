@@ -64,12 +64,13 @@ Every API error is sent in one envelope (`ErrorResponseSchema` in `@resonory/sha
 | `unauthorized`      | 401    | The request isn't authenticated.                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `forbidden`         | 403    | The request is authenticated, but not in a way the route accepts: an API key on a [web-Session-only route](#web-session-only-routes).                                                                                                                                                                                                                                                                                                |
 | `not_found`         | 404    | The route or resource doesn't exist.                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `conflict`          | 409    | The action clashes with what exists: creating an API key when the User already has one. See [`/api-keys`](#api-keys).                                                                                                                                                                                                                                                                                                                |
 | `item_tag_limit`    | 409    | Tagging an Item that already has its 20 Tags (the AI's count too) with a Tag that isn't on it yet. See [Tag limits](#tag-limits).                                                                                                                                                                                                                                                                                                    |
 | `user_tag_limit`    | 409    | Tagging an Item with a new Tag when the User already has 1,000 Tags. See [Tag limits](#tag-limits).                                                                                                                                                                                                                                                                                                                                  |
 | `rate_limited`      | 429    | The client went over the rate limit (100 requests a minute, see [Security](./security.md)).                                                                                                                                                                                                                                                                                                                                          |
 | `internal`          | 500    | Anything unexpected. The message is always generic: the real error is logged on the server and never sent to the client, so no stack traces, SQL or internal hostnames leak.                                                                                                                                                                                                                                                         |
 
-Use cases throw domain errors from `apps/api/src/domain/errors` (`AppError` and its subclasses), never HTTP errors. The error middleware maps each error's code to a status: `INVALID_TAG_NAME` → 400, `UNAUTHORIZED` and `USER_PERMANENTLY_DELETED` → 401, `FORBIDDEN` → 403, `NOT_FOUND` → 404, `ITEM_TAG_LIMIT` and `USER_TAG_LIMIT` → 409, `REPOSITORY_ERROR` → 500. Each is then sent with a fixed, safe envelope code and message: the domain code's own when it has one (`clientErrorsByCode`: the two Tag limits share 409 but get `item_tag_limit` and `user_tag_limit`; `INVALID_TAG_NAME` keeps `validation_failed` but gets a message stating the Tag name rule), otherwise its status's. A domain error's own message never reaches the client.
+Use cases throw domain errors from `apps/api/src/domain/errors` (`AppError` and its subclasses), never HTTP errors. The error middleware maps each error's code to a status: `INVALID_TAG_NAME` → 400, `UNAUTHORIZED` and `USER_PERMANENTLY_DELETED` → 401, `FORBIDDEN` → 403, `NOT_FOUND` → 404, `CONFLICT`, `ITEM_TAG_LIMIT` and `USER_TAG_LIMIT` → 409, `REPOSITORY_ERROR` → 500. Each is then sent with a fixed, safe envelope code and message: the domain code's own when it has one (`clientErrorsByCode`: `CONFLICT` takes its status's `conflict`; the two Tag limits share 409 but get `item_tag_limit` and `user_tag_limit`; `INVALID_TAG_NAME` keeps `validation_failed` but gets a message stating the Tag name rule), otherwise its status's. A domain error's own message never reaches the client.
 
 Example validation failure:
 
@@ -104,6 +105,8 @@ Three pieces, all in `apps/api`: Better Auth's own routes under `/api/auth/*` (s
 - `GET /api/auth/get-session` and `POST /api/auth/sign-out` read and end the current Session.
 - `GET /api/auth/ok` is a liveness check: `{ "ok": true }`.
 
+Better Auth's own `/api/auth/api-key/*` endpoints (create, list, delete, update, ...) are not reachable: `authRoutes` answers any request to them, in any spelling (case, percent-encoding, repeated slashes, dot segments), with `404 not_found` before it reaches Better Auth. Keys are managed only through [`/api-keys`](#api-keys), so a browser can't ask the library for a second key, a longer life or a wider scope.
+
 They're rate-limited more strictly than the rest of the API (see [Security](./security.md#rate-limiting)).
 
 ### The auth middleware
@@ -124,7 +127,7 @@ The web app's requests (`apps/web/src/lib/api.ts`) send the Session cookie with 
 
 ### Web-Session-only routes
 
-Better Auth turns a valid `x-api-key` header (the extension's) into a Session just as it does a cookie, so the auth middleware accepts both. Routes only the web app may call (today [`GET /items`](#get-items), [`DELETE /items/:itemId`](#delete-itemsitemid) and the [Tag routes](#tags)) declare `preHandler: sessionOnlyAuthMiddleware(container)` instead. It runs the same guard first, so a request with no Session, or an invalid key, still gets `401 unauthorized`; then a request carrying an `x-api-key` header is refused with `ForbiddenError`, sent as:
+Better Auth turns a valid `x-api-key` header (the extension's) into a Session just as it does a cookie, so the auth middleware accepts both. Routes only the web app may call (today [`GET /items`](#get-items), [`DELETE /items/:itemId`](#delete-itemsitemid), the [Tag routes](#tags) and [`/api-keys`](#api-keys)) declare `preHandler: sessionOnlyAuthMiddleware(container)` instead. It runs the same guard first, so a request with no Session, or an invalid key, still gets `401 unauthorized`; then a request carrying an `x-api-key` header is refused with `ForbiddenError`, sent as:
 
 ```json
 { "error": { "code": "forbidden", "message": "That isn't allowed with these credentials" } }
@@ -148,6 +151,16 @@ The signed-in User, in `MeResponseSchema` (`@resonory/shared/schemas/auth`). Pro
 ```
 
 `avatarUrl` is null when the User has no Google photo. Without a valid Session it's `401 unauthorized`.
+
+### `/api-keys`
+
+The routes behind the Settings "API key" page, served by `apiKeysRoutes` (`src/interface/routes/apiKeys.routes.ts`) → `ApiKeysController` → `ListApiKeysUseCase`, `CreateApiKeyUseCase` and `RevokeApiKeyUseCase`, over the `IApiKeyProvider` port (`BetterAuthApiKeyProvider`). The rules are Auth ADR 0002's: a User holds at most one key, it expires a year after it is made (set by the server; the request cannot choose it), it can only create Items, and revoking deletes it. Only the web app's Session may call them: each declares `preHandler: sessionOnlyAuthMiddleware(container)`, so a request authenticated by an API key is `403 forbidden` (a leaked key cannot list, replace or revoke itself) and one with no valid Session is `401 unauthorized`. They keep the app-wide rate limit. The shapes are in `@resonory/shared/schemas/auth` (`ApiKeySchema`, `ListApiKeysResponseSchema`, `CreateApiKeyResponseSchema`, `RevokeApiKeyParamsSchema`). A key never carries a secret except in the create answer.
+
+- `GET /api-keys` → `200` `{ "apiKeys": [ { "id", "start", "createdAt", "lastRequest", "expiresAt" } ] }`: the signed-in User's key (an empty list when they have none; never anyone else's). `start` is the key's first characters (`resk_ab12`); `lastRequest` is null until it is used; `expiresAt` is an ISO time (null only for a key made before keys expired, which the migration revoked).
+- `POST /api-keys` → `201` with the same fields plus `key`, the full raw key, which exists only in this answer (the API stores a hash). It takes no body; any body sent is ignored, and the User is always the Session's. While the User already has a key, even an expired one, it is `409 conflict` and the existing key is untouched: revoke first.
+- `DELETE /api-keys/:keyId` → `204` with no body, after which a request carrying that key is refused with `401` and the User may create a new one. A key that isn't the User's, or is already revoked, is `404 not_found`, so nothing reveals whose a key is. The request has no body and so no JSON `Content-Type`.
+
+Create is check-then-create, not atomic, so two creates at the same instant could both pass the check; the page only offers Create without a key, and the 409 covers the usual two-tab case.
 
 ## Items
 
