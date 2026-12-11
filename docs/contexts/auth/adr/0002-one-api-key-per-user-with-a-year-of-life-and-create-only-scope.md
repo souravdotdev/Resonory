@@ -4,7 +4,7 @@ A User holds at most one API key. It expires one year after it is created, can o
 
 ## Decisions
 
-- **One key per User.** Creating a second while one exists is refused with a conflict, so a User revokes deliberately and never locks out a working extension by accident.
+- **One key per User.** Creating a second while one exists is refused with a conflict, so a User revokes deliberately and never locks out a working extension by accident. A unique index on the key's User holds this even when two creates arrive at once.
 - **Fixed one-year expiry, set by the server.** The client can't choose a lifetime. A year is long enough that the extension isn't a chore to reconnect, and short enough that a forgotten or lost key stops being a standing risk. The API key page shows the expiry date.
 - **Scope is an allow-list.** A key carries the single permission to create Items, and a guard on the save route requires it when a key authenticated the request. Any route without that guard stays closed to keys, so new features are closed to keys by default. A deny-list would leave every new route open until someone remembered to close it. The auth library doesn't enforce a key's permissions when it resolves a Session from a key, so the guard has to be ours.
 - **Revoke is a hard delete.** A revoked key is gone and can never work again. There is no audit trail of revoked keys.

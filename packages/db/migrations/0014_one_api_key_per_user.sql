@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "api_keys_reference_id_unique" ON "api_keys" USING btree ("reference_id");

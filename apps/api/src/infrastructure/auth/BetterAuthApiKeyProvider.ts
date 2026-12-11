@@ -3,6 +3,7 @@ import { inject, injectable } from "inversify";
 import { APIError } from "better-auth/api";
 import { apiKeys } from "@resonory/db/schema";
 import { TOKENS } from "@/di/tokens";
+import { ConflictError } from "@/domain/errors";
 import type { ApiKey, CreatedApiKey } from "@/domain/entities/ApiKey";
 import type { IApiKeyProvider } from "@/domain/providers/IApiKeyProvider";
 import type { Database } from "@/infrastructure/database/Database";
@@ -23,6 +24,21 @@ export interface ApiKeyApi {
 
 // A key id is a uuid column; anything else can't be a key, and Postgres would throw on it.
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const ONE_KEY_PER_USER_INDEX = "api_keys_reference_id_unique";
+
+/** Whether a failed insert broke the one-key-per-User index (Drizzle wraps Postgres's error as `cause`). */
+function isOneKeyPerUserViolation(error: unknown): boolean {
+  const cause: unknown = error instanceof Error ? error.cause : undefined;
+  return (
+    typeof cause === "object" &&
+    cause !== null &&
+    "code" in cause &&
+    cause.code === "23505" &&
+    "constraint_name" in cause &&
+    cause.constraint_name === ONE_KEY_PER_USER_INDEX
+  );
+}
 
 /** The plugin stores permissions as JSON, `{ "items": ["create"] }`; as scopes that is `items:create`. */
 function toScopes(stored: string | null): string[] {
@@ -61,7 +77,15 @@ export class BetterAuthApiKeyProvider implements IApiKeyProvider {
   }
 
   async create(userId: string): Promise<CreatedApiKey> {
-    const created = await this.auth.api.createApiKey({ body: { userId } });
+    const created = await this.auth.api
+      .createApiKey({ body: { userId } })
+      .catch((error: unknown) => {
+        // The unique index on reference_id lets one of two simultaneous creates win.
+        if (isOneKeyPerUserViolation(error)) {
+          throw new ConflictError("The User already has an API key");
+        }
+        throw error;
+      });
     return {
       id: created.id,
       key: created.key,

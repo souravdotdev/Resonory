@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import * as schema from "@resonory/db/schema";
+import { ConflictError } from "@/domain/errors";
 import { BetterAuthApiKeyProvider } from "@/infrastructure/auth/BetterAuthApiKeyProvider";
 import { BetterAuthSessionProvider } from "@/infrastructure/auth/BetterAuthSessionProvider";
 import { createAuth, type AuthConfig, type AuthDeps } from "@/infrastructure/auth/createAuth";
@@ -58,6 +59,18 @@ describe("BetterAuthApiKeyProvider, with a real database", () => {
       new Headers({ "x-api-key": created.key }),
     );
     expect(resolved).toMatchObject({ id: user.id });
+  });
+
+  it("leaves one key when two creates for the same User race, the loser a ConflictError", async () => {
+    const user = await seedUser();
+
+    const results = await Promise.allSettled([provider.create(user.id), provider.create(user.id)]);
+
+    const rejected = results.filter((r): r is PromiseRejectedResult => r.status === "rejected");
+    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    expect(rejected).toHaveLength(1);
+    expect(rejected[0]?.reason).toBeInstanceOf(ConflictError);
+    expect(await provider.listForUser(user.id)).toHaveLength(1);
   });
 
   it("gives the key only the create-Items permission", async () => {
