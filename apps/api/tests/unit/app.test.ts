@@ -2203,6 +2203,33 @@ describe("the auth middleware", () => {
     expect(res.json()).toEqual({ userId: "user-42" });
   });
 
+  // Better Auth turns a valid x-api-key into a Session, so a route is closed to keys only if the
+  // guard itself says so: a route that names no scope must refuse every key, whoever wrote it.
+  it("refuses a request authenticated by an API key on a route that names no scope, with 403 forbidden", async () => {
+    const app = await appWithProtectedRoute(sessionsReturning(user()));
+
+    const res = await app.inject({
+      method: "GET",
+      url: "/protected",
+      headers: { "x-api-key": "resk_valid" },
+    });
+
+    expect(res.statusCode).toBe(403);
+    expect(ErrorResponseSchema.parse(res.json()).error.code).toBe("forbidden");
+  });
+
+  it("still gives a missing or invalid key 401 before it refuses keys", async () => {
+    const app = await appWithProtectedRoute(sessionsReturning(null));
+
+    const res = await app.inject({
+      method: "GET",
+      url: "/protected",
+      headers: { "x-api-key": "resk_unknown" },
+    });
+
+    expect(res.statusCode).toBe(401);
+  });
+
   it("hands the request's headers to the session provider", async () => {
     const sessions = sessionsReturning(user());
     const app = await appWithProtectedRoute(sessions);

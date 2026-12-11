@@ -15,11 +15,7 @@ import {
 import { TOKENS } from "@/di/tokens";
 import { CREATE_ITEMS } from "@/domain/rules/apiKeyScope";
 import type { ItemsController } from "@/interface/controllers/ItemsController";
-import {
-  authMiddleware,
-  requireKeyScope,
-  sessionOnlyAuthMiddleware,
-} from "@/interface/middleware/auth.middleware";
+import { authMiddleware } from "@/interface/middleware/auth.middleware";
 
 /**
  * `POST /items`' request-body limit, in bytes, derived from the create-Item
@@ -74,7 +70,7 @@ export interface ItemsRoutesOptions {
  *
  * `GET /items`: the User's Library, every Item they've saved, newest first.
  * Only the web app's Session may call it: an API key is refused with 403
- * (`sessionOnlyAuthMiddleware`). It keeps the app-wide rate limit.
+ * (`authMiddleware`). It keeps the app-wide rate limit.
  *
  * `DELETE /items/:itemId`: permanently delete one of the User's Items (Item
  * deletion), answering 204 with no body. Session only and the app-wide rate
@@ -107,7 +103,7 @@ export const itemsRoutes: FastifyPluginAsyncZod<ItemsRoutesOptions> = async (
         throw Object.assign(new Error("Too many saves from this IP"), { statusCode: 429 });
       },
       // A key may only save Items (Auth ADR 0002); a Session cookie is not scoped.
-      preHandler: [authMiddleware(container), requireKeyScope(container, CREATE_ITEMS)],
+      preHandler: authMiddleware(container, { apiKeyScope: CREATE_ITEMS }),
       bodyLimit: CREATE_ITEM_BODY_LIMIT,
       config: {
         rateLimit: { max: 30, timeWindow: "1 minute", keyGenerator: createItemRateLimitKey },
@@ -121,7 +117,7 @@ export const itemsRoutes: FastifyPluginAsyncZod<ItemsRoutesOptions> = async (
   app.get(
     "/items",
     {
-      preHandler: sessionOnlyAuthMiddleware(container),
+      preHandler: authMiddleware(container),
       schema: { querystring: NoListItemsQuerySchema, response: { 200: ListItemsResponseSchema } },
     },
     (request) => itemsController().list(request),
@@ -130,7 +126,7 @@ export const itemsRoutes: FastifyPluginAsyncZod<ItemsRoutesOptions> = async (
   app.delete(
     "/items/:itemId",
     {
-      preHandler: sessionOnlyAuthMiddleware(container),
+      preHandler: authMiddleware(container),
       schema: { params: DeleteItemParamsSchema },
     },
     (request, reply) => itemsController().delete(request, reply),

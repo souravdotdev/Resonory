@@ -9,7 +9,7 @@ import {
 } from "@resonory/shared/schemas/items";
 import { TOKENS } from "@/di/tokens";
 import type { TagsController } from "@/interface/controllers/TagsController";
-import { sessionOnlyAuthMiddleware } from "@/interface/middleware/auth.middleware";
+import { authMiddleware } from "@/interface/middleware/auth.middleware";
 
 export interface TagsRoutesOptions {
   container: Container;
@@ -17,7 +17,7 @@ export interface TagsRoutesOptions {
 
 /**
  * The Tag routes. Only the web app's Session may call them: an API key (the
- * extension's) is refused with 403 (`sessionOnlyAuthMiddleware`).
+ * extension's) is refused with 403 (`authMiddleware`).
  *
  * - `POST /items/:itemId/tags`: tag one of the User's Items by name.
  * - `DELETE /items/:itemId/tags/:tagId`: take a Tag off one of the User's Items.
@@ -30,7 +30,7 @@ export const tagsRoutes: FastifyPluginAsyncZod<TagsRoutesOptions> = async (app, 
   app.post(
     "/items/:itemId/tags",
     {
-      preHandler: sessionOnlyAuthMiddleware(container),
+      preHandler: authMiddleware(container),
       schema: {
         params: ItemTagParamsSchema,
         body: TagItemSchema,
@@ -44,7 +44,7 @@ export const tagsRoutes: FastifyPluginAsyncZod<TagsRoutesOptions> = async (app, 
   app.delete(
     "/items/:itemId/tags/:tagId",
     {
-      preHandler: sessionOnlyAuthMiddleware(container),
+      preHandler: authMiddleware(container),
       schema: {
         params: UntagItemParamsSchema,
         response: { 200: ItemTagsResponseSchema },
@@ -56,7 +56,7 @@ export const tagsRoutes: FastifyPluginAsyncZod<TagsRoutesOptions> = async (app, 
   app.get(
     "/tags",
     {
-      preHandler: sessionOnlyAuthMiddleware(container),
+      preHandler: authMiddleware(container),
       schema: { response: { 200: ListTagsResponseSchema } },
     },
     (request) => tagsController().list(request),

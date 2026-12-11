@@ -18,14 +18,32 @@ declare module "fastify" {
   }
 }
 
+export interface AuthMiddlewareOptions {
+  /**
+   * The one thing an API key may do on this route (`CREATE_ITEMS`). Without it the route takes only
+   * the web app's Session: a request authenticated by an API key is refused.
+   */
+  apiKeyScope?: ApiKeyScope;
+}
+
 /**
  * The guard every protected route uses, as its `preHandler`: it runs
  * `ResolveSignedInUserUseCase`, whose `UnauthorizedError` (no valid Session, or a
  * deleted User) the error middleware sends as 401 `unauthorized`. Otherwise the
  * route reads the domain User with `signedInUser(request)`. Identity always
  * comes from here, never from the request body.
+ *
+ * Better Auth turns a valid `x-api-key` into a Session just like a cookie, so the guard is also
+ * where a route says whether a key may use it, and a route is closed to keys unless it opts in:
+ * with no `apiKeyScope` a request authenticated by a key is refused with `ForbiddenError` (403
+ * `forbidden`); with one, the key must hold that scope, or it is refused the same way. A Session
+ * cookie is never asked for a scope. A missing or invalid key still gets the 401 first, since that
+ * request has no Session at all.
  */
-export function authMiddleware(container: Container): preHandlerAsyncHookHandler {
+export function authMiddleware(
+  container: Container,
+  { apiKeyScope }: AuthMiddlewareOptions = {},
+): preHandlerAsyncHookHandler {
   return async (request) => {
     const resolveSignedInUser = container.get<ResolveSignedInUserUseCase>(
       TOKENS.ResolveSignedInUserUseCase,
@@ -35,49 +53,18 @@ export function authMiddleware(container: Container): preHandlerAsyncHookHandler
     });
     request.user = user;
     request.apiKeyId = apiKeyId;
-  };
-}
 
-/**
- * `authMiddleware` for the routes only the web app may call (the Tag routes):
- * it runs the same guard, then refuses a request authenticated by an API key
- * (the extension's `x-api-key`, which Better Auth turns into a Session just like
- * a cookie) with `ForbiddenError`, sent as 403 `forbidden`. A missing or invalid
- * key still gets the guard's 401 first, since that request has no Session at all.
- */
-export function sessionOnlyAuthMiddleware(container: Container): preHandlerAsyncHookHandler {
-  const auth = authMiddleware(container);
-  return async function (request, reply) {
-    await auth.call(this, request, reply);
-    // Better Auth's api-key plugin reads keys only from API_KEY_HEADER (createAuth
-    // sets it, and createAuth.test.ts fails if that changes), and uses the key
-    // over any Session cookie sent alongside it.
-    if (hasApiKey(request)) {
+    // Better Auth's api-key plugin reads keys only from API_KEY_HEADER (createAuth sets it, and
+    // createAuth.test.ts fails if that changes), and uses the key over any Session cookie sent alongside.
+    if (!hasApiKey(request)) return;
+    if (apiKeyScope === undefined) {
       throw new ForbiddenError(
         `${request.method} ${request.routeOptions.url} takes only a web Session`,
       );
     }
-  };
-}
-
-/**
- * Lets an API key through only if it may do `scope` (`CREATE_ITEMS`); a key without it
- * is refused with `ForbiddenError`, sent as 403 `forbidden`. A Session-cookie request is
- * not asked for a scope. Put it after `authMiddleware` in the route's `preHandler` list, so
- * a missing or invalid key gets that guard's 401 first. A route that lists only
- * `authMiddleware` accepts any valid key, and one that uses `sessionOnlyAuthMiddleware`
- * refuses every key: an allow-list, so a route is closed to keys unless it asks for a scope.
- */
-export function requireKeyScope(
-  container: Container,
-  scope: ApiKeyScope,
-): preHandlerAsyncHookHandler {
-  return async (request) => {
-    signedInUser(request); // fails if `authMiddleware` has not run, so the key id below is its answer
-    if (!hasApiKey(request)) return;
     await container
       .get<RequireApiKeyScopeUseCase>(TOKENS.RequireApiKeyScopeUseCase)
-      .execute({ apiKeyId: request.apiKeyId ?? null, scope });
+      .execute({ apiKeyId: apiKeyId ?? null, scope: apiKeyScope });
   };
 }
 

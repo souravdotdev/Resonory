@@ -7,7 +7,7 @@ import {
 } from "@resonory/shared/schemas/auth";
 import { TOKENS } from "@/di/tokens";
 import type { ApiKeysController } from "@/interface/controllers/ApiKeysController";
-import { sessionOnlyAuthMiddleware } from "@/interface/middleware/auth.middleware";
+import { authMiddleware } from "@/interface/middleware/auth.middleware";
 
 export interface ApiKeysRoutesOptions {
   container: Container;
@@ -16,7 +16,7 @@ export interface ApiKeysRoutesOptions {
 /**
  * The routes that manage the User's API key (Auth ADR 0002). Only the web app's Session may call
  * them: a key can't mint, list or revoke keys, so a leaked one can't replace itself
- * (`sessionOnlyAuthMiddleware`, 403). The app-wide rate limit applies.
+ * (`authMiddleware`, 403). The app-wide rate limit applies.
  *
  * - `GET /api-keys`: the User's key, with its expiry, never the secret.
  * - `POST /api-keys`: make the User's key and answer 201 with it in full, once; 409 when they
@@ -33,7 +33,7 @@ export const apiKeysRoutes: FastifyPluginAsyncZod<ApiKeysRoutesOptions> = async 
   app.get(
     "/api-keys",
     {
-      preHandler: sessionOnlyAuthMiddleware(container),
+      preHandler: authMiddleware(container),
       schema: { response: { 200: ListApiKeysResponseSchema } },
     },
     (request) => apiKeysController().list(request),
@@ -42,7 +42,7 @@ export const apiKeysRoutes: FastifyPluginAsyncZod<ApiKeysRoutesOptions> = async 
   app.post(
     "/api-keys",
     {
-      preHandler: sessionOnlyAuthMiddleware(container),
+      preHandler: authMiddleware(container),
       schema: { response: { 201: CreateApiKeyResponseSchema } },
     },
     (request, reply) => apiKeysController().create(request, reply),
@@ -51,7 +51,7 @@ export const apiKeysRoutes: FastifyPluginAsyncZod<ApiKeysRoutesOptions> = async 
   app.delete(
     "/api-keys/:keyId",
     {
-      preHandler: sessionOnlyAuthMiddleware(container),
+      preHandler: authMiddleware(container),
       schema: { params: RevokeApiKeyParamsSchema },
     },
     (request, reply) => apiKeysController().revoke(request, reply),

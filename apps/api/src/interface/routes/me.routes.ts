@@ -3,7 +3,7 @@ import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { MeResponseSchema } from "@resonory/shared/schemas/auth";
 import { TOKENS } from "@/di/tokens";
 import type { MeController } from "@/interface/controllers/MeController";
-import { sessionOnlyAuthMiddleware } from "@/interface/middleware/auth.middleware";
+import { authMiddleware } from "@/interface/middleware/auth.middleware";
 
 export interface MeRoutesOptions {
   container: Container;
@@ -18,7 +18,7 @@ export const meRoutes: FastifyPluginAsyncZod<MeRoutesOptions> = async (app, { co
   app.get(
     "/me",
     {
-      preHandler: sessionOnlyAuthMiddleware(container),
+      preHandler: authMiddleware(container),
       schema: { response: { 200: MeResponseSchema } },
     },
     (request) => meController().getMe(request),
