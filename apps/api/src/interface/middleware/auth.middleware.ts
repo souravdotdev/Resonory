@@ -6,7 +6,7 @@ import { TOKENS } from "@/di/tokens";
 import type { User } from "@/domain/entities/User";
 import { ForbiddenError } from "@/domain/errors";
 import type { ApiKeyScope } from "@/domain/rules/apiKeyScope";
-import { API_KEY_HEADER } from "@/infrastructure/auth/apiKeyHeader";
+import { hasApiKey } from "@/interface/http/hasApiKey";
 import { toWebHeaders } from "@/interface/http/toWebHeaders";
 
 declare module "fastify" {
@@ -79,12 +79,6 @@ export function requireKeyScope(
       .get<RequireApiKeyScopeUseCase>(TOKENS.RequireApiKeyScopeUseCase)
       .execute({ apiKeyId: request.apiKeyId ?? null, scope });
   };
-}
-
-/** Whether the request carries an API key, which Better Auth then uses over any cookie. */
-function hasApiKey(request: FastifyRequest): boolean {
-  const apiKey = request.headers[API_KEY_HEADER];
-  return typeof apiKey === "string" && apiKey !== "";
 }
 
 /** The User `authMiddleware` attached. Calling it on a route without the guard is a bug. */

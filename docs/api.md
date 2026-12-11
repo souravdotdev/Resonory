@@ -109,6 +109,8 @@ Three pieces, all in `apps/api`: Better Auth's own routes under `/api/auth/*` (s
 
 Better Auth's own `/api/auth/api-key/*` endpoints (create, list, delete, update, ...) are not reachable: `authRoutes` answers any request to them, in any spelling (case, percent-encoding, repeated slashes, dot segments), with `404 not_found` before it reaches Better Auth. Keys are managed only through [`/api-keys`](#api-keys), so a browser can't ask the library for a second key, a longer life or a wider scope.
 
+Any request to `/api/auth/*` that carries an `x-api-key` is refused with `403 forbidden` before it reaches Better Auth. `enableSessionForAPIKeys` would otherwise build a Session from the key on any of its endpoints, so a key could read its User (`get-session`), list their accounts or change them, though `GET /me` refuses it. A key belongs on `POST /items` only.
+
 They're rate-limited more strictly than the rest of the API (see [Security](./security.md#rate-limiting)).
 
 ### The auth middleware

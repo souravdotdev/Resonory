@@ -1,6 +1,8 @@
 import type { FastifyPluginAsync } from "fastify";
 import type { Container } from "inversify";
 import { TOKENS } from "@/di/tokens";
+import { ForbiddenError } from "@/domain/errors";
+import { hasApiKey } from "@/interface/http/hasApiKey";
 import { toWebHeaders } from "@/interface/http/toWebHeaders";
 
 /** The one thing these routes need from Better Auth: its web-standard request handler. */
@@ -36,7 +38,8 @@ function isApiKeyEndpoint(url: URL): boolean {
  * Better Auth's `Response` comes back out unchanged.
  *
  * Better Auth's own `/api/auth/api-key/*` endpoints are refused with 404: keys are managed only
- * through `/api-keys`.
+ * through `/api-keys`. Any request carrying an API key is refused with 403: the key's Session
+ * is for saving Items, not for these routes.
  *
  * Register it before other routes, after `@fastify/rate-limit`: these routes
  * replace the app-wide limit with a stricter 30 a minute.
@@ -61,6 +64,11 @@ export const authRoutes: FastifyPluginAsync<AuthRoutesOptions> = async (app, { c
         throw Object.assign(new Error("Better Auth's API-key endpoints are not exposed"), {
           statusCode: 404,
         });
+      }
+      // enableSessionForAPIKeys makes Better Auth build a Session from x-api-key on any endpoint, so a
+      // key would read or change its User here though GET /me refuses it. Keys belong on /items only.
+      if (hasApiKey(request)) {
+        throw new ForbiddenError(`${request.method} ${url.pathname} takes only a web Session`);
       }
       const response = await auth.handler(
         new Request(url, {
