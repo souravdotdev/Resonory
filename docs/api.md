@@ -161,7 +161,7 @@ The routes behind the Settings "API key" page, served by `apiKeysRoutes` (`src/i
 
 - `GET /api-keys` → `200` `{ "apiKeys": [ { "id", "start", "createdAt", "lastRequest", "expiresAt" } ] }`: the signed-in User's key (an empty list when they have none; never anyone else's). `start` is the key's first characters (`resk_ab12`); `lastRequest` is null until it is used; `expiresAt` is an ISO time (null only for a key made before keys expired, which the migration revoked).
 - `POST /api-keys` → `201` with the same fields plus `key`, the full raw key, which exists only in this answer (the API stores a hash). It takes no body; any body sent is ignored, and the User is always the Session's. While the User already has a key, even an expired one, it is `409 conflict` and the existing key is untouched: revoke first.
-- `DELETE /api-keys/:keyId` → `204` with no body, after which a request carrying that key is refused with `401` and the User may create a new one. A key that isn't the User's, or is already revoked, is `404 not_found`, so nothing reveals whose a key is. The request has no body and so no JSON `Content-Type`.
+- `DELETE /api-keys/:keyId` → `204` with no body, after which a request carrying that key is refused with `401 api_key_invalid` and the User may create a new one. A key that isn't the User's, or is already revoked, is `404 not_found`, so nothing reveals whose a key is. The request has no body and so no JSON `Content-Type`.
 
 Create is check-then-create, not atomic, so two creates at the same instant could both pass the check; the page only offers Create without a key, and the 409 covers the usual two-tab case.
 

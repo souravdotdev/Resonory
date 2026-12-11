@@ -57,7 +57,7 @@ describe("BetterAuthApiKeyProvider, with a real database", () => {
     const resolved = await new BetterAuthSessionProvider(auth).resolve(
       new Headers({ "x-api-key": created.key }),
     );
-    expect(resolved?.id).toBe(user.id);
+    expect(resolved).toMatchObject({ id: user.id });
   });
 
   it("gives the key only the create-Items permission", async () => {
@@ -102,7 +102,8 @@ describe("BetterAuthApiKeyProvider, with a real database", () => {
     const resolved = await new BetterAuthSessionProvider(auth).resolve(
       new Headers({ "x-api-key": created.key }),
     );
-    expect(resolved).toBeNull();
+    // A deleted key is unknown to the library, so it is refused as invalid, never as expired.
+    expect(resolved).toEqual({ keyFailure: "invalid" });
   });
 
   it("will not revoke another User's key", async () => {
