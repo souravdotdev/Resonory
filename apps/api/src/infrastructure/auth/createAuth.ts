@@ -11,6 +11,9 @@ import { createSignInHook, type AdmitSignIn } from "./signInHook";
 // append its own `scopes` to the ones configured below.
 const AUTHORIZATION_PATHS = new Set(["/sign-in/social", "/link-social"]);
 
+// The plugin counts a key's lifetime in seconds.
+const KEY_LIFETIME_SECONDS = 365 * 24 * 60 * 60;
+
 export interface AuthConfig {
   /** Signs Sessions and encrypts OAuth tokens; at least 32 characters. */
   secret: string;
@@ -124,6 +127,14 @@ export function createAuth(db: Database, config: AuthConfig, deps: AuthDeps) {
         // guard, which refuses requests carrying it. No customAPIKeyGetter: keys
         // come from this header only, or the guard would stop seeing them.
         apiKeyHeaders: API_KEY_HEADER,
+        // The plugin limits each key to 10 requests a day unless told otherwise, which
+        // would silently cap the extension. Our route limiter is the only one.
+        rateLimit: { enabled: false },
+        // Every key expires a year after it is made, and the caller cannot pick another
+        // date. The plugin only enforces this where it verifies the key itself.
+        keyExpiration: { defaultExpiresIn: KEY_LIFETIME_SECONDS, disableCustomExpiresTime: true },
+        // A key can only create Items; new routes stay closed to keys by default.
+        permissions: { defaultPermissions: { items: ["create"] } },
       }),
     ],
   });

@@ -130,4 +130,60 @@ describe("createAuth, with a real database (API key auth)", () => {
       provider.resolve(new Headers({ "x-api-key": "not-a-real-key-at-all" })),
     ).resolves.toBeNull();
   });
+
+  it("does not cap a key at 10 requests a day", async () => {
+    const { cookie } = await seedSignedInUser();
+    const created = await auth.api.createApiKey({ headers: new Headers({ cookie }), body: {} });
+
+    for (let request = 1; request <= 12; request++) {
+      const session = await auth.api.getSession({
+        headers: new Headers({ "x-api-key": created.key }),
+      });
+      expect(session, `request ${request}`).not.toBeNull();
+    }
+  });
+
+  it("expires a created key a year after it was made", async () => {
+    const { cookie } = await seedSignedInUser();
+    const before = Date.now();
+    const created = await auth.api.createApiKey({ headers: new Headers({ cookie }), body: {} });
+
+    const year = 365 * 24 * 60 * 60 * 1000;
+    const expiresAt = created.expiresAt?.getTime();
+    expect(expiresAt).toBeGreaterThanOrEqual(before + year);
+    expect(expiresAt).toBeLessThanOrEqual(Date.now() + year);
+  });
+
+  it("ignores an expiry the caller asks for", async () => {
+    const { cookie } = await seedSignedInUser();
+
+    await expect(
+      auth.api.createApiKey({
+        headers: new Headers({ cookie }),
+        body: { expiresIn: 60 * 60 * 24 * 400 },
+      }),
+    ).rejects.toThrow();
+  });
+
+  it("stops resolving a key once it has expired", async () => {
+    const { cookie } = await seedSignedInUser();
+    const created = await auth.api.createApiKey({ headers: new Headers({ cookie }), body: {} });
+    await db
+      .update(schema.apiKeys)
+      .set({ expiresAt: new Date(Date.now() - 1000) })
+      .where(eq(schema.apiKeys.id, created.id));
+
+    const resolved = await new BetterAuthSessionProvider(auth).resolve(
+      new Headers({ "x-api-key": created.key }),
+    );
+
+    expect(resolved).toBeNull();
+  });
+
+  it("gives a created key only the create-Items permission", async () => {
+    const { cookie } = await seedSignedInUser();
+    const created = await auth.api.createApiKey({ headers: new Headers({ cookie }), body: {} });
+
+    expect(created.permissions).toEqual({ items: ["create"] });
+  });
 });
