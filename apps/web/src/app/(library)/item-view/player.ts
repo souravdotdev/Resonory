@@ -7,8 +7,19 @@ interface EmbedPlayer {
   src: string;
 }
 
+/** A media file, played by the app's own player. `src` is the Source URL itself, so it can be on any host. */
+interface FilePlayer {
+  kind: "file";
+  media: "video" | "audio";
+  src: string;
+}
+
 /** How the Item view plays an Item. `kind` says which component does it. */
-export type Player = EmbedPlayer;
+export type Player = EmbedPlayer | FilePlayer;
+
+// The file types seen to play from a host that sends no CORS headers. Whether a browser plays one is only known
+// by trying: a file it can't play falls back to the Thumbnail.
+const MEDIA_FILE = /\.(?:mp4|m4v|mov|webm|mp3|m4a|aac|ogg|wav|flac)$/i;
 
 const YOUTUBE_ID = /^[\w-]{11}$/;
 const YOUTUBE_PATH = /^\/(?:shorts|live)\/([^/]+)\/?$/;
@@ -77,7 +88,8 @@ const PROVIDERS = new Map<string, (url: URL) => Player | null>([
 
 /**
  * The player for an Item, from its type and Source URL, or null when it has none: any type but Video and
- * Audio, a site without a player here, or an address there that isn't something to play.
+ * Audio, an address on a provider's site that isn't something to play, or one anywhere else that isn't a
+ * media file's.
  */
 export function playerFor({
   type,
@@ -87,5 +99,7 @@ export function playerFor({
   if (!URL.canParse(sourceUrl)) return null;
   const url = new URL(sourceUrl);
   if (url.protocol !== "https:" && url.protocol !== "http:") return null;
-  return PROVIDERS.get(url.hostname)?.(url) ?? null;
+  const provider = PROVIDERS.get(url.hostname);
+  if (provider) return provider(url);
+  return MEDIA_FILE.test(url.pathname) ? { kind: "file", media: type, src: url.href } : null;
 }

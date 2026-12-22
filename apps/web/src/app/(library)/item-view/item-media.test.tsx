@@ -16,7 +16,16 @@ vi.mock("@/lib/api", async (importOriginal) => ({
   fetchItem: () => new Promise(() => {}),
 }));
 
+// Limeplay needs a browser that plays media, so a stand-in takes its place: what it is asked to play, and a way
+// to say it can't. The real one is checked in a browser.
+vi.mock("./file-player", () => ({
+  FilePlayer: ({ media, src, onFail }: { media: string; src: string; onFail: () => void }) => (
+    <button onClick={onFail}>{`Playing ${media} ${src}`}</button>
+  ),
+}));
+
 const { LibraryItems } = await import("../library-items");
+const { Toaster } = await import("@/components/toaster");
 
 const THUMBNAIL = "https://cdn.example.com/t.jpg";
 
@@ -38,7 +47,12 @@ const item = (over: Record<string, unknown>) => ({
 /** The Library with these Items, and the view of the first one open. */
 async function openFirst(...items: ReturnType<typeof item>[]) {
   fetchItems.mockResolvedValue(ListItemsResponseSchema.parse({ items, nextCursor: null }));
-  render(<LibraryItems />);
+  render(
+    <>
+      <LibraryItems />
+      <Toaster />
+    </>,
+  );
   const person = userEvent.setup();
   await person.click(await screen.findByRole("link", { name: items[0]!.title }));
   return person;
@@ -47,6 +61,7 @@ async function openFirst(...items: ReturnType<typeof item>[]) {
 const view = () => screen.getByRole("dialog");
 const play = () => screen.queryByRole("button", { name: "Play" });
 const thumbnail = () => view().querySelector("img");
+const filePlayer = () => screen.queryByRole("button", { name: /^Playing/ });
 const frames = () => [...document.querySelectorAll("iframe")];
 
 describe("the Item view's players", () => {
@@ -136,5 +151,69 @@ describe("the Item view's players", () => {
     expect(screen.getByRole("dialog", { name: "Next" })).toBeTruthy();
     expect(frames()).toHaveLength(0);
     expect(play()).toBeTruthy();
+  });
+
+  it.each([
+    ["video", "https://cdn.example.com/film.mp4"],
+    ["audio", "https://cdn.example.com/song.mp3?token=1"],
+  ])("plays a saved %s file once Play is pressed", async (type, sourceUrl) => {
+    const person = await openFirst(item({ type, sourceUrl }));
+    expect(thumbnail()!.getAttribute("src")).toBe(THUMBNAIL);
+    expect(filePlayer()).toBeNull();
+
+    await person.click(play()!);
+
+    expect(
+      await screen.findByRole("button", { name: `Playing ${type} ${sourceUrl}` }),
+    ).toBeTruthy();
+    expect(play()).toBeNull();
+    expect(view().contains(document.activeElement)).toBe(true);
+  });
+
+  it("shows the Thumbnail and Open source for a file that won't play, with focus kept in the view", async () => {
+    const sourceUrl = "https://cdn.example.com/film.mp4";
+    const person = await openFirst(item({ sourceUrl }));
+    await person.click(play()!);
+
+    await person.click(await screen.findByRole("button", { name: /^Playing/ }));
+
+    expect(filePlayer()).toBeNull();
+    expect(play()).toBeNull();
+    expect(thumbnail()!.getAttribute("src")).toBe(THUMBNAIL);
+    expect(screen.getByRole("link", { name: "Open source" }).getAttribute("href")).toBe(sourceUrl);
+    expect(view().contains(document.activeElement)).toBe(true);
+    expect(await screen.findByText(/This file won't play here/)).toBeTruthy();
+  });
+
+  it("leaves focus where the User has moved it when a file won't play", async () => {
+    const person = await openFirst(item({ sourceUrl: "https://cdn.example.com/film.mp4" }));
+    await person.click(play()!);
+    const player = await screen.findByRole("button", { name: /^Playing/ });
+    const close = screen.getByRole("button", { name: "Close" });
+    close.focus();
+
+    fireEvent.click(player);
+
+    expect(document.activeElement).toBe(close);
+  });
+
+  it("stops a file when the view closes or moves to another Item", async () => {
+    const files = [
+      item({ title: "One", sourceUrl: "https://cdn.example.com/1.mp4" }),
+      item({ title: "Two", sourceUrl: "https://cdn.example.com/2.mp4" }),
+    ];
+    const person = await openFirst(...files);
+    await person.click(play()!);
+    await screen.findByRole("button", { name: /^Playing/ });
+
+    await person.click(screen.getByRole("button", { name: "Next Item" }));
+    expect(filePlayer()).toBeNull();
+
+    await person.click(play()!);
+    expect((await screen.findByRole("button", { name: /^Playing/ })).textContent).toContain(
+      "2.mp4",
+    );
+    await person.keyboard("{Escape}");
+    expect(filePlayer()).toBeNull();
   });
 });

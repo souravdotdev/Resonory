@@ -3,6 +3,8 @@ import { playerFor } from "./player";
 
 const src = (type: "video" | "audio", sourceUrl: string) => playerFor({ type, sourceUrl })?.src;
 
+const PAST_THE_NAME = "?token=a.b&t=1#part";
+
 describe("playerFor", () => {
   it.each([
     "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
@@ -79,7 +81,15 @@ describe("playerFor", () => {
     "https://soundcloud.com/forss/flicker%26visual%3Dfalse",
     "https://on.soundcloud.com/AbCd1",
     "https://vimeo.com/76979871",
-    "https://example.com/film.mp4",
+    "https://example.com/film",
+    "https://example.com/film.mp4/about",
+    "https://example.com/?file=film.mp4",
+    "https://example.com/#film.mp4",
+    "https://example.com/mp4",
+    "https://example.com/film.m3u8",
+    "https://example.com/film.mpd",
+    "https://www.youtube.com/film.mp4",
+    "ftp://example.com/film.mp4",
     "ftp://youtu.be/dQw4w9WgXcQ",
     "not an address",
   ])("has no player for %s, which has no playable form", (sourceUrl) => {
@@ -87,10 +97,28 @@ describe("playerFor", () => {
     expect(src("audio", sourceUrl)).toBeUndefined();
   });
 
+  it.each(["mp4", "m4v", "mov", "webm", "mp3", "m4a", "aac", "ogg", "wav", "flac", "MP4"])(
+    "plays a .%s file from any host, at the address as it was saved",
+    (extension) => {
+      const sourceUrl = `https://cdn.example.com/a%20b/file.${extension}${PAST_THE_NAME}`;
+      expect(playerFor({ type: "video", sourceUrl })).toEqual({
+        kind: "file",
+        media: "video",
+        src: sourceUrl,
+      });
+      expect(playerFor({ type: "audio", sourceUrl })).toEqual({
+        kind: "file",
+        media: "audio",
+        src: sourceUrl,
+      });
+    },
+  );
+
   it.each(["article", "post", "link", null] as const)(
     "has no player for an Item of type %s",
     (type) => {
       expect(playerFor({ type, sourceUrl: "https://youtu.be/dQw4w9WgXcQ" })).toBeNull();
+      expect(playerFor({ type, sourceUrl: "https://example.com/film.mp4" })).toBeNull();
     },
   );
 });
