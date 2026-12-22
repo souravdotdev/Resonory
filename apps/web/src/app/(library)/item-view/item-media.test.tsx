@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ListItemsResponseSchema } from "@resonory/shared/schemas/items";
 
@@ -129,11 +129,7 @@ describe("the Item view's players", () => {
     const person = await openFirst(item({}), next);
     await person.click(play()!);
 
-    // The address changes under the open view, as it does when the User steps through the Library.
-    act(() => {
-      window.history.replaceState(null, "", `/dashboard?item=${next.id}`);
-      window.dispatchEvent(new PopStateEvent("popstate"));
-    });
+    await person.click(screen.getByRole("button", { name: "Next Item" }));
 
     expect(screen.getByRole("dialog", { name: "Next" })).toBeTruthy();
     expect(frames()).toHaveLength(0);
