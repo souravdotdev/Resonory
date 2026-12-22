@@ -1,0 +1,200 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { ListItemsResponseSchema } from "@resonory/shared/schemas/items";
+import { Toaster, errorToastTexts, toastTexts, toastsSettleTo } from "@/test/toasts";
+
+// One stable value, as the gate's context gives: the Library loads again when it changes.
+const session = { endSession: vi.fn(), user: { id: "7f1c2b9e-1a2b-4c3d-8e9f-0a1b2c3d4e5f" } };
+vi.mock("../session-gate", () => ({ useSession: () => session }));
+
+// The API client is the boundary. `ApiError` stays real so the page reads the same errors as the app.
+const fetchItems = vi.fn();
+const deleteItem = vi.fn<(itemId: string) => Promise<void>>();
+vi.mock("@/lib/api", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/api")>()),
+  fetchItems: () => fetchItems(),
+  deleteItem: (itemId: string) => deleteItem(itemId),
+}));
+
+const { ApiError } = await import("@/lib/api");
+const { LibraryItems } = await import("../library-items");
+
+const item = (title: string, tag?: string) => ({
+  id: crypto.randomUUID(),
+  type: "article",
+  status: "ready",
+  sourceUrl: "https://example.com/a",
+  title,
+  description: null,
+  thumbnailUrl: null,
+  failureMessage: null,
+  tags: tag ? [{ id: tag, name: tag, source: "user" }] : [],
+  createdAt: "2026-03-15T12:00:00.000Z",
+});
+
+/** The Library with these Items, once it has loaded. */
+async function showLibrary(...items: ReturnType<typeof item>[]) {
+  fetchItems.mockResolvedValue(ListItemsResponseSchema.parse({ items, nextCursor: null }));
+  render(
+    <>
+      <LibraryItems />
+      <Toaster />
+    </>,
+  );
+  await screen.findByRole("status");
+  return userEvent.setup();
+}
+
+type Person = ReturnType<typeof userEvent.setup>;
+
+const cardOf = (title: string) => screen.getByRole("link", { name: title });
+const menuOf = (title: string) => screen.getByRole("button", { name: `More actions for ${title}` });
+const view = () => screen.queryByRole("dialog");
+const confirmation = () => screen.queryByRole("alertdialog");
+const deleteButton = () => within(view()!).getByRole("button", { name: "Delete" });
+const confirm = (person: Person) =>
+  person.click(within(confirmation()!).getByRole("button", { name: "Delete Item" }));
+const address = () => window.location.pathname + window.location.search;
+
+/** Opens an Item's view from its card and deletes the Item there. */
+async function deleteFromView(person: Person, title: string) {
+  await person.click(cardOf(title));
+  await person.click(deleteButton());
+  await confirm(person);
+}
+
+/** Goes one step in the browser's history and waits until it has arrived. */
+async function travel(step: "back" | "forward") {
+  const arrived = new Promise((resolve) =>
+    window.addEventListener("popstate", resolve, { once: true }),
+  );
+  window.history[step]();
+  await arrived;
+}
+
+describe("deleting an Item from its view", () => {
+  beforeEach(() => {
+    session.endSession.mockReset();
+    fetchItems.mockReset();
+    deleteItem.mockReset().mockResolvedValue();
+    // Entries of the test's own, so Back never reaches the last test's.
+    window.history.pushState(null, "", "/before");
+    window.history.pushState(null, "", "/dashboard");
+  });
+
+  it("asks to confirm over the view, and cancelling returns to it", async () => {
+    const person = await showLibrary(item("Aaaa"));
+    await person.click(cardOf("Aaaa"));
+
+    await person.click(deleteButton());
+    expect(screen.getByRole("alertdialog", { name: "Delete this Item?" })).toBeTruthy();
+    await person.keyboard("{Escape}");
+
+    expect(confirmation()).toBeNull();
+    expect(view()).toBeTruthy();
+    expect(document.activeElement).toBe(deleteButton());
+    expect(deleteItem).not.toHaveBeenCalled();
+  });
+
+  it("closes the view, takes the card away and focuses the next card, with nothing said", async () => {
+    const [first, second, third] = [item("Aaaa"), item("Bbbb"), item("Cccc")];
+    const person = await showLibrary(first, second, third);
+
+    await deleteFromView(person, "Bbbb");
+
+    await waitFor(() => expect(screen.queryByText("Bbbb")).toBeNull());
+    expect(deleteItem).toHaveBeenCalledExactlyOnceWith(second.id);
+    expect(view()).toBeNull();
+    expect(document.activeElement).toBe(menuOf("Cccc"));
+    await waitFor(() => expect(address()).toBe("/dashboard"));
+    await toastsSettleTo([]);
+  });
+
+  it("leaves no address to go back or forward to", async () => {
+    const person = await showLibrary(item("Aaaa"), item("Bbbb"));
+    await deleteFromView(person, "Aaaa");
+    await waitFor(() => expect(screen.queryByText("Aaaa")).toBeNull());
+    await waitFor(() => expect(window.history.state).toBeNull());
+
+    await travel("forward");
+    expect(address()).toBe("/dashboard");
+    await travel("back");
+    expect(address()).toBe("/dashboard");
+    await travel("back");
+    expect(address()).toBe("/before");
+
+    expect(view()).toBeNull();
+    expect(toastTexts()).toEqual([]);
+  });
+
+  it("stays on the Library when the visitor arrived at the Item's address", async () => {
+    const [arrivedAt, other] = [item("Aaaa"), item("Bbbb")];
+    window.history.replaceState(null, "", `/dashboard?item=${arrivedAt.id}`);
+    const person = await showLibrary(arrivedAt, other);
+
+    await person.click(deleteButton());
+    await confirm(person);
+
+    await waitFor(() => expect(screen.queryByText("Aaaa")).toBeNull());
+    expect(view()).toBeNull();
+    expect(address()).toBe("/dashboard");
+    expect(document.activeElement).toBe(menuOf("Bbbb"));
+  });
+
+  it("focuses the empty Library's heading when the only Item goes", async () => {
+    const person = await showLibrary(item("Aaaa"));
+
+    await deleteFromView(person, "Aaaa");
+
+    const heading = await screen.findByRole("heading", { level: 1, name: /nothing/i });
+    expect(document.activeElement).toBe(heading);
+    expect(view()).toBeNull();
+    await toastsSettleTo([]);
+  });
+
+  it("does not replay the cards' rise", async () => {
+    const person = await showLibrary(item("Aaaa"), item("Bbbb"));
+    expect(screen.getAllByRole("article")[0]!.className).toContain("lg-rise");
+
+    await deleteFromView(person, "Aaaa");
+
+    await waitFor(() => expect(screen.queryByText("Aaaa")).toBeNull());
+    expect(screen.getByRole("article").className).not.toContain("lg-rise");
+  });
+
+  it("reports a failure and leaves the view open for another try", async () => {
+    deleteItem.mockRejectedValueOnce(new ApiError("Something broke on our side", "internal", 500));
+    const [failing, other] = [item("Aaaa"), item("Bbbb")];
+    const person = await showLibrary(failing, other);
+
+    await deleteFromView(person, "Aaaa");
+
+    await toastsSettleTo(["Something broke on our side"]);
+    expect(errorToastTexts()).toHaveLength(1);
+    expect(address()).toBe(`/dashboard?item=${failing.id}`);
+    await person.click(within(confirmation()!).getByRole("button", { name: "Cancel" }));
+    expect(view()).toBeTruthy();
+    expect(document.activeElement).toBe(deleteButton());
+
+    await person.click(deleteButton());
+    await confirm(person);
+    await waitFor(() => expect(screen.queryByText("Aaaa")).toBeNull());
+    expect(view()).toBeNull();
+  });
+
+  it("still takes the card away when Back closed the view while the delete was running", async () => {
+    let answer = () => {};
+    deleteItem.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    const person = await showLibrary(item("Aaaa"), item("Bbbb"));
+    await deleteFromView(person, "Aaaa");
+
+    await travel("back");
+    await waitFor(() => expect(view()).toBeNull());
+    answer();
+
+    await waitFor(() => expect(screen.queryByText("Aaaa")).toBeNull());
+    expect(address()).toBe("/dashboard");
+    expect(document.activeElement).toBe(menuOf("Bbbb"));
+  });
+});

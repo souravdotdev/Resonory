@@ -50,6 +50,19 @@ export function openItem(itemId: string) {
   notify();
 }
 
+function goBack() {
+  goingBack = true;
+  window.addEventListener(
+    "popstate",
+    () => {
+      goingBack = false;
+      notify();
+    },
+    { once: true },
+  );
+  window.history.back();
+}
+
 /**
  * Closes the open view at once and takes its address away. A view opened from the Library goes back to the
  * entry it was opened from, so Forward opens it again; one the visitor arrived at has no such entry, so its
@@ -57,20 +70,20 @@ export function openItem(itemId: string) {
  */
 export function closeItem() {
   if (openItemId() === null) return;
-  if (window.history.state?.[OPENED_HERE]) {
-    goingBack = true;
-    window.addEventListener(
-      "popstate",
-      () => {
-        goingBack = false;
-        notify();
-      },
-      { once: true },
-    );
-    window.history.back();
-  } else {
-    window.history.replaceState(null, "", addressWith(null));
-  }
+  if (window.history.state?.[OPENED_HERE]) goBack();
+  else window.history.replaceState(null, "", addressWith(null));
+  notify();
+}
+
+/**
+ * Closes a deleted Item's view, if it is still the one open. Unlike `closeItem` it also takes the address out
+ * of the entry it leaves, so Forward has no deleted Item to go to.
+ */
+export function closeDeletedItem(itemId: string) {
+  if (openItemId() !== itemId) return;
+  const openedHere = Boolean(window.history.state?.[OPENED_HERE]);
+  window.history.replaceState(null, "", addressWith(null));
+  if (openedHere) goBack();
   notify();
 }
 

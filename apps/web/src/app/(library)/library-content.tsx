@@ -4,6 +4,7 @@ import { flushSync } from "react-dom";
 import type { ItemCard } from "@resonory/shared/schemas/items";
 import { focusAfterRemoval, neighbourIn } from "./focus-after-removal";
 import { HeaderRowContent } from "./header-row";
+import { ItemView } from "./item-view/item-view";
 import { LibraryGrid } from "./library-grid";
 import { TagRail, TagsButton, TagsPanel, useTagsPanel } from "./library-rail";
 import { LibraryHeading, NoMatches } from "./library-results";
@@ -14,13 +15,17 @@ import { useLibraryView } from "./library-view";
 /**
  * A Library that has Items: the search in the header, the Tag rail, the heading row and the masonry (or
  * "Nothing here." when the search and filter leave none). The heading row stays either way, so the count
- * is announced when it falls to 0 and the narrow screens' Tags button stays reachable.
+ * is announced when it falls to 0 and the narrow screens' Tags button stays reachable. The Item view opens over
+ * it, and an Item deleted there leaves the same way as one deleted from its card.
  */
 export function LibraryContent({
   items,
+  openItem,
   onDeleted,
 }: {
   items: ItemCard[];
+  /** The Item whose view is open over the Library, whether or not the search and filter show its card. */
+  openItem: ItemCard | null;
   onDeleted: (itemId: string) => void;
 }) {
   const view = useLibraryView(items);
@@ -68,6 +73,7 @@ export function LibraryContent({
           )}
         </div>
       </div>
+      {openItem && <ItemView item={openItem} onDeleted={handleDeleted} />}
     </>
   );
 }
