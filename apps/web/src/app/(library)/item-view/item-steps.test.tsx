@@ -133,4 +133,64 @@ describe("moving between Items in the Item view", () => {
     expect(address()).toBe("/dashboard");
     expect(document.activeElement).toBe(cardOf("Memory"));
   });
+
+  describe("with the arrow keys", () => {
+    async function openMemory() {
+      const person = await showLibrary();
+      await person.click(cardOf("Memory"));
+      return person;
+    }
+
+    it("moves on Right and back on Left, and stops at the ends", async () => {
+      const person = await openMemory();
+
+      await person.keyboard("{ArrowRight}");
+      expect(shown()).toBe("Bread two");
+      await person.keyboard("{ArrowLeft}{ArrowLeft}");
+      expect(shown()).toBe("Bread one");
+      await person.keyboard("{ArrowLeft}");
+      expect(shown()).toBe("Bread one");
+    });
+
+    it("leaves the browser's own shortcuts alone", async () => {
+      const person = await openMemory();
+
+      await person.keyboard("{Alt>}{ArrowLeft}{/Alt}{Meta>}{ArrowRight}{/Meta}");
+
+      expect(shown()).toBe("Memory");
+    });
+
+    it("moves one Item for a key held down", async () => {
+      const person = await openMemory();
+
+      await person.keyboard("{ArrowRight>5/}");
+
+      expect(shown()).toBe("Bread two");
+    });
+
+    it("stays put while something in the media area has focus", async () => {
+      const person = await openMemory();
+      // Stands in for a player's own control, or the frame a provider's player is in.
+      for (const player of [document.createElement("button"), document.createElement("iframe")]) {
+        view()!.querySelector("[data-item-media]")!.append(player);
+        player.focus();
+        expect(document.activeElement).toBe(player);
+
+        await person.keyboard("{ArrowRight}");
+
+        expect(shown()).toBe("Memory");
+      }
+    });
+
+    it("stays put while something outside the view has focus, such as a player's own menu", async () => {
+      const person = await openMemory();
+      const menu = document.body.appendChild(document.createElement("button"));
+      menu.focus();
+
+      await person.keyboard("{ArrowRight}");
+      menu.remove();
+
+      expect(shown()).toBe("Memory");
+    });
+  });
 });
