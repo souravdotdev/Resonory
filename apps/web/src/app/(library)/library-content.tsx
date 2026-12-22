@@ -15,8 +15,9 @@ import { useLibraryView } from "./library-view";
 /**
  * A Library that has Items: the search in the header, the Tag rail, the heading row and the masonry (or
  * "Nothing here." when the search and filter leave none). The heading row stays either way, so the count
- * is announced when it falls to 0 and the narrow screens' Tags button stays reachable. The Item view opens over
- * it, and an Item deleted there leaves the same way as one deleted from its card.
+ * is announced when it falls to 0 and the narrow screens' Tags button stays reachable. The Item view opens
+ * over it for `openItem` and moves through the Items the search and filter show; an Item deleted there leaves
+ * the same way as one deleted from its card.
  */
 export function LibraryContent({
   items,
@@ -73,7 +74,7 @@ export function LibraryContent({
           )}
         </div>
       </div>
-      {openItem && <ItemView item={openItem} onDeleted={handleDeleted} />}
+      {openItem && <ItemView item={openItem} items={view.shown} onDeleted={handleDeleted} />}
     </>
   );
 }
