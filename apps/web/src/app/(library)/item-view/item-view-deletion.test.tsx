@@ -144,6 +144,30 @@ describe("deleting an Item from its view", () => {
     expect(toastTexts()).toEqual([]);
   });
 
+  it("deletes the Item moved to, not the one opened, and leaves no address to return to", async () => {
+    const [opened, movedTo, after] = [item("Aaaa"), item("Bbbb"), item("Cccc")];
+    const person = await showLibrary(opened, movedTo, after);
+    await person.click(cardOf("Aaaa"));
+    await person.click(within(view()!).getByRole("button", { name: "Next Item" }));
+
+    await person.click(deleteButton());
+    await confirm(person);
+
+    await waitFor(() => expect(screen.queryByText("Bbbb")).toBeNull());
+    expect(deleteItem).toHaveBeenCalledExactlyOnceWith(movedTo.id);
+    expect(view()).toBeNull();
+    expect(document.activeElement).toBe(menuOf("Cccc"));
+    await waitFor(() => expect(window.history.state).toBeNull());
+
+    await travel("forward");
+    expect(address()).toBe("/dashboard");
+    expect(view()).toBeNull();
+    await travel("back");
+    expect(address()).toBe("/dashboard");
+    expect(view()).toBeNull();
+    expect(toastTexts()).toEqual([]);
+  });
+
   it("stays on the Library when the visitor arrived at the Item's address", async () => {
     const [arrivedAt, other] = [item("Aaaa"), item("Bbbb")];
     window.history.replaceState(null, "", `/dashboard?item=${arrivedAt.id}`);
