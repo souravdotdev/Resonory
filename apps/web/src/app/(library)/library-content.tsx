@@ -1,6 +1,8 @@
 "use client";
 
+import { flushSync } from "react-dom";
 import type { ItemCard } from "@resonory/shared/schemas/items";
+import { focusAfterRemoval, neighbourIn } from "./focus-after-removal";
 import { HeaderRowContent } from "./header-row";
 import { LibraryGrid } from "./library-grid";
 import { TagRail, TagsButton, TagsPanel, useTagsPanel } from "./library-rail";
@@ -30,6 +32,14 @@ export function LibraryContent({
     setPanelOpen(false);
   };
 
+  // The card goes at once (not batched), so focus can move to what is left before the User tabs anywhere. The
+  // neighbour is picked from the list, in Library order, not from the page, where the columns interleave.
+  function handleDeleted(itemId: string) {
+    const neighbour = neighbourIn(view.shown, itemId);
+    flushSync(() => onDeleted(itemId));
+    focusAfterRemoval(neighbour);
+  }
+
   return (
     <>
       <HeaderRowContent>
@@ -54,7 +64,7 @@ export function LibraryContent({
             />
           ) : (
             // Keyed by the search and the filter, so the cards rise in again when either changes.
-            <LibraryGrid key={view.gridKey} items={view.shown} onDeleted={onDeleted} />
+            <LibraryGrid key={view.gridKey} items={view.shown} onDeleted={handleDeleted} />
           )}
         </div>
       </div>
