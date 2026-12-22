@@ -22,7 +22,13 @@ function cardOrHeading(itemId: string): HTMLElement | null {
  * 1024px. One column: the bar, fixed at the top, then the media and the details in one scroll. The panel
  * itself scrolls and takes focus when it opens, so the arrow keys and Space scroll it straight away.
  */
-export function ItemView({ item }: { item: ItemCard }) {
+export function ItemView({
+  item,
+  onDeleted,
+}: {
+  item: ItemCard;
+  onDeleted: (itemId: string) => void;
+}) {
   const titleId = useId();
   const { panelRef, onScrimMouseDown } = useModalDialog({
     returnFocus: () => cardOrHeading(item.id),
@@ -44,7 +50,7 @@ export function ItemView({ item }: { item: ItemCard }) {
       >
         <div className="sticky top-0 z-10 flex h-14 items-center justify-between gap-4 border-b border-hairline bg-surface-card px-4">
           <ViewBarStart />
-          <ViewBarEnd item={item} />
+          <ViewBarEnd item={item} onDeleted={onDeleted} />
         </div>
         <ItemMedia key={item.id} item={item} />
         <div className="flex flex-col gap-6 px-4 py-6 sm:px-6">

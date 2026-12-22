@@ -1,8 +1,28 @@
-import { ArrowUpRight } from "@phosphor-icons/react";
+import { flushSync } from "react-dom";
+import { ArrowUpRight, Trash } from "@phosphor-icons/react";
 import type { ItemCard } from "@resonory/shared/schemas/items";
+import { useItemDeletion } from "../use-item-deletion";
+import { closeDeletedItem } from "./open-item";
 
 /** The right of the Item view's bar: what the User can do with the Item. */
-export function ViewBarEnd({ item }: { item: ItemCard }) {
+export function ViewBarEnd({
+  item,
+  onDeleted,
+}: {
+  item: ItemCard;
+  /** Called once the Item is deleted and the view has closed, so the Library can drop its card and move focus on. */
+  onDeleted: (itemId: string) => void;
+}) {
+  const { askToDelete, confirmation } = useItemDeletion({
+    itemId: item.id,
+    onDeleted(itemId) {
+      // At once (not batched), so the view has given focus back to the card before the card goes, and the
+      // Library never sees an address for an Item it no longer has.
+      flushSync(() => closeDeletedItem(itemId));
+      onDeleted(itemId);
+    },
+  });
+
   return (
     <div className="flex items-center gap-2">
       <a
@@ -15,6 +35,16 @@ export function ViewBarEnd({ item }: { item: ItemCard }) {
         Open source
         <ArrowUpRight size={20} aria-hidden />
       </a>
+      <button
+        type="button"
+        aria-label="Delete"
+        title="Delete"
+        onClick={(event) => askToDelete(event.currentTarget)}
+        className="-mr-2 grid size-9 shrink-0 cursor-pointer place-items-center rounded-[10px] text-text-secondary outline-offset-0 outline-text-heading transition-colors duration-150 ease-spring hover:bg-fill-hover hover:text-text-heading focus-visible:outline-2 focus-visible:outline-solid"
+      >
+        <Trash size={20} aria-hidden />
+      </button>
+      {confirmation}
     </div>
   );
 }

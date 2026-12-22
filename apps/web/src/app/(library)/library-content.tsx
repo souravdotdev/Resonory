@@ -1,7 +1,10 @@
 "use client";
 
+import { flushSync } from "react-dom";
 import type { ItemCard } from "@resonory/shared/schemas/items";
+import { focusAfterRemoval, neighbourIn } from "./focus-after-removal";
 import { HeaderRowContent } from "./header-row";
+import { ItemView } from "./item-view/item-view";
 import { LibraryGrid } from "./library-grid";
 import { TagRail, TagsButton, TagsPanel, useTagsPanel } from "./library-rail";
 import { LibraryHeading, NoMatches } from "./library-results";
@@ -12,13 +15,17 @@ import { useLibraryView } from "./library-view";
 /**
  * A Library that has Items: the search in the header, the Tag rail, the heading row and the masonry (or
  * "Nothing here." when the search and filter leave none). The heading row stays either way, so the count
- * is announced when it falls to 0 and the narrow screens' Tags button stays reachable.
+ * is announced when it falls to 0 and the narrow screens' Tags button stays reachable. The Item view opens over
+ * it, and an Item deleted there leaves the same way as one deleted from its card.
  */
 export function LibraryContent({
   items,
+  openItem,
   onDeleted,
 }: {
   items: ItemCard[];
+  /** The Item whose view is open over the Library, whether or not the search and filter show its card. */
+  openItem: ItemCard | null;
   onDeleted: (itemId: string) => void;
 }) {
   const view = useLibraryView(items);
@@ -29,6 +36,14 @@ export function LibraryContent({
     view.setFilter(filter);
     setPanelOpen(false);
   };
+
+  // The card goes at once (not batched), so focus can move to what is left before the User tabs anywhere. The
+  // neighbour is picked from the list, in Library order, not from the page, where the columns interleave.
+  function handleDeleted(itemId: string) {
+    const neighbour = neighbourIn(items, view.shown, itemId);
+    flushSync(() => onDeleted(itemId));
+    focusAfterRemoval(neighbour);
+  }
 
   return (
     <>
@@ -54,10 +69,11 @@ export function LibraryContent({
             />
           ) : (
             // Keyed by the search and the filter, so the cards rise in again when either changes.
-            <LibraryGrid key={view.gridKey} items={view.shown} onDeleted={onDeleted} />
+            <LibraryGrid key={view.gridKey} items={view.shown} onDeleted={handleDeleted} />
           )}
         </div>
       </div>
+      {openItem && <ItemView item={openItem} onDeleted={handleDeleted} />}
     </>
   );
 }
