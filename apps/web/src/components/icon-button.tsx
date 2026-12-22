@@ -20,7 +20,7 @@ export function IconButton({ label, children, className, ...props }: IconButtonP
       {...props}
       className={[
         "grid size-9 shrink-0 cursor-pointer place-items-center rounded-[10px] text-text-secondary",
-        "[transition:background-color_150ms_var(--ease-spring),color_150ms_var(--ease-spring),transform_300ms_var(--ease-spring)]",
+        "[transition:background-color_150ms_var(--ease-spring),color_150ms_var(--ease-spring),scale_300ms_var(--ease-spring)]",
         "outline-offset-2 outline-text-heading focus-visible:outline-2 focus-visible:outline-solid",
         "enabled:hover:bg-fill-hover enabled:hover:text-text-heading enabled:active:scale-97",
         "disabled:cursor-default disabled:text-text-muted",

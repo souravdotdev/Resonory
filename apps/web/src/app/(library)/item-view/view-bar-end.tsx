@@ -34,7 +34,7 @@ export function ViewBarEnd({
         target="_blank"
         rel="noopener noreferrer"
         title={item.sourceUrl}
-        className="flex h-9 items-center gap-2 rounded-[10px] px-3 text-sm/5 font-[550] whitespace-nowrap text-text-body outline-offset-2 outline-text-heading [transition:background-color_150ms_var(--ease-spring),color_150ms_var(--ease-spring),transform_300ms_var(--ease-spring)] hover:bg-fill-hover hover:text-text-heading focus-visible:outline-2 focus-visible:outline-solid active:scale-97"
+        className="flex h-9 items-center gap-2 rounded-[10px] px-3 text-sm/5 font-[550] whitespace-nowrap text-text-body outline-offset-2 outline-text-heading [transition:background-color_150ms_var(--ease-spring),color_150ms_var(--ease-spring),scale_300ms_var(--ease-spring)] hover:bg-fill-hover hover:text-text-heading focus-visible:outline-2 focus-visible:outline-solid active:scale-97"
       >
         Open source
         <ArrowUpRight size={20} aria-hidden />
