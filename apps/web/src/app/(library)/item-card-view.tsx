@@ -2,20 +2,11 @@ import { ArrowUpRight } from "@phosphor-icons/react";
 import type { ItemCard } from "@resonory/shared/schemas/items";
 import { itemTypeLabel } from "@/lib/item-type-label";
 import { ITEM_LINK_ATTRIBUTE } from "./focus-after-removal";
-import { cardMeta } from "./item-card-meta";
+import { cardMeta, sourceDomain } from "./item-card-meta";
 import { ItemMenu } from "./item-menu";
 import { itemAddress, openItem } from "./item-view/open-item";
 
 const MAX_TAGS = 3;
-
-/** The source's domain, without a leading `www.`; the whole address if it can't be read. */
-export function sourceDomain(sourceUrl: string): string {
-  try {
-    return new URL(sourceUrl).hostname.replace(/^www\./, "");
-  } catch {
-    return sourceUrl;
-  }
-}
 
 /**
  * An Item as a card (DESIGN.md "Item card"): a plain surface, with the Thumbnail edge to edge when there is

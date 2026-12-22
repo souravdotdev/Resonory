@@ -1,5 +1,14 @@
 import type { ItemCard } from "@resonory/shared/schemas/items";
 
+/** The source's domain, without a leading `www.`; the whole address if it can't be read. */
+export function sourceDomain(sourceUrl: string): string {
+  try {
+    return new URL(sourceUrl).hostname.replace(/^www\./, "");
+  } catch {
+    return sourceUrl;
+  }
+}
+
 /** The exact day an Item was saved, in the User's time zone: "December 5 2026". */
 export function savedOn(createdAt: string): string {
   const date = new Date(createdAt);

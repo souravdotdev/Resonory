@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ListItemsResponseSchema } from "@resonory/shared/schemas/items";
 import { Toaster, toastTexts } from "@/test/toasts";
@@ -127,6 +127,78 @@ describe("the Item view", () => {
 
     expect(view()).toBeNull();
     expect(address()).toBe("/dashboard");
+  });
+
+  describe("what it shows", () => {
+    it("shows everything the card holds, with nothing left out", async () => {
+      const { dialog } = await openView({
+        type: "video",
+        sourceUrl: "https://www.example.com/watch",
+        description: "All of the description.",
+        tags: ["a", "b", "c", "d", "e"].map(tag),
+      });
+
+      for (const text of ["Video", "example.com", "March 15 2026", "All of the description."]) {
+        expect(dialog.getByText(text)).toBeTruthy();
+      }
+      expect(dialog.getAllByRole("listitem").map((li) => li.textContent)).toEqual([
+        "a",
+        "b",
+        "c",
+        "d",
+        "e",
+      ]);
+    });
+
+    it("opens the source in a new tab", async () => {
+      const { dialog } = await openView({ sourceUrl: "https://www.example.com/watch" });
+
+      const link = dialog.getByRole("link", { name: "Open source" });
+      expect(link.getAttribute("href")).toBe("https://www.example.com/watch");
+      expect(link.getAttribute("target")).toBe("_blank");
+      expect(link.getAttribute("rel")).toContain("noopener");
+    });
+
+    it("shows the Thumbnail, and nothing in its place when there is none or it won't load", async () => {
+      const { person } = await showLibrary(
+        item({ title: "With", thumbnailUrl: "https://cdn.example.com/t.jpg" }),
+        item({ title: "Without" }),
+      );
+      await person.click(cardOf("Without"));
+      expect(view()!.querySelector("img")).toBeNull();
+      await person.keyboard("{Escape}");
+      await waitFor(() => expect(address()).toBe("/dashboard"));
+
+      await person.click(cardOf("With"));
+      const thumbnail = view()!.querySelector("img")!;
+      expect(thumbnail.getAttribute("src")).toBe("https://cdn.example.com/t.jpg");
+      fireEvent.error(thumbnail);
+      expect(view()!.querySelector("img")).toBeNull();
+    });
+
+    it("goes by the Source URL when the Item has no title, and has no empty parts", async () => {
+      const { dialog } = await openView({ title: null, sourceUrl: "https://example.com/p" });
+
+      expect(dialog.getByRole("heading").textContent).toBe("https://example.com/p");
+      expect(dialog.queryByRole("list")).toBeNull();
+    });
+
+    it("says a Processing Item is Processing", async () => {
+      const { dialog } = await openView({ status: "processing", type: null });
+
+      expect(dialog.getByText("Processing")).toBeTruthy();
+      expect(dialog.getByText("March 15 2026")).toBeTruthy();
+    });
+
+    it("says why a Failed Item failed", async () => {
+      const { dialog } = await openView({
+        status: "failed",
+        failureMessage: "The page needs a login.",
+      });
+
+      expect(dialog.getByText("The page needs a login.")).toBeTruthy();
+      expect(dialog.getByText("March 15 2026")).toBeTruthy();
+    });
   });
 
   describe("closing", () => {
