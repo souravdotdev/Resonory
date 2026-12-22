@@ -122,6 +122,29 @@ describe("moving between Items in the Item view", () => {
     expect(document.activeElement).toBe(cardOf("Bread two"));
   });
 
+  it("shows the next Item from its top, the last one's scroll forgotten", async () => {
+    const person = await showLibrary();
+    await person.click(cardOf("Bread one"));
+    view()!.scrollTop = 300;
+
+    await person.click(next());
+
+    expect(view()!.scrollTop).toBe(0);
+  });
+
+  it("keeps focus on the button, or on the view once the button is disabled", async () => {
+    const person = await showLibrary();
+    await person.click(cardOf("Bread three"));
+    await person.click(previous());
+    expect(document.activeElement).toBe(previous());
+
+    await person.click(next());
+    await person.click(next());
+
+    expect(next().disabled).toBe(true);
+    expect(document.activeElement).toBe(view());
+  });
+
   it("still closes onto the Library when the visitor arrived at an Item's address", async () => {
     window.history.replaceState(null, "", `/dashboard?item=${idOf(1)}`);
     const person = await showLibrary();

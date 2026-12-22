@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { useId, useLayoutEffect } from "react";
 import { createPortal } from "react-dom";
 import type { ItemCard } from "@resonory/shared/schemas/items";
 import { useModalDialog } from "@/components/use-modal-dialog";
@@ -32,6 +32,15 @@ export function ItemView({ item, items }: { item: ItemCard; items: ItemCard[] })
     onDismiss: closeItem,
     onKeyDown: (event) => stepOnArrowKey(event, panelRef.current, steps),
   });
+
+  // Another Item starts from its top. The button that led here is disabled at the last one, which would drop
+  // focus out of the view, so the view takes it.
+  useLayoutEffect(() => {
+    const panel = panelRef.current;
+    if (!panel) return;
+    panel.scrollTop = 0;
+    if (document.activeElement?.matches(":disabled")) panel.focus();
+  }, [item.id, panelRef]);
 
   return createPortal(
     <div
