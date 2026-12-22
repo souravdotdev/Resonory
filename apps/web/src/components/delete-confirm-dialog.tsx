@@ -1,19 +1,11 @@
 "use client";
 
-import { useEffect, useId, useRef } from "react";
-import type { KeyboardEvent, ReactNode, RefObject } from "react";
+import { useEffect, useId } from "react";
+import type { ReactNode, RefObject } from "react";
 import { createPortal } from "react-dom";
 import { Button } from "@resonory/ui/button";
+import { useModalDialog } from "./use-modal-dialog";
 import "./delete-confirm-dialog.css";
-
-const FOCUSABLE = [
-  "button:not([disabled])",
-  "[href]",
-  "input:not([disabled])",
-  "select:not([disabled])",
-  "textarea:not([disabled])",
-  '[tabindex]:not([tabindex="-1"])',
-].join(", ");
 
 interface DeleteConfirmDialogProps {
   /** The element that opened the dialog, which takes focus back when it closes. Set it from the click on the trigger. */
@@ -30,10 +22,10 @@ interface DeleteConfirmDialogProps {
 }
 
 /**
- * The delete-confirm dialog (DESIGN.md): a modal `alertdialog` over a flat scrim. Focus moves to Cancel when
- * it opens and is trapped inside; Escape and a click on the scrim cancel; focus returns to `returnFocusRef`,
- * the element that opened it (when that is still on the page: its owner moves focus on if it is not). The confirm is the danger button
- * and shows `busyLabel` while the action runs, during which nothing can cancel it. Open it by rendering it.
+ * The delete-confirm dialog (DESIGN.md): a modal `alertdialog` over a flat scrim, on `useModalDialog`. Focus
+ * starts on Cancel; Escape and a click on the scrim cancel; focus returns to `returnFocusRef`, the element
+ * that opened it. The confirm is the danger button and shows `busyLabel` while the action runs, during which
+ * nothing can cancel it. Open it by rendering it.
  */
 export function DeleteConfirmDialog({
   returnFocusRef,
@@ -47,54 +39,21 @@ export function DeleteConfirmDialog({
 }: DeleteConfirmDialogProps) {
   const titleId = useId();
   const descriptionId = useId();
-  const panelRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    panelRef.current?.querySelector<HTMLElement>("[data-autofocus]")?.focus();
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = overflow;
-      const opener = returnFocusRef.current;
-      if (opener?.isConnected) opener.focus();
-    };
-  }, [returnFocusRef]);
+  const cancel = () => {
+    if (!busy) onCancel();
+  };
+  const { panelRef, onKeyDown } = useModalDialog({ returnFocusRef, onEscape: cancel });
 
   // The busy buttons are disabled, which would drop focus to the page behind: keep it in the dialog.
   useEffect(() => {
     if (busy) panelRef.current?.focus();
-  }, [busy]);
-
-  function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.key === "Escape") {
-      event.stopPropagation();
-      if (!busy) onCancel();
-      return;
-    }
-    if (event.key !== "Tab") return;
-    const panel = panelRef.current;
-    if (!panel) return;
-    const stops = [...panel.querySelectorAll<HTMLElement>(FOCUSABLE)];
-    const first = stops[0];
-    const last = stops[stops.length - 1];
-    const active = document.activeElement;
-    if (!first || !last) {
-      event.preventDefault();
-      panel.focus();
-    } else if (event.shiftKey && (active === first || active === panel)) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && (active === last || active === panel)) {
-      event.preventDefault();
-      first.focus();
-    }
-  }
+  }, [busy, panelRef]);
 
   return createPortal(
     <div
       className="dialog-scrim fixed inset-0 z-50 grid place-items-center bg-black/60 p-4"
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget && !busy) onCancel();
+        if (event.target === event.currentTarget) cancel();
       }}
     >
       <div
