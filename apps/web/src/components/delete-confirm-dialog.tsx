@@ -42,7 +42,7 @@ export function DeleteConfirmDialog({
   const cancel = () => {
     if (!busy) onCancel();
   };
-  const { panelRef, onKeyDown } = useModalDialog({ returnFocusRef, onEscape: cancel });
+  const { panelRef } = useModalDialog({ returnFocusRef, onEscape: cancel });
 
   // The busy buttons are disabled, which would drop focus to the page behind: keep it in the dialog.
   useEffect(() => {
@@ -63,7 +63,6 @@ export function DeleteConfirmDialog({
         aria-labelledby={titleId}
         aria-describedby={descriptionId}
         tabIndex={-1}
-        onKeyDown={onKeyDown}
         className="dialog-panel w-[400px] max-w-full rounded-[14px] bg-surface-card p-6 shadow-[0_0_0_1px_rgb(0_0_0/0.4),0_40px_80px_-24px_rgb(0_0_0/0.9)] outline-none"
       >
         <h2 id={titleId} className="text-xl/[26px] font-[525] text-text-heading">

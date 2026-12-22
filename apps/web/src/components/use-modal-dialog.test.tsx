@@ -1,0 +1,150 @@
+import { useRef, useState } from "react";
+import { describe, expect, it } from "vitest";
+import { act, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { DeleteConfirmDialog } from "./delete-confirm-dialog";
+import { useModalDialog } from "./use-modal-dialog";
+
+/** A screen in a dialog of its own, with the delete-confirm dialog opening on top of it. */
+function View({
+  returnFocusRef,
+  onClose,
+}: {
+  returnFocusRef: React.RefObject<HTMLElement | null>;
+  onClose: () => void;
+}) {
+  const { panelRef } = useModalDialog({ returnFocusRef, onEscape: onClose });
+  const deleteButton = useRef<HTMLButtonElement>(null);
+  const [asking, setAsking] = useState(false);
+  return (
+    <div ref={panelRef} role="dialog" aria-label="View" tabIndex={-1}>
+      <button>First</button>
+      <button ref={deleteButton} onClick={() => setAsking(true)}>
+        Delete
+      </button>
+      {asking && (
+        <DeleteConfirmDialog
+          returnFocusRef={deleteButton}
+          title="Delete this?"
+          confirmLabel="Confirm"
+          busyLabel="Deleting…"
+          busy={false}
+          onConfirm={onClose}
+          onCancel={() => setAsking(false)}
+        >
+          It goes for good.
+        </DeleteConfirmDialog>
+      )}
+    </div>
+  );
+}
+
+function Page() {
+  const opener = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button ref={opener} onClick={() => setOpen(true)}>
+        Open
+      </button>
+      {open && <View returnFocusRef={opener} onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
+const button = (name: string) => screen.getByRole("button", { name });
+const confirmation = () => screen.queryByRole("alertdialog");
+const view = () => screen.queryByRole("dialog", { name: "View" });
+
+async function openView() {
+  render(<Page />);
+  const person = userEvent.setup();
+  await person.click(button("Open"));
+  return person;
+}
+
+async function openBoth() {
+  const person = await openView();
+  await person.click(button("Delete"));
+  return person;
+}
+
+/** Focus falls to the page, as when the focused button is disabled or taken away. */
+const loseFocus = () => act(() => (document.activeElement as HTMLElement).blur());
+
+describe("useModalDialog", () => {
+  it("puts focus on the panel when nothing in it asks for focus", async () => {
+    await openView();
+
+    expect(document.activeElement).toBe(view());
+  });
+
+  it("keeps Escape and Tab working when focus has fallen out of the dialog", async () => {
+    const person = await openView();
+
+    loseFocus();
+    await person.tab();
+    expect(document.activeElement).toBe(button("First"));
+
+    loseFocus();
+    await person.keyboard("{Escape}");
+    expect(view()).toBeNull();
+    expect(document.activeElement).toBe(button("Open"));
+  });
+
+  describe("with the delete-confirm dialog on top", () => {
+    it("closes only the top dialog on Escape, one press at a time, returning focus each time", async () => {
+      const person = await openBoth();
+      expect(document.activeElement).toBe(button("Cancel"));
+
+      await person.keyboard("{Escape}");
+      expect(confirmation()).toBeNull();
+      expect(view()).toBeTruthy();
+      expect(document.activeElement).toBe(button("Delete"));
+
+      await person.keyboard("{Escape}");
+      expect(view()).toBeNull();
+      expect(document.activeElement).toBe(button("Open"));
+    });
+
+    it("closes only the top dialog on Escape when focus has fallen out of both", async () => {
+      const person = await openBoth();
+
+      loseFocus();
+      await person.keyboard("{Escape}");
+
+      expect(confirmation()).toBeNull();
+      expect(view()).toBeTruthy();
+    });
+
+    it("keeps Tab inside the top dialog", async () => {
+      const person = await openBoth();
+
+      await person.tab();
+      expect(document.activeElement).toBe(button("Confirm"));
+      await person.tab();
+      expect(document.activeElement).toBe(button("Cancel"));
+    });
+
+    it("keeps the page from scrolling until the last dialog closes", async () => {
+      const person = await openBoth();
+      expect(document.body.style.overflow).toBe("hidden");
+
+      await person.keyboard("{Escape}");
+      expect(document.body.style.overflow).toBe("hidden");
+
+      await person.keyboard("{Escape}");
+      expect(document.body.style.overflow).toBe("");
+    });
+
+    it("lets the page scroll again, with focus back on the opener, when both close at once", async () => {
+      const person = await openBoth();
+
+      await person.click(button("Confirm"));
+
+      expect(view()).toBeNull();
+      expect(document.body.style.overflow).toBe("");
+      expect(document.activeElement).toBe(button("Open"));
+    });
+  });
+});
