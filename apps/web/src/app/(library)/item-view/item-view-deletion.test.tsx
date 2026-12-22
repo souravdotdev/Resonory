@@ -240,6 +240,21 @@ describe("deleting an Item from its view", () => {
     expect(document.activeElement).toBe(menuOf("Bbbb"));
   });
 
+  it("leaves focus in another Item's view that was opened while the delete was running", async () => {
+    let answer = () => {};
+    deleteItem.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    const person = await showLibrary(item("Aaaa"), item("Bbbb"), item("Cccc"));
+    await deleteFromView(person, "Aaaa");
+    await travel("back");
+    await waitFor(() => expect(view()).toBeNull());
+    await person.click(cardOf("Cccc"));
+
+    answer();
+
+    await waitFor(() => expect(screen.queryByText("Aaaa")).toBeNull());
+    expect(document.activeElement).toBe(screen.getByRole("dialog", { name: "Cccc" }));
+  });
+
   describe("when the search or Tag filter hides its card", () => {
     /** Opens an Item, leaves with Back, narrows the Library, and comes back to the Item with Forward. */
     async function reopenUnder(person: Person, title: string, narrow: () => Promise<void>) {

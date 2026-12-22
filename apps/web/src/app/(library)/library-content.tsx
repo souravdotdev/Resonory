@@ -2,6 +2,7 @@
 
 import { flushSync } from "react-dom";
 import type { ItemCard } from "@resonory/shared/schemas/items";
+import { isDialogOpen } from "@/components/use-modal-dialog";
 import { focusAfterRemoval, neighbourIn } from "./focus-after-removal";
 import { HeaderRowContent } from "./header-row";
 import { ItemView } from "./item-view/item-view";
@@ -39,11 +40,12 @@ export function LibraryContent({
   };
 
   // The card goes at once (not batched), so focus can move to what is left before the User tabs anywhere. The
-  // neighbour is picked from the list, in Library order, not from the page, where the columns interleave.
+  // neighbour is picked from the list, in Library order, not from the page, where the columns interleave. A
+  // view opened while the delete was still running keeps the focus it has.
   function handleDeleted(itemId: string) {
     const neighbour = neighbourIn(items, view.shown, itemId);
     flushSync(() => onDeleted(itemId));
-    focusAfterRemoval(neighbour);
+    if (!isDialogOpen()) focusAfterRemoval(neighbour);
   }
 
   return (
