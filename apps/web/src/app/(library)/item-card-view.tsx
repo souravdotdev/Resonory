@@ -1,8 +1,10 @@
 import { ArrowUpRight } from "@phosphor-icons/react";
 import type { ItemCard } from "@resonory/shared/schemas/items";
 import { itemTypeLabel } from "@/lib/item-type-label";
+import { ITEM_LINK_ATTRIBUTE } from "./focus-after-removal";
 import { cardMeta } from "./item-card-meta";
 import { ItemMenu } from "./item-menu";
+import { itemAddress, openItem } from "./item-view/open-item";
 
 const MAX_TAGS = 3;
 
@@ -19,6 +21,10 @@ export function sourceDomain(sourceUrl: string): string {
  * An Item as a card (DESIGN.md "Item card"): a plain surface, with the Thumbnail edge to edge when there is
  * one and nothing in its place when there isn't. Thumbnails are short-lived signed links to private storage
  * (Items ADR 0008), so it is a plain lazy `img`, not `next/image`.
+ *
+ * A link laid over the whole card opens the Item view. The source link and the menu sit above it, beside it
+ * and not inside it, so their clicks and keys (and those of the menu's portalled confirmation, which React
+ * sends up through its parents) never reach it.
  */
 export function ItemCardView({
   item,
@@ -33,11 +39,26 @@ export function ItemCardView({
   const extra = item.tags.length - MAX_TAGS;
   const meta = cardMeta(item);
 
+  function handleOpen(event: React.MouseEvent) {
+    // A new tab or window, and saving the link, are the browser's to do.
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    openItem(item.id);
+  }
+
   return (
     <article
-      className={`overflow-hidden rounded-[12px] border border-hairline bg-surface-card text-text-heading ${rise === undefined ? "" : "lg-rise"}`}
+      className={`group relative isolate overflow-hidden rounded-[12px] border border-hairline bg-surface-card text-text-heading outline-offset-2 outline-text-heading transition-colors duration-150 ease-spring hover:bg-surface-strong has-[[data-item-link]:focus-visible]:outline-2 has-[[data-item-link]:focus-visible]:outline-solid ${rise === undefined ? "" : "lg-rise"}`}
       style={rise === undefined ? undefined : ({ "--i": rise } as React.CSSProperties)}
     >
+      <a
+        {...{ [ITEM_LINK_ATTRIBUTE]: item.id }}
+        href={itemAddress(item.id)}
+        aria-label={item.title || item.sourceUrl}
+        aria-haspopup="dialog"
+        onClick={handleOpen}
+        className="absolute inset-0 z-10 outline-none"
+      />
       {item.thumbnailUrl && (
         // eslint-disable-next-line @next/next/no-img-element -- signed, short-lived private link (ADR 0008)
         <img
@@ -59,12 +80,12 @@ export function ItemCardView({
             target="_blank"
             rel="noopener noreferrer"
             title={item.sourceUrl}
-            className="flex min-w-0 items-center gap-1 rounded-[4px] text-[13px] leading-5 font-medium text-text-heading underline decoration-text-muted underline-offset-4 outline-offset-2 outline-text-heading hover:decoration-text-heading focus-visible:outline-2 focus-visible:outline-solid"
+            className="relative z-20 flex min-w-0 items-center gap-1 rounded-[4px] text-[13px] leading-5 font-medium text-text-heading underline decoration-text-muted underline-offset-4 outline-offset-2 outline-text-heading hover:decoration-text-heading focus-visible:outline-2 focus-visible:outline-solid"
           >
             <span className="truncate">{sourceDomain(item.sourceUrl)}</span>
             <ArrowUpRight size={14} aria-hidden className="shrink-0" />
           </a>
-          <span className="ml-auto shrink-0">
+          <span className="relative z-20 ml-auto shrink-0">
             <ItemMenu itemId={item.id} title={item.title || item.sourceUrl} onDeleted={onDeleted} />
           </span>
         </div>
@@ -91,11 +112,15 @@ export function ItemCardView({
               </li>
             ))}
             {extra > 0 && (
-              <li className="px-1 text-[12px] leading-5 font-medium text-text-muted">+{extra}</li>
+              <li className="px-1 text-[12px] leading-5 font-medium text-text-muted transition-colors duration-150 ease-spring group-hover:text-text-secondary">
+                +{extra}
+              </li>
             )}
           </ul>
         )}
-        <p className={`text-[12px] leading-4 text-text-muted ${meta.processing ? "lg-pulse" : ""}`}>
+        <p
+          className={`text-[12px] leading-4 text-text-muted transition-colors duration-150 ease-spring group-hover:text-text-secondary ${meta.processing ? "lg-pulse" : ""}`}
+        >
           {meta.text}
         </p>
       </div>
