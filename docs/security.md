@@ -73,6 +73,8 @@ Thumbnails live in a **private** S3-compatible bucket (a Railway Bucket in produ
 
 **No CSP here either, for now** — deliberately deferred, not forgotten. Unlike `apps/api`, a CSP on `apps/web` _would_ be meaningful (it serves real HTML), but getting one right for a Next.js app means handling nonces for inline scripts/hydration data correctly, and verifying it doesn't break the dev server, Turbopack, or the production build — real work that deserves its own dedicated pass with actual browser testing, not a policy added blind alongside unrelated middleware.
 
+**Provider players.** Pressing Play in the Item view frames YouTube (`www.youtube-nocookie.com`), Spotify (`open.spotify.com`) or SoundCloud (`w.soundcloud.com`), and nothing is asked of them before that. The Source URL never reaches a frame as it is: `item-view/player.ts` matches the whole hostname and puts the embed address together from an id or path it has checked. Each frame sets its own `Referrer-Policy: strict-origin-when-cross-origin`, so the provider sees the web app's origin and never which Item is open; `no-referrer` would stop YouTube from playing. A future CSP needs these three hosts in `frame-src`.
+
 ## `apps/waitlist`
 
 The waitlist app has one write endpoint, `POST /api/waitlist`, open to anyone, which adds a Waitlist Entry. It doesn't go through `apps/api`, so none of the API's plugins apply; its defences are its own:
