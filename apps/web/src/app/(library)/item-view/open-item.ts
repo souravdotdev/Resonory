@@ -51,6 +51,17 @@ export function openItem(itemId: string) {
 }
 
 /**
+ * Moves the open view to another Item. It replaces the history entry, still marked if the Library opened the
+ * view, so one Back closes the view however many Items were looked at.
+ */
+export function moveToItem(itemId: string) {
+  if (openItemId() === null) return;
+  const openedHere = window.history.state?.[OPENED_HERE];
+  window.history.replaceState(openedHere ? { [OPENED_HERE]: true } : null, "", addressWith(itemId));
+  notify();
+}
+
+/**
  * Closes the open view at once and takes its address away. A view opened from the Library goes back to the
  * entry it was opened from, so Forward opens it again; one the visitor arrived at has no such entry, so its
  * address is replaced.

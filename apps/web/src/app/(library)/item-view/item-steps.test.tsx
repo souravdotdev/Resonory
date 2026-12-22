@@ -1,0 +1,136 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { ListItemsResponseSchema } from "@resonory/shared/schemas/items";
+
+// One stable value, as the gate's context gives: the Library loads again when it changes.
+const session = { endSession: vi.fn(), user: { id: "7f1c2b9e-1a2b-4c3d-8e9f-0a1b2c3d4e5f" } };
+vi.mock("../session-gate", () => ({ useSession: () => session }));
+
+// The API client is the boundary.
+const fetchItems = vi.fn();
+vi.mock("@/lib/api", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/api")>()),
+  fetchItems: () => fetchItems(),
+}));
+
+const { LibraryItems } = await import("../library-items");
+
+const idOf = (n: number) => `0f8fad5b-d9cb-469f-a165-00000000000${n}`;
+
+const item = (n: number, title: string, tag?: string) => ({
+  id: idOf(n),
+  type: "article",
+  status: "ready",
+  sourceUrl: `https://example.com/${n}`,
+  title,
+  description: null,
+  thumbnailUrl: null,
+  failureMessage: null,
+  tags: tag ? [{ id: tag, name: tag, source: "user" }] : [],
+  createdAt: "2026-03-15T12:00:00.000Z",
+});
+
+const LIBRARY = [
+  item(1, "Bread one", "baking"),
+  item(2, "Memory"),
+  item(3, "Bread two", "baking"),
+  item(4, "Bread three"),
+  item(5, "Cake", "baking"),
+];
+
+async function showLibrary() {
+  fetchItems.mockResolvedValue(ListItemsResponseSchema.parse({ items: LIBRARY, nextCursor: null }));
+  render(<LibraryItems />);
+  await screen.findByRole("status");
+  return userEvent.setup();
+}
+
+const cardOf = (title: string) => screen.getByRole("link", { name: title });
+const view = () => screen.queryByRole("dialog");
+const shown = () => within(view()!).getByRole("heading", { level: 2 }).textContent;
+const address = () => window.location.pathname + window.location.search;
+const previous = () => screen.getByRole<HTMLButtonElement>("button", { name: "Previous Item" });
+const next = () => screen.getByRole<HTMLButtonElement>("button", { name: "Next Item" });
+
+describe("moving between Items in the Item view", () => {
+  beforeEach(() => {
+    fetchItems.mockReset();
+    // Entries of the test's own, so Back never reaches the last test's.
+    window.history.pushState(null, "", "/before");
+    window.history.pushState(null, "", "/dashboard");
+  });
+
+  it("moves with the buttons in Library order, which are disabled at the first and last Item", async () => {
+    const person = await showLibrary();
+    await person.click(cardOf("Bread one"));
+    expect(previous().disabled).toBe(true);
+
+    const seen = [shown()];
+    while (!next().disabled) {
+      await person.click(next());
+      seen.push(shown());
+    }
+    expect(seen).toEqual(["Bread one", "Memory", "Bread two", "Bread three", "Cake"]);
+
+    await person.click(previous());
+    expect(shown()).toBe("Bread three");
+    expect(next().disabled).toBe(false);
+  });
+
+  it("moves only through the Items the search and Tag filter show", async () => {
+    const person = await showLibrary();
+    await person.type(screen.getByRole("searchbox", { name: "Search your Library" }), "bread");
+    await person.click(
+      within(screen.getByRole("complementary", { name: "Tags" })).getByRole("button", {
+        name: /baking/,
+      }),
+    );
+    await person.click(cardOf("Bread one"));
+
+    await person.click(next());
+
+    expect(shown()).toBe("Bread two");
+    expect(next().disabled).toBe(true);
+  });
+
+  it("has nowhere to move from an Item the search hides", async () => {
+    const person = await showLibrary();
+    await person.click(cardOf("Memory"));
+    window.history.back();
+    await waitFor(() => expect(view()).toBeNull());
+    await person.type(screen.getByRole("searchbox", { name: "Search your Library" }), "bread");
+
+    window.history.forward();
+    await waitFor(() => expect(view()).toBeTruthy());
+
+    expect(previous().disabled).toBe(true);
+    expect(next().disabled).toBe(true);
+  });
+
+  it("keeps the address on the shown Item, and one Back closes the view", async () => {
+    const person = await showLibrary();
+    await person.click(cardOf("Bread one"));
+    await person.click(next());
+    await person.click(next());
+    expect(address()).toBe(`/dashboard?item=${idOf(3)}`);
+
+    window.history.back();
+
+    await waitFor(() => expect(view()).toBeNull());
+    expect(address()).toBe("/dashboard");
+    expect(document.activeElement).toBe(cardOf("Bread two"));
+  });
+
+  it("still closes onto the Library when the visitor arrived at an Item's address", async () => {
+    window.history.replaceState(null, "", `/dashboard?item=${idOf(1)}`);
+    const person = await showLibrary();
+    await person.click(next());
+
+    await person.click(screen.getByRole("button", { name: "Close" }));
+
+    expect(view()).toBeNull();
+    expect(address()).toBe("/dashboard");
+    expect(document.activeElement).toBe(cardOf("Memory"));
+  });
+});

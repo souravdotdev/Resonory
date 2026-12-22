@@ -7,6 +7,7 @@ import { useModalDialog } from "@/components/use-modal-dialog";
 import { cardLinkOf } from "../focus-after-removal";
 import { ItemDetails } from "./item-details";
 import { ItemMedia } from "./item-media";
+import { stepsFrom } from "./item-steps";
 import { closeItem } from "./open-item";
 import { ViewBarEnd } from "./view-bar-end";
 import { ViewBarStart } from "./view-bar-start";
@@ -20,10 +21,12 @@ function cardOrHeading(itemId: string): HTMLElement | null {
 /**
  * The Item view (DESIGN.md "Item view"): one Item in a modal over the Library, a full-screen sheet below
  * 1024px. One column: the bar, fixed at the top, then the media and the details in one scroll. The panel
- * itself scrolls and takes focus when it opens, so the arrow keys and Space scroll it straight away.
+ * itself scrolls and takes focus when it opens, so the up and down arrow keys and Space scroll it straight
+ * away. `items` are the ones the Library shows, in its order: the view moves through them.
  */
-export function ItemView({ item }: { item: ItemCard }) {
+export function ItemView({ item, items }: { item: ItemCard; items: ItemCard[] }) {
   const titleId = useId();
+  const { previousId, nextId } = stepsFrom(items, item.id);
   const { panelRef, onScrimMouseDown } = useModalDialog({
     returnFocus: () => cardOrHeading(item.id),
     onDismiss: closeItem,
@@ -43,7 +46,7 @@ export function ItemView({ item }: { item: ItemCard }) {
         className="item-view-panel h-dvh w-full overflow-y-auto overscroll-contain bg-surface-card outline-none lg:h-auto lg:max-h-[calc(100dvh-64px)] lg:max-w-[720px] lg:rounded-[14px] lg:shadow-[0_0_0_1px_rgb(0_0_0/0.4),0_40px_80px_-24px_rgb(0_0_0/0.9)]"
       >
         <div className="sticky top-0 z-10 flex h-14 items-center justify-between gap-4 border-b border-hairline bg-surface-card px-4">
-          <ViewBarStart />
+          <ViewBarStart previousId={previousId} nextId={nextId} />
           <ViewBarEnd item={item} />
         </div>
         <ItemMedia item={item} />
