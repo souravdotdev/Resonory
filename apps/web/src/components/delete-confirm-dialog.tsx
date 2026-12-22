@@ -53,7 +53,7 @@ export function DeleteConfirmDialog({
 
   return createPortal(
     <div
-      className="dialog-scrim fixed inset-0 z-50 grid place-items-center bg-black/60 p-4"
+      className="dialog-scrim fixed inset-0 z-50 grid grid-cols-1 place-items-center bg-black/60 p-4"
       onMouseDown={onScrimMouseDown}
     >
       <div
