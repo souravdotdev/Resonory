@@ -21,6 +21,7 @@ interface OpenDialog {
  */
 const openDialogs: OpenDialog[] = [];
 let pageOverflow = "";
+let pagePadding = "";
 
 /** Whether a dialog is open, so the page's own keyboard shortcuts can leave its keys alone. */
 export function isDialogOpen(): boolean {
@@ -29,8 +30,12 @@ export function isDialogOpen(): boolean {
 
 function push(dialog: OpenDialog) {
   if (openDialogs.length === 0) {
-    pageOverflow = document.body.style.overflow;
+    // The page's scrollbar goes with its scroll. Where it takes room, padding takes its place, so the page
+    // behind doesn't widen and the Library's cards aren't dealt into columns again.
+    const scrollbar = window.innerWidth - document.documentElement.clientWidth;
+    ({ overflow: pageOverflow, paddingRight: pagePadding } = document.body.style);
     document.body.style.overflow = "hidden";
+    document.body.style.paddingRight = `${scrollbar}px`;
     document.addEventListener("keydown", onKeyDown);
   }
   openDialogs.push(dialog);
@@ -40,6 +45,7 @@ function remove(dialog: OpenDialog) {
   openDialogs.splice(openDialogs.indexOf(dialog), 1);
   if (openDialogs.length === 0) {
     document.body.style.overflow = pageOverflow;
+    document.body.style.paddingRight = pagePadding;
     document.removeEventListener("keydown", onKeyDown);
   }
 }
