@@ -46,7 +46,7 @@ export function ItemView({ item }: { item: ItemCard }) {
           <ViewBarStart />
           <ViewBarEnd item={item} />
         </div>
-        <ItemMedia item={item} />
+        <ItemMedia key={item.id} item={item} />
         <div className="flex flex-col gap-6 px-4 py-6 sm:px-6">
           <ItemDetails item={item} titleId={titleId} />
         </div>
