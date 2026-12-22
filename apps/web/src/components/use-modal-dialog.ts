@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useRef } from "react";
 import type { MouseEvent, RefObject } from "react";
+import { isInToast, moveFocus, toastsOnScreen, watchFocusedToast } from "./toast-focus";
 
 const FOCUSABLE = [
   "button:not([disabled])",
@@ -24,6 +25,7 @@ interface OpenDialog {
 const openDialogs: OpenDialog[] = [];
 let pageOverflow = "";
 let pagePadding = "";
+let stopWatchingToasts = () => {};
 
 /** Whether a dialog is open, so the page's own keyboard shortcuts can leave its keys alone. */
 export function isDialogOpen(): boolean {
@@ -39,6 +41,7 @@ function push(dialog: OpenDialog) {
     document.body.style.overflow = "hidden";
     document.body.style.paddingRight = `${scrollbar}px`;
     document.addEventListener("keydown", onKeyDown);
+    stopWatchingToasts = watchFocusedToast(focusTopPanel);
   }
   openDialogs.push(dialog);
 }
@@ -49,7 +52,13 @@ function remove(dialog: OpenDialog) {
     document.body.style.overflow = pageOverflow;
     document.body.style.paddingRight = pagePadding;
     document.removeEventListener("keydown", onKeyDown);
+    stopWatchingToasts();
   }
+}
+
+function focusTopPanel() {
+  const top = openDialogs.at(-1);
+  if (top) moveFocus(top.panel, { preventScroll: true });
 }
 
 /** On the document, not the panel: focus falls to the page when the focused button is disabled or goes away. */
@@ -58,7 +67,9 @@ function onKeyDown(event: KeyboardEvent) {
   if (!top || event.defaultPrevented) return;
   if (event.key === "Escape") {
     event.preventDefault();
-    top.onEscape();
+    // From a toast it only steps back into the dialog: neither the dialog nor the toast's message is lost.
+    if (isInToast(document.activeElement)) focusTopPanel();
+    else top.onEscape();
   } else if (event.key === "Tab") {
     keepTabInside(top.panel, event);
   } else {
@@ -66,42 +77,52 @@ function onKeyDown(event: KeyboardEvent) {
   }
 }
 
-function edgesOf(panel: HTMLElement) {
-  const stops = panel.querySelectorAll<HTMLElement>(FOCUSABLE);
-  return { first: stops[0], last: stops[stops.length - 1] };
+function stopsIn(root: HTMLElement): HTMLElement[] {
+  return [...root.querySelectorAll<HTMLElement>(FOCUSABLE)];
 }
 
+/** What Tab goes round while a dialog is open: its panel, then the toasts, which lie over every dialog. */
+function tabRing(panel: HTMLElement) {
+  const inPanel = stopsIn(panel);
+  const inToasts = toastsOnScreen().flatMap((toast) => [toast, ...stopsIn(toast)]);
+  return { inPanel, inToasts, all: [...inPanel, ...inToasts] };
+}
+
+/** Moves Tab on where the browser would take it out of the ring; between two stops side by side it is left to the browser. */
 function keepTabInside(panel: HTMLElement, event: KeyboardEvent) {
-  const { first, last } = edgesOf(panel);
-  const active = document.activeElement;
-  const atEdge =
-    active === (event.shiftKey ? first : last) || active === panel || !panel.contains(active);
-  if (!first || !last) {
-    event.preventDefault();
-    panel.focus();
-  } else if (atEdge) {
-    event.preventDefault();
-    (event.shiftKey ? last : first).focus();
-  }
+  const { inPanel, inToasts, all } = tabRing(panel);
+  const active = document.activeElement as HTMLElement;
+  const at = all.indexOf(active);
+  // Focus is on something in the panel that is no stop, such as the space around a player.
+  if (at === -1 && active !== panel && panel.contains(active)) return;
+
+  const edges = event.shiftKey ? [inPanel[0], inToasts[0]] : [inPanel.at(-1), inToasts.at(-1)];
+  if (at !== -1 && !edges.includes(active)) return;
+  event.preventDefault();
+  const next = event.shiftKey ? all.at(at === -1 ? -1 : at - 1) : all[(at + 1) % all.length];
+  moveFocus(next ?? panel);
 }
 
 /**
- * Puts an unseen stop on each side of the panel that sends focus round to the panel's other end, and returns
+ * Puts an unseen stop on each side of the panel that sends focus on round the ring (`tabRing`), and returns
  * what takes them away. Keys pressed inside a frame (a provider's player) never reach this page, so
  * `keepTabInside` can't hold a Tab that leaves one: the browser moves focus itself, and lands on these.
  */
 function guardEdges(panel: HTMLElement): () => void {
-  const guard = (otherEnd: "first" | "last") => {
+  const guard = (next: () => HTMLElement | undefined) => {
     const stop = document.createElement("span");
     stop.tabIndex = 0;
     stop.setAttribute("aria-hidden", "true");
     // Out of the flow, so it takes no place in the scrim's layout.
     stop.style.cssText = "position:fixed;outline:none;pointer-events:none";
-    stop.addEventListener("focus", () => (edgesOf(panel)[otherEnd] ?? panel).focus());
+    stop.addEventListener("focus", () => moveFocus(next() ?? panel));
     return stop;
   };
-  const before = guard("last");
-  const after = guard("first");
+  const before = guard(() => tabRing(panel).all.at(-1));
+  const after = guard(() => {
+    const { inPanel, inToasts } = tabRing(panel);
+    return inToasts[0] ?? inPanel[0];
+  });
   panel.before(before);
   panel.after(after);
   return () => {
@@ -113,7 +134,7 @@ function guardEdges(panel: HTMLElement): () => void {
 /** Focuses an element, scrolling to it only when none of it is on screen, so the page keeps its place. */
 function focusInPlace(element: HTMLElement) {
   const { top, bottom } = element.getBoundingClientRect();
-  element.focus({ preventScroll: bottom > 0 && top < window.innerHeight });
+  moveFocus(element, { preventScroll: bottom > 0 && top < window.innerHeight });
 }
 
 interface ModalDialogOptions {
@@ -133,11 +154,14 @@ interface ModalDialogOptions {
 
 /**
  * What every modal dialog does while it is on the page. Focus moves in when it opens, to the
- * `[data-autofocus]` element or else the panel, and Tab stays inside, past a player's frame too; the page behind doesn't scroll; focus
- * returns to `returnFocus` when it closes (when that is still on the page: its owner moves focus on if it
- * is not). Dialogs stack: the last one opened is on top and is the only one Escape and Tab reach. Put
- * `panelRef` and `tabIndex={-1}` on the panel and `onScrimMouseDown` on the scrim around it, and open the
- * dialog by rendering it.
+ * `[data-autofocus]` element or else the panel, and Tab stays inside, past a player's frame too; the page
+ * behind doesn't scroll; focus returns to `returnFocus` when it closes (when that is still on the page: its
+ * owner moves focus on if it is not). Dialogs stack: the last one opened is on top and is the only one Escape
+ * and Tab reach. Put `panelRef` and `tabIndex={-1}` on the panel and `onScrimMouseDown` on the scrim around
+ * it, and open the dialog by rendering it.
+ *
+ * Toasts lie over every dialog and take part: Tab goes from the top dialog's end through them and back to its
+ * start, Escape in one steps back to that dialog, and so does focus when the toast it is in goes.
  */
 export function useModalDialog({
   returnFocus,
@@ -162,7 +186,7 @@ export function useModalDialog({
     };
     push(dialog);
     const removeGuards = guardEdges(panel);
-    (panel.querySelector<HTMLElement>("[data-autofocus]") ?? panel).focus();
+    moveFocus(panel.querySelector<HTMLElement>("[data-autofocus]") ?? panel);
     return () => {
       removeGuards();
       remove(dialog);
