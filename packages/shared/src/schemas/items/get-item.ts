@@ -1,10 +1,9 @@
 import { z } from "zod";
 import { ItemCardSchema } from "./item-card";
+import { ItemParamsSchema } from "./item-params";
 
 /** The Item a request reads (`GET /items/:itemId`). */
-export const GetItemParamsSchema = z.object({
-  itemId: z.uuid(),
-});
+export const GetItemParamsSchema = ItemParamsSchema;
 
 export type GetItemParams = z.infer<typeof GetItemParamsSchema>;
 
