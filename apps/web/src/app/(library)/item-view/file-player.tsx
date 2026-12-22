@@ -148,10 +148,10 @@ function Controls({ canHide }: { canHide: boolean }) {
         className="min-w-0 grow cursor-pointer touch-none [--lp-timeline-track-height:36px] data-disabled:cursor-default"
       >
         <Timeline.Track className="top-4 h-1! rounded-full bg-fill-hover">
-          <Timeline.Progress className="rounded-full bg-accent" />
+          <Timeline.Progress className="rounded-full bg-text-secondary" />
           <Timeline.Thumb
             aria-label="Seek"
-            className="size-3 rounded-full bg-accent outline-offset-2 outline-text-heading has-focus-visible:outline-2 has-focus-visible:outline-solid"
+            className="size-3 rounded-full bg-text-secondary outline-offset-2 outline-text-heading has-focus-visible:outline-2 has-focus-visible:outline-solid"
           />
         </Timeline.Track>
       </Timeline.Root>
