@@ -64,7 +64,7 @@ export function ItemView({
         tabIndex={-1}
         className="item-view-panel h-dvh w-full overflow-y-auto overscroll-contain bg-surface-card outline-none lg:h-auto lg:max-h-[calc(100dvh-64px)] lg:max-w-[720px] lg:rounded-[14px] lg:shadow-[0_0_0_1px_rgb(0_0_0/0.4),0_40px_80px_-24px_rgb(0_0_0/0.9)]"
       >
-        <div className="sticky top-0 z-10 flex h-14 items-center justify-between gap-4 border-b border-hairline bg-surface-card px-4">
+        <div className="sticky top-0 z-10 flex h-14 items-center justify-between gap-1 border-b border-hairline bg-surface-card px-4">
           <ViewBarStart {...steps} />
           <ViewBarEnd item={item} onDeleted={onDeleted} />
         </div>
