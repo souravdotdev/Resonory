@@ -13,6 +13,7 @@ import { Button } from "@resonory/ui/button";
 import { Spinner } from "@/components/spinner";
 import { showNotice } from "@/lib/notify";
 import type { FilePlayerProps } from "./file-player";
+import { ITEM_PLAYER_ATTRIBUTE } from "./item-steps";
 import { playerFor, type Player } from "./player";
 
 type EmbedPlayer = Extract<Player, { kind: "embed" }>;
@@ -134,7 +135,8 @@ function LoadedFilePlayer(props: FilePlayerProps) {
 /**
  * Where a player is drawn: the Thumbnail's own 16:9 frame, so nothing below it moves. Play goes away when
  * pressed, and focus with it. It moves here, beside the player rather than into it: the next Tab enters the
- * player, and until then Escape still reaches the view, which it can't from inside a provider's frame.
+ * player, and until then Escape still reaches the view, which it can't from inside a provider's frame. The
+ * left and right arrow keys are the player's from here on, so they don't move to another Item and stop it.
  */
 function PlayerFrame({
   frameRef,
@@ -148,6 +150,7 @@ function PlayerFrame({
   return (
     <div
       ref={frameRef}
+      {...{ [ITEM_PLAYER_ATTRIBUTE]: "" }}
       role="group"
       aria-label="Player"
       tabIndex={-1}

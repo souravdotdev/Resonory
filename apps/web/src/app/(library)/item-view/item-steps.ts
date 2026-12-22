@@ -16,8 +16,8 @@ export function stepsFrom(items: ItemCard[], itemId: string): ItemSteps {
   return { previousId: items[at - 1]?.id ?? null, nextId: items[at + 1]?.id ?? null };
 }
 
-/** Marks the view's media area, where a player is drawn: while focus is in it, the arrow keys are the player's. */
-export const ITEM_MEDIA_ATTRIBUTE = "data-item-media";
+/** Marks the frame a player is in once Play is pressed: while focus is in it, the arrow keys are the player's. */
+export const ITEM_PLAYER_ATTRIBUTE = "data-item-player";
 
 /**
  * Left and Right move to the previous and next Item. Not while a player has focus, or anything drawn outside
@@ -33,7 +33,7 @@ export function stepOnArrowKey(
   if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
   if (event.repeat || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
   const target = event.target;
-  if (!(target instanceof Element) || target.closest(`[${ITEM_MEDIA_ATTRIBUTE}]`)) return;
+  if (!(target instanceof Element) || target.closest(`[${ITEM_PLAYER_ATTRIBUTE}]`)) return;
   if (target !== document.body && !view?.contains(target)) return;
 
   const itemId = event.key === "ArrowLeft" ? previousId : nextId;

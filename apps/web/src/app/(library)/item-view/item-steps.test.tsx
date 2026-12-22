@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ListItemsResponseSchema } from "@resonory/shared/schemas/items";
 
@@ -41,8 +41,8 @@ const LIBRARY = [
   item(5, "Cake", "baking"),
 ];
 
-async function showLibrary() {
-  fetchItems.mockResolvedValue(ListItemsResponseSchema.parse({ items: LIBRARY, nextCursor: null }));
+async function showLibrary(items = LIBRARY) {
+  fetchItems.mockResolvedValue(ListItemsResponseSchema.parse({ items, nextCursor: null }));
   render(<LibraryItems />);
   await screen.findByRole("status");
   return userEvent.setup();
@@ -193,18 +193,33 @@ describe("moving between Items in the Item view", () => {
       expect(shown()).toBe("Bread two");
     });
 
-    it("stays put while something in the media area has focus", async () => {
-      const person = await openMemory();
-      // Stands in for a player's own control, or the frame a provider's player is in.
-      for (const player of [document.createElement("button"), document.createElement("iframe")]) {
-        view()!.querySelector("[data-item-media]")!.append(player);
-        player.focus();
-        expect(document.activeElement).toBe(player);
+    it("moves while Play has focus, and stays put once the player has it", async () => {
+      const film = { type: "video", sourceUrl: "https://youtu.be/dQw4w9WgXcQ" };
+      const person = await showLibrary([
+        item(1, "Before"),
+        { ...item(2, "Film"), ...film },
+        { ...item(3, "Second film"), ...film },
+        item(4, "After"),
+      ]);
+      await person.click(cardOf("Film"));
+      act(() => screen.getByRole("button", { name: "Play" }).focus());
+      await person.keyboard("{ArrowRight}");
+      expect(shown()).toBe("Second film");
 
-        await person.keyboard("{ArrowRight}");
+      await person.click(screen.getByRole("button", { name: "Play" }));
+      // Beside the player, where Play leaves focus; then on a stand-in for a player's own control.
+      const player = screen.getByRole("group", { name: "Player" });
+      expect(document.activeElement).toBe(player);
+      await person.keyboard("{ArrowRight}");
+      expect(shown()).toBe("Second film");
+      const control = player.appendChild(document.createElement("button"));
+      act(() => control.focus());
+      await person.keyboard("{ArrowRight}");
+      expect(shown()).toBe("Second film");
 
-        expect(shown()).toBe("Memory");
-      }
+      act(() => screen.getByRole("button", { name: "Close" }).focus());
+      await person.keyboard("{ArrowRight}");
+      expect(shown()).toBe("After");
     });
 
     it("stays put while something outside the view has focus, such as a player's own menu", async () => {
