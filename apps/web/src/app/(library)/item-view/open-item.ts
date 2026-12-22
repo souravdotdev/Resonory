@@ -46,6 +46,9 @@ export function itemAddress(itemId: string): string {
 /** Opens an Item's view: a new history entry, so Back closes it again. */
 export function openItem(itemId: string) {
   if (goingBack) return;
+  // The browser would scroll the Library back to where this entry was left, after closing has brought the card
+  // of an Item moved to into view. The page behind an open view doesn't scroll, so there is nothing to restore.
+  window.history.scrollRestoration = "manual";
   window.history.pushState({ [OPENED_HERE]: true }, "", addressWith(itemId));
   notify();
 }
