@@ -22,6 +22,11 @@ interface OpenDialog {
 const openDialogs: OpenDialog[] = [];
 let pageOverflow = "";
 
+/** Whether a dialog is open, so the page's own keyboard shortcuts can leave its keys alone. */
+export function isDialogOpen(): boolean {
+  return openDialogs.length > 0;
+}
+
 function push(dialog: OpenDialog) {
   if (openDialogs.length === 0) {
     pageOverflow = document.body.style.overflow;
