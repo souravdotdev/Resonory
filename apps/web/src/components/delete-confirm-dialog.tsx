@@ -40,7 +40,7 @@ export function DeleteConfirmDialog({
   const titleId = useId();
   const descriptionId = useId();
   const { panelRef, onScrimMouseDown } = useModalDialog({
-    returnFocusRef,
+    returnFocus: returnFocusRef,
     onDismiss: () => {
       if (!busy) onCancel();
     },

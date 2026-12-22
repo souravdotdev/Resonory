@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { describe, expect, it } from "vitest";
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { DeleteConfirmDialog } from "./delete-confirm-dialog";
 import { useModalDialog } from "./use-modal-dialog";
@@ -13,7 +13,10 @@ function View({
   returnFocusRef: React.RefObject<HTMLElement | null>;
   onClose: () => void;
 }) {
-  const { panelRef, onScrimMouseDown } = useModalDialog({ returnFocusRef, onDismiss: onClose });
+  const { panelRef, onScrimMouseDown } = useModalDialog({
+    returnFocus: returnFocusRef,
+    onDismiss: onClose,
+  });
   const deleteButton = useRef<HTMLButtonElement>(null);
   const [asking, setAsking] = useState(false);
   return (
@@ -103,6 +106,44 @@ describe("useModalDialog", () => {
     await person.click(screen.getByTestId("view-scrim"));
     expect(view()).toBeNull();
     expect(document.activeElement).toBe(button("Open"));
+  });
+
+  it("stays open on the second press of the double click that opened it", async () => {
+    render(<Page />);
+    const person = userEvent.setup();
+    await person.click(button("Open"));
+
+    fireEvent.mouseDown(screen.getByTestId("view-scrim"), { detail: 2 });
+
+    expect(view()).toBeTruthy();
+  });
+
+  it("looks up where focus returns only when it closes, when given a function", async () => {
+    function Dialog({ onClose }: { onClose: () => void }) {
+      const { panelRef } = useModalDialog({
+        returnFocus: () => screen.queryByRole("button", { name: "Drawn later" }),
+        onDismiss: onClose,
+      });
+      return <div ref={panelRef} role="dialog" aria-label="View" tabIndex={-1} />;
+    }
+    function LatePage() {
+      const [open, setOpen] = useState(true);
+      const [drawn, setDrawn] = useState(false);
+      return (
+        <>
+          <button onClick={() => setDrawn(true)}>Draw</button>
+          {drawn && <button>Drawn later</button>}
+          {open && <Dialog onClose={() => setOpen(false)} />}
+        </>
+      );
+    }
+    render(<LatePage />);
+    fireEvent.click(button("Draw"));
+
+    await userEvent.keyboard("{Escape}");
+
+    expect(view()).toBeNull();
+    expect(document.activeElement).toBe(button("Drawn later"));
   });
 
   describe("with the delete-confirm dialog on top", () => {

@@ -20,7 +20,7 @@ const { useItemDeletion } = await import("./use-item-deletion");
 
 /** A second place to delete from, with no card or menu: a dialog that stays open whatever happens. */
 function View({ onDeleted }: { onDeleted: (itemId: string) => void }) {
-  const { panelRef } = useModalDialog({ returnFocusRef: useRef(null), onDismiss: () => {} });
+  const { panelRef } = useModalDialog({ returnFocus: useRef(null), onDismiss: () => {} });
   const { askToDelete, confirmation } = useItemDeletion({ itemId: "item-1", onDeleted });
   return (
     <div ref={panelRef} role="dialog" aria-label="View" tabIndex={-1}>

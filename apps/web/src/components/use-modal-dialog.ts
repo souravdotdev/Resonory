@@ -72,9 +72,18 @@ function keepTabInside(panel: HTMLElement, event: KeyboardEvent) {
   }
 }
 
+/** Focuses an element, scrolling to it only when none of it is on screen, so the page keeps its place. */
+function focusInPlace(element: HTMLElement) {
+  const { top, bottom } = element.getBoundingClientRect();
+  element.focus({ preventScroll: bottom > 0 && top < window.innerHeight });
+}
+
 interface ModalDialogOptions {
-  /** The element that opened the dialog, which takes focus back when it closes. */
-  returnFocusRef: RefObject<HTMLElement | null>;
+  /**
+   * The element that opened the dialog, which takes focus back when it closes; or a function that finds it
+   * then, for an opener that may have been drawn anew in the meantime.
+   */
+  returnFocus: RefObject<HTMLElement | null> | (() => HTMLElement | null);
   /** The User asked to close it: Escape while this was the top dialog, or a press on its scrim. */
   onDismiss: () => void;
 }
@@ -82,14 +91,18 @@ interface ModalDialogOptions {
 /**
  * What every modal dialog does while it is on the page. Focus moves in when it opens, to the
  * `[data-autofocus]` element or else the panel, and Tab stays inside; the page behind doesn't scroll; focus
- * returns to `returnFocusRef` when it closes (when that is still on the page: its owner moves focus on if it
+ * returns to `returnFocus` when it closes (when that is still on the page: its owner moves focus on if it
  * is not). Dialogs stack: the last one opened is on top and is the only one Escape and Tab reach. Put
  * `panelRef` and `tabIndex={-1}` on the panel and `onScrimMouseDown` on the scrim around it, and open the
  * dialog by rendering it.
  */
-export function useModalDialog({ returnFocusRef, onDismiss }: ModalDialogOptions) {
+export function useModalDialog({ returnFocus, onDismiss }: ModalDialogOptions) {
   const panelRef = useRef<HTMLDivElement>(null);
   const dismiss = useEffectEvent(onDismiss);
+  const giveFocusBack = useEffectEvent(() => {
+    const opener = typeof returnFocus === "function" ? returnFocus() : returnFocus.current;
+    if (opener?.isConnected) focusInPlace(opener);
+  });
 
   useEffect(() => {
     const panel = panelRef.current;
@@ -99,13 +112,14 @@ export function useModalDialog({ returnFocusRef, onDismiss }: ModalDialogOptions
     (panel.querySelector<HTMLElement>("[data-autofocus]") ?? panel).focus();
     return () => {
       remove(dialog);
-      const opener = returnFocusRef.current;
-      if (opener?.isConnected) opener.focus();
+      giveFocusBack();
     };
-  }, [returnFocusRef]);
+  }, []);
 
   function onScrimMouseDown(event: MouseEvent) {
     if (event.target !== event.currentTarget) return;
+    // The second press of a double click on the opener lands here, on the dialog the first one opened.
+    if (event.detail > 1) return;
     // The press would otherwise move focus to the page, after closing has returned it to the opener.
     event.preventDefault();
     onDismiss();
