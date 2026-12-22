@@ -7,6 +7,7 @@ import { useModalDialog } from "@/components/use-modal-dialog";
 import { cardLinkOf } from "../focus-after-removal";
 import { ItemDetails } from "./item-details";
 import { ItemMedia } from "./item-media";
+import { ItemText } from "./item-text";
 import { closeItem } from "./open-item";
 import { ViewBarEnd } from "./view-bar-end";
 import { ViewBarStart } from "./view-bar-start";
@@ -49,6 +50,7 @@ export function ItemView({ item }: { item: ItemCard }) {
         <ItemMedia item={item} />
         <div className="flex flex-col gap-6 px-4 py-6 sm:px-6">
           <ItemDetails item={item} titleId={titleId} />
+          <ItemText key={item.id} itemId={item.id} />
         </div>
       </div>
     </div>,

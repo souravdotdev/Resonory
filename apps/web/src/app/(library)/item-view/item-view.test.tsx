@@ -22,6 +22,8 @@ const fetchItems = vi.fn();
 vi.mock("@/lib/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api")>()),
   fetchItems: () => fetchItems(),
+  // The Text has tests of its own (item-text.test.tsx); here it never arrives.
+  fetchItem: () => new Promise(() => {}),
 }));
 
 const { LibraryItems } = await import("../library-items");
