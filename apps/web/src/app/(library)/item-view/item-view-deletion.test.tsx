@@ -197,4 +197,67 @@ describe("deleting an Item from its view", () => {
     expect(address()).toBe("/dashboard");
     expect(document.activeElement).toBe(menuOf("Bbbb"));
   });
+
+  describe("when the search or Tag filter hides its card", () => {
+    /** Opens an Item, leaves with Back, narrows the Library, and comes back to the Item with Forward. */
+    async function reopenUnder(person: Person, title: string, narrow: () => Promise<void>) {
+      await person.click(cardOf(title));
+      await travel("back");
+      await waitFor(() => expect(view()).toBeNull());
+      await narrow();
+      await travel("forward");
+      await waitFor(() => expect(view()).toBeTruthy());
+    }
+    const search = (person: Person, query: string) =>
+      person.type(screen.getByRole("searchbox", { name: "Search your Library" }), query);
+
+    it("focuses the nearest card still shown after it, not the heading", async () => {
+      const person = await showLibrary(
+        item("Match one"),
+        item("Hidden"),
+        item("Also hidden"),
+        item("Match two"),
+      );
+      await reopenUnder(person, "Hidden", () => search(person, "match"));
+
+      await person.click(deleteButton());
+      await confirm(person);
+
+      await waitFor(() => expect(view()).toBeNull());
+      expect(document.activeElement).toBe(menuOf("Match two"));
+      expect(screen.getAllByRole("article")).toHaveLength(2);
+    });
+
+    it("focuses the nearest one before it when a Tag filter shows none after it", async () => {
+      const person = await showLibrary(
+        item("Tagged one", "memory"),
+        item("Tagged two", "memory"),
+        item("Hidden"),
+      );
+      await reopenUnder(person, "Hidden", () =>
+        person.click(
+          within(screen.getByRole("complementary", { name: "Tags" })).getByRole("button", {
+            name: /memory/,
+          }),
+        ),
+      );
+
+      await person.click(deleteButton());
+      await confirm(person);
+
+      await waitFor(() => expect(view()).toBeNull());
+      expect(document.activeElement).toBe(menuOf("Tagged two"));
+    });
+
+    it("focuses the heading when no card is shown", async () => {
+      const person = await showLibrary(item("Aaaa"), item("Bbbb"));
+      await reopenUnder(person, "Aaaa", () => search(person, "nothing like it"));
+
+      await person.click(deleteButton());
+      await confirm(person);
+
+      await waitFor(() => expect(view()).toBeNull());
+      expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Nothing here." }));
+    });
+  });
 });

@@ -40,7 +40,7 @@ export function LibraryContent({
   // The card goes at once (not batched), so focus can move to what is left before the User tabs anywhere. The
   // neighbour is picked from the list, in Library order, not from the page, where the columns interleave.
   function handleDeleted(itemId: string) {
-    const neighbour = neighbourIn(view.shown, itemId);
+    const neighbour = neighbourIn(items, view.shown, itemId);
     flushSync(() => onDeleted(itemId));
     focusAfterRemoval(neighbour);
   }
