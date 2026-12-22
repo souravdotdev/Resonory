@@ -107,6 +107,16 @@ describe("the Item view", () => {
     expect(view()).toBeTruthy();
   });
 
+  it("gives the browser its scroll restoring back when the Library is left", async () => {
+    const { person, unmount } = await showLibrary(forgetting);
+    await person.click(cardOf("Why we forget"));
+    expect(window.history.scrollRestoration).toBe("manual");
+
+    unmount();
+
+    expect(window.history.scrollRestoration).toBe("auto");
+  });
+
   it("leaves a click that asks for a new tab to the browser", async () => {
     const { person } = await showLibrary(forgetting);
     expect(cardOf("Why we forget").getAttribute("href")).toBe(`/dashboard?item=${FORGETTING}`);

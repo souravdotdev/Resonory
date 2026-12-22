@@ -48,6 +48,7 @@ export function openItem(itemId: string) {
   if (goingBack) return;
   // The browser would scroll the Library back to where this entry was left, after closing has brought the card
   // of an Item moved to into view. The page behind an open view doesn't scroll, so there is nothing to restore.
+  // `useOpenItem` sets it back when the Library is left.
   window.history.scrollRestoration = "manual";
   window.history.pushState({ [OPENED_HERE]: true }, "", addressWith(itemId));
   notify();
@@ -117,6 +118,14 @@ export function useOpenItem(items: ItemCard[] | null): ItemCard | null {
     showNotice("item-not-found", "That Item isn't in your Library. It may have been deleted.");
     closeItem();
   }, [unknown]);
+
+  // New history entries take this setting over from the one before, so the next page would keep "manual".
+  useEffect(
+    () => () => {
+      window.history.scrollRestoration = "auto";
+    },
+    [],
+  );
 
   return item;
 }
