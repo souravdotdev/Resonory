@@ -97,6 +97,22 @@ describe("deleting an Item from its view", () => {
     expect(deleteItem).not.toHaveBeenCalled();
   });
 
+  it("keeps the arrow keys from moving to another Item while the confirmation is open", async () => {
+    const [first, second, third] = [item("Aaaa"), item("Bbbb"), item("Cccc")];
+    const person = await showLibrary(first, second, third);
+    await person.click(cardOf("Bbbb"));
+    await person.click(deleteButton());
+    expect(confirmation()!.contains(document.activeElement)).toBe(true);
+
+    await person.keyboard("{ArrowRight}");
+    expect(address()).toBe(`/dashboard?item=${second.id}`);
+    await person.keyboard("{ArrowLeft}");
+    expect(address()).toBe(`/dashboard?item=${second.id}`);
+
+    await person.keyboard("{Escape}{ArrowRight}");
+    expect(address()).toBe(`/dashboard?item=${third.id}`);
+  });
+
   it("closes the view, takes the card away and focuses the next card, with nothing said", async () => {
     const [first, second, third] = [item("Aaaa"), item("Bbbb"), item("Cccc")];
     const person = await showLibrary(first, second, third);
