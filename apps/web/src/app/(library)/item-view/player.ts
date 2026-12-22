@@ -17,9 +17,11 @@ interface FilePlayer {
 /** How the Item view plays an Item. `kind` says which component does it. */
 export type Player = EmbedPlayer | FilePlayer;
 
-// The file types seen to play from a host that sends no CORS headers. Whether a browser plays one is only known
-// by trying: a file it can't play falls back to the Thumbnail.
-const MEDIA_FILE = /\.(?:mp4|m4v|mov|webm|mp3|m4a|aac|ogg|wav|flac)$/i;
+// The file types seen to play in Chromium, through Shaka, from a host that sends no CORS headers. The worker
+// types three more as Video or Audio that don't: no browser plays .avi, and Shaka turns down .oga and .opus.
+// Whether a file of these types plays depends on what is in it and on the browser: one that doesn't falls back
+// to the Thumbnail.
+const MEDIA_FILE = /\.(?:mp4|m4v|mov|webm|mkv|mp3|m4a|aac|ogg|wav|flac)$/i;
 
 const YOUTUBE_ID = /^[\w-]{11}$/;
 const YOUTUBE_PATH = /^\/(?:shorts|live)\/([^/]+)\/?$/;

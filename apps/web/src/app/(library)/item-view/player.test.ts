@@ -88,6 +88,9 @@ describe("playerFor", () => {
     "https://example.com/mp4",
     "https://example.com/film.m3u8",
     "https://example.com/film.mpd",
+    "https://example.com/film.avi",
+    "https://example.com/song.oga",
+    "https://example.com/song.opus",
     "https://www.youtube.com/film.mp4",
     "ftp://example.com/film.mp4",
     "ftp://youtu.be/dQw4w9WgXcQ",
@@ -97,7 +100,7 @@ describe("playerFor", () => {
     expect(src("audio", sourceUrl)).toBeUndefined();
   });
 
-  it.each(["mp4", "m4v", "mov", "webm", "mp3", "m4a", "aac", "ogg", "wav", "flac", "MP4"])(
+  it.each(["mp4", "m4v", "mov", "webm", "mkv", "mp3", "m4a", "aac", "ogg", "wav", "flac", "MP4"])(
     "plays a .%s file from any host, at the address as it was saved",
     (extension) => {
       const sourceUrl = `https://cdn.example.com/a%20b/file.${extension}${PAST_THE_NAME}`;
