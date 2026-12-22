@@ -1,9 +1,9 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { DotsThree, Trash } from "@phosphor-icons/react";
-import { ITEM_MENU_ATTRIBUTE } from "./focus-after-removal";
+import { ITEM_MENU_ATTRIBUTE, menuButtonOf } from "./focus-after-removal";
 import { useItemDeletion } from "./use-item-deletion";
 import "./item-menu.css";
 
@@ -25,7 +25,19 @@ export function ItemMenu({
   const trigger = useRef<HTMLButtonElement>(null);
   // Set when "Delete Item…" is picked, so the menu's close handler knows to ask.
   const deleteChosen = useRef(false);
-  const { askToDelete, confirmation } = useItemDeletion({ itemId, onDeleted });
+  const { askToDelete, confirmation, clearFailure } = useItemDeletion({ itemId, onDeleted });
+
+  // A failure's toast goes with the card: a card that leaves (a search hides it, the page is left) takes it
+  // away. A card the Library only deals into another column after a delete is unmounted and mounted again in
+  // the same render, so the check waits a tick and finds it back.
+  useEffect(
+    () => () => {
+      setTimeout(() => {
+        if (!menuButtonOf(itemId)) clearFailure();
+      }, 0);
+    },
+    [clearFailure, itemId],
+  );
 
   return (
     <>

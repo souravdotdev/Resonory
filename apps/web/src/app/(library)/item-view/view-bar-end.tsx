@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { flushSync } from "react-dom";
 import { ArrowUpRight, Trash } from "@phosphor-icons/react";
 import type { ItemCard } from "@resonory/shared/schemas/items";
@@ -13,7 +14,7 @@ export function ViewBarEnd({
   /** Called once the Item is deleted and the view has closed, so the Library can drop its card and move focus on. */
   onDeleted: (itemId: string) => void;
 }) {
-  const { askToDelete, confirmation } = useItemDeletion({
+  const { askToDelete, confirmation, clearFailure } = useItemDeletion({
     itemId: item.id,
     onDeleted(itemId) {
       // At once (not batched), so the view has given focus back to the card before the card goes, and the
@@ -22,6 +23,8 @@ export function ViewBarEnd({
       onDeleted(itemId);
     },
   });
+  // A failure's toast goes with the view, or with the Item when the view moves to another.
+  useEffect(() => clearFailure, [clearFailure]);
 
   return (
     <div className="flex items-center gap-2">

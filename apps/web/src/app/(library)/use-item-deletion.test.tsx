@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -21,7 +21,11 @@ const { useItemDeletion } = await import("./use-item-deletion");
 /** A second place to delete from, with no card or menu: a dialog that stays open whatever happens. */
 function View({ onDeleted }: { onDeleted: (itemId: string) => void }) {
   const { panelRef } = useModalDialog({ returnFocus: useRef(null), onDismiss: () => {} });
-  const { askToDelete, confirmation } = useItemDeletion({ itemId: "item-1", onDeleted });
+  const { askToDelete, confirmation, clearFailure } = useItemDeletion({
+    itemId: "item-1",
+    onDeleted,
+  });
+  useEffect(() => clearFailure, [clearFailure]);
   return (
     <div ref={panelRef} role="dialog" aria-label="View" tabIndex={-1}>
       <button onClick={(event) => askToDelete(event.currentTarget)}>Delete</button>
@@ -96,7 +100,7 @@ describe("useItemDeletion, away from the card menu", () => {
     expect(toastTexts()).toEqual([]);
   });
 
-  it("reports a failure in a toast, keeps the confirmation for another try, and takes the toast away with the screen", async () => {
+  it("reports a failure in a toast, keeps the confirmation for another try, and lets the screen take the toast with it", async () => {
     deleteItem.mockRejectedValue(new ApiError("Something broke on our side", "internal", 500));
     const { person, onDeleted } = await ask();
 

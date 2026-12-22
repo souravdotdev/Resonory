@@ -1,11 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { DeleteConfirmDialog } from "@/components/delete-confirm-dialog";
 import { ApiError, deleteItem } from "@/lib/api";
 import { tryFailure } from "@/lib/notify";
 import { endSessionOrFail } from "./end-session-or-fail";
-import { menuButtonOf } from "./focus-after-removal";
 import { useSession } from "./session-gate";
 
 /** Shown when the delete failed without a message from the API: the request never got there, or got a reply that isn't one of its own. */
@@ -17,6 +16,11 @@ interface ItemDeletion {
   askToDelete: (opener: HTMLElement | null) => void;
   /** The confirmation while it is open. Render it anywhere: it draws over the page. */
   confirmation: ReactNode;
+  /**
+   * Takes this Item's failure toast away. It stays until closed or another try, so call this when the place
+   * the Item was deleted from goes. The function stays the same for one Item.
+   */
+  clearFailure: () => void;
 }
 
 /**
@@ -41,18 +45,8 @@ export function useItemDeletion({
   const running = useRef(false);
 
   // The error toast is this Item's own (each try has its own id, see `tryFailure`), so another Item's delete
-  // neither clears it nor hides it. It stays until closed, and goes with the card: a card that leaves (a search
-  // hides it, the page is left) takes it away. A card the Library only deals into another column after a delete
-  // is unmounted and mounted again in the same render, so the check waits a tick and finds it back.
+  // neither clears it nor hides it.
   const deleteFailure = useMemo(() => tryFailure(`item-delete-failed:${itemId}`), [itemId]);
-  useEffect(
-    () => () => {
-      setTimeout(() => {
-        if (!menuButtonOf(itemId)) deleteFailure.clear();
-      }, 0);
-    },
-    [deleteFailure, itemId],
-  );
 
   async function confirm() {
     if (running.current) return;
@@ -102,5 +96,6 @@ export function useItemDeletion({
         This Item, its Thumbnail and its Tags go for good. This can&rsquo;t be undone.
       </DeleteConfirmDialog>
     ),
+    clearFailure: deleteFailure.clear,
   };
 }

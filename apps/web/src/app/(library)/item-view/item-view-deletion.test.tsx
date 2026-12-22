@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ListItemsResponseSchema } from "@resonory/shared/schemas/items";
-import { Toaster, errorToastTexts, toastTexts, toastsSettleTo } from "@/test/toasts";
+import { Toaster, errorToastTexts, toastTexts, toastsGone, toastsSettleTo } from "@/test/toasts";
 
 // One stable value, as the gate's context gives: the Library loads again when it changes.
 const session = { endSession: vi.fn(), user: { id: "7f1c2b9e-1a2b-4c3d-8e9f-0a1b2c3d4e5f" } };
@@ -223,6 +223,19 @@ describe("deleting an Item from its view", () => {
     await confirm(person);
     await waitFor(() => expect(screen.queryByText("Aaaa")).toBeNull());
     expect(view()).toBeNull();
+  });
+
+  it("takes a failure's toast away with the view, whose card is still in the Library", async () => {
+    deleteItem.mockRejectedValue(new ApiError("Something broke on our side", "internal", 500));
+    const person = await showLibrary(item("Aaaa"), item("Bbbb"));
+    await deleteFromView(person, "Aaaa");
+    await toastsSettleTo(["Something broke on our side"]);
+    await person.click(within(confirmation()!).getByRole("button", { name: "Cancel" }));
+
+    await person.click(within(view()!).getByRole("button", { name: "Close" }));
+
+    await toastsGone();
+    expect(menuOf("Aaaa")).toBeTruthy();
   });
 
   it("still takes the card away when Back closed the view while the delete was running", async () => {
