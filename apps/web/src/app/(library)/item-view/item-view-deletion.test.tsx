@@ -97,6 +97,22 @@ describe("deleting an Item from its view", () => {
     expect(deleteItem).not.toHaveBeenCalled();
   });
 
+  it("keeps the arrow keys from moving to another Item while the confirmation is open", async () => {
+    const [first, second, third] = [item("Aaaa"), item("Bbbb"), item("Cccc")];
+    const person = await showLibrary(first, second, third);
+    await person.click(cardOf("Bbbb"));
+    await person.click(deleteButton());
+    expect(confirmation()!.contains(document.activeElement)).toBe(true);
+
+    await person.keyboard("{ArrowRight}");
+    expect(address()).toBe(`/dashboard?item=${second.id}`);
+    await person.keyboard("{ArrowLeft}");
+    expect(address()).toBe(`/dashboard?item=${second.id}`);
+
+    await person.keyboard("{Escape}{ArrowRight}");
+    expect(address()).toBe(`/dashboard?item=${third.id}`);
+  });
+
   it("closes the view, takes the card away and focuses the next card, with nothing said", async () => {
     const [first, second, third] = [item("Aaaa"), item("Bbbb"), item("Cccc")];
     const person = await showLibrary(first, second, third);
@@ -124,6 +140,30 @@ describe("deleting an Item from its view", () => {
     await travel("back");
     expect(address()).toBe("/before");
 
+    expect(view()).toBeNull();
+    expect(toastTexts()).toEqual([]);
+  });
+
+  it("deletes the Item moved to, not the one opened, and leaves no address to return to", async () => {
+    const [opened, movedTo, after] = [item("Aaaa"), item("Bbbb"), item("Cccc")];
+    const person = await showLibrary(opened, movedTo, after);
+    await person.click(cardOf("Aaaa"));
+    await person.click(within(view()!).getByRole("button", { name: "Next Item" }));
+
+    await person.click(deleteButton());
+    await confirm(person);
+
+    await waitFor(() => expect(screen.queryByText("Bbbb")).toBeNull());
+    expect(deleteItem).toHaveBeenCalledExactlyOnceWith(movedTo.id);
+    expect(view()).toBeNull();
+    expect(document.activeElement).toBe(menuOf("Cccc"));
+    await waitFor(() => expect(window.history.state).toBeNull());
+
+    await travel("forward");
+    expect(address()).toBe("/dashboard");
+    expect(view()).toBeNull();
+    await travel("back");
+    expect(address()).toBe("/dashboard");
     expect(view()).toBeNull();
     expect(toastTexts()).toEqual([]);
   });
