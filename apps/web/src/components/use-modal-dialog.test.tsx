@@ -9,13 +9,16 @@ import { useModalDialog } from "./use-modal-dialog";
 function View({
   returnFocusRef,
   onClose,
+  onKeyDown,
 }: {
   returnFocusRef: React.RefObject<HTMLElement | null>;
   onClose: () => void;
+  onKeyDown?: (event: KeyboardEvent) => void;
 }) {
   const { panelRef, onScrimMouseDown } = useModalDialog({
     returnFocus: returnFocusRef,
     onDismiss: onClose,
+    onKeyDown,
   });
   const deleteButton = useRef<HTMLButtonElement>(null);
   const [asking, setAsking] = useState(false);
@@ -44,7 +47,7 @@ function View({
   );
 }
 
-function Page() {
+function Page({ onKeyDown }: { onKeyDown?: (event: KeyboardEvent) => void }) {
   const opener = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   return (
@@ -52,7 +55,9 @@ function Page() {
       <button ref={opener} onClick={() => setOpen(true)}>
         Open
       </button>
-      {open && <View returnFocusRef={opener} onClose={() => setOpen(false)} />}
+      {open && (
+        <View returnFocusRef={opener} onClose={() => setOpen(false)} onKeyDown={onKeyDown} />
+      )}
     </>
   );
 }
@@ -95,6 +100,27 @@ describe("useModalDialog", () => {
     await person.keyboard("{Escape}");
     expect(view()).toBeNull();
     expect(document.activeElement).toBe(button("Open"));
+  });
+
+  it("passes other keys to the top dialog only, wherever focus is", async () => {
+    const pressed: string[] = [];
+    render(<Page onKeyDown={(event) => pressed.push(event.key)} />);
+    const person = userEvent.setup();
+    await person.click(button("Open"));
+
+    await person.keyboard("a");
+    loseFocus();
+    await person.keyboard("b{Tab}");
+    expect(pressed).toEqual(["a", "b"]);
+
+    await person.click(button("Delete"));
+    await person.keyboard("c");
+    loseFocus();
+    await person.keyboard("d");
+    expect(pressed).toEqual(["a", "b"]);
+
+    await person.keyboard("{Escape}e");
+    expect(pressed).toEqual(["a", "b", "e"]);
   });
 
   it("closes on a press on its scrim, returning focus, but not on a press inside it", async () => {

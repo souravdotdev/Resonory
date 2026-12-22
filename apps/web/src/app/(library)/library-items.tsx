@@ -6,7 +6,6 @@ import { ApiError, fetchItems } from "@/lib/api";
 import { tryFailure } from "@/lib/notify";
 import { EmptyLibrary } from "./empty-library";
 import { hadItems, rememberHadItems } from "./had-items";
-import { ItemView } from "./item-view/item-view";
 import { useOpenItem } from "./item-view/open-item";
 import { LibraryContent } from "./library-content";
 import { useSession } from "./session-gate";
@@ -133,10 +132,5 @@ export function LibraryItems() {
   if (view.kind === "loading" || view.kind === "failed") return null;
   if (view.kind === "empty") return <EmptyLibrary quiet={view.quiet} />;
 
-  return (
-    <>
-      <LibraryContent items={view.items} onDeleted={removeItem} />
-      {openItem && <ItemView item={openItem} />}
-    </>
-  );
+  return <LibraryContent items={view.items} openItem={openItem} onDeleted={removeItem} />;
 }
