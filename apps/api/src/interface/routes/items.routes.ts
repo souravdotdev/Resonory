@@ -7,6 +7,8 @@ import {
   CreateItemResponseSchema,
   CreateItemSchema,
   DeleteItemParamsSchema,
+  GetItemParamsSchema,
+  ItemDetailSchema,
   ListItemsResponseSchema,
   MAX_CAPTIONS_LENGTH,
   MAX_HTML_LENGTH,
@@ -72,6 +74,9 @@ export interface ItemsRoutesOptions {
  * Only the web app's Session may call it: an API key is refused with 403
  * (`authMiddleware`). It keeps the app-wide rate limit.
  *
+ * `GET /items/:itemId`: one of the User's Items, its card plus its Text. Session
+ * only and the app-wide rate limit, like `GET /items`.
+ *
  * `DELETE /items/:itemId`: permanently delete one of the User's Items (Item
  * deletion), answering 204 with no body. Session only and the app-wide rate
  * limit, like `GET /items`.
@@ -121,6 +126,15 @@ export const itemsRoutes: FastifyPluginAsyncZod<ItemsRoutesOptions> = async (
       schema: { querystring: NoListItemsQuerySchema, response: { 200: ListItemsResponseSchema } },
     },
     (request) => itemsController().list(request),
+  );
+
+  app.get(
+    "/items/:itemId",
+    {
+      preHandler: authMiddleware(container),
+      schema: { params: GetItemParamsSchema, response: { 200: ItemDetailSchema } },
+    },
+    (request) => itemsController().get(request),
   );
 
   app.delete(

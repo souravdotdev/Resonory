@@ -8,6 +8,7 @@ import { cardLinkOf } from "../focus-after-removal";
 import { ItemDetails } from "./item-details";
 import { ItemMedia } from "./item-media";
 import { ITEM_MEDIA_ATTRIBUTE, stepOnArrowKey, stepsFrom } from "./item-steps";
+import { ItemText } from "./item-text";
 import { closeItem } from "./open-item";
 import { ViewBarEnd } from "./view-bar-end";
 import { ViewBarStart } from "./view-bar-start";
@@ -72,6 +73,7 @@ export function ItemView({
         </div>
         <div className="flex flex-col gap-6 px-4 py-6 sm:px-6">
           <ItemDetails item={item} titleId={titleId} />
+          <ItemText key={item.id} itemId={item.id} />
         </div>
       </div>
     </div>,

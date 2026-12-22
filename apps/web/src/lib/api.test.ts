@@ -1,6 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MeResponseSchema } from "@resonory/shared/schemas/auth";
-import { ApiError, fetchCurrentUser, fetchItems, signOut, startGoogleSignIn } from "./api";
+import {
+  ApiError,
+  fetchCurrentUser,
+  fetchItem,
+  fetchItems,
+  signOut,
+  startGoogleSignIn,
+} from "./api";
 
 const card = {
   id: "item-1",
@@ -104,6 +111,30 @@ describe("fetchItems", () => {
     respond(401, { error: { code: "unauthorized", message: "Sign in to see your Items" } });
 
     await expect(fetchItems()).rejects.toThrow("Sign in to see your Items");
+  });
+});
+
+describe("fetchItem", () => {
+  it("returns the Item's card with its Text, asking with the Session cookie", async () => {
+    respond(200, { ...taggedCard, text: "One.\n\nTwo." });
+
+    expect(await fetchItem("item-1")).toEqual({ ...taggedCard, text: "One.\n\nTwo." });
+
+    const [url, init] = fetchMock.mock.calls[0]!;
+    expect(String(url)).toMatch(/\/items\/item-1$/);
+    expect(init?.credentials).toBe("include");
+  });
+
+  it("throws when the answer doesn't say whether the Item has Text", async () => {
+    respond(200, taggedCard);
+
+    await expect(fetchItem("item-1")).rejects.toThrow();
+  });
+
+  it("throws the error envelope's code when the request fails", async () => {
+    respond(404, { error: { code: "not_found", message: "We couldn't find that" } });
+
+    await expect(fetchItem("item-1")).rejects.toMatchObject({ code: "not_found", status: 404 });
   });
 });
 

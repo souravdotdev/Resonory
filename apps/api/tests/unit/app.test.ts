@@ -12,6 +12,7 @@ import {
 import { ErrorResponseSchema } from "@resonory/shared/schemas/common";
 import {
   CreateItemResponseSchema,
+  ItemDetailSchema,
   ItemTagsResponseSchema,
   ListItemsResponseSchema,
   ListTagsResponseSchema,
@@ -27,6 +28,7 @@ import { RequireApiKeyScopeUseCase } from "@/application/use-cases/auth/RequireA
 import { RevokeApiKeyUseCase } from "@/application/use-cases/auth/RevokeApiKeyUseCase";
 import { ResolveSignedInUserUseCase } from "@/application/use-cases/auth/ResolveSignedInUserUseCase";
 import { DeleteItemUseCase } from "@/application/use-cases/items/DeleteItemUseCase";
+import { GetItemUseCase } from "@/application/use-cases/items/GetItemUseCase";
 import { ListItemsUseCase } from "@/application/use-cases/items/ListItemsUseCase";
 import { SaveItemUseCase } from "@/application/use-cases/items/SaveItemUseCase";
 import { TagItemUseCase } from "@/application/use-cases/tags/TagItemUseCase";
@@ -239,6 +241,7 @@ function testContainer(
   container.bind<IQueueProvider>(TOKENS.QueueProvider).toConstantValue(queue);
   container.bind(TOKENS.SaveItemUseCase).to(SaveItemUseCase);
   container.bind(TOKENS.ListItemsUseCase).to(ListItemsUseCase);
+  container.bind(TOKENS.GetItemUseCase).to(GetItemUseCase);
   container.bind(TOKENS.DeleteItemUseCase).to(DeleteItemUseCase);
   container.bind(TOKENS.ItemsController).to(ItemsController);
   container.bind<ITagRepository>(TOKENS.TagRepository).toConstantValue(tags);
@@ -1965,6 +1968,146 @@ describe("GET /items", () => {
 
     expect(res.statusCode).toBe(400);
     expect(ErrorResponseSchema.parse(res.json()).error.code).toBe("validation_failed");
+  });
+});
+
+describe("GET /items/:itemId", () => {
+  const USER_ID = "7f1c2b9e-1a2b-4c3d-8e9f-0a1b2c3d4e5f";
+  const OTHER_USER_ID = "11111111-1111-4111-8111-111111111111";
+  const ITEM_ID = "00000000-0000-4000-8000-000000000001";
+  const TEXT = "The first paragraph.\n\nThe second one.";
+  const signedIn = () => sessionsReturning(user({ id: USER_ID }));
+
+  // The signed-in User's Item, with Text and a Thumbnail, over the in-memory Items and Tags.
+  async function scene(
+    sessions: ISessionProvider = signedIn(),
+    { thumbnails }: Pick<TestDoubles, "thumbnails"> = {},
+  ) {
+    const store = taggingInMemory();
+    store.items.push(
+      anItem({
+        id: ITEM_ID,
+        userId: USER_ID,
+        extractedText: TEXT,
+        thumbnailKey: `${USER_ID}/${ITEM_ID}.webp`,
+      }),
+    );
+    const app = await buildApp(
+      testContainer(sessions, {
+        items: store.itemRepository,
+        tags: store.tagRepository,
+        thumbnails,
+      }),
+    );
+    const read = (itemId = ITEM_ID, headers: Record<string, string> = withSessionCookie) =>
+      app.inject({ method: "GET", url: `/items/${itemId}`, headers });
+    return { ...store, app, read };
+  }
+
+  it("answers 200 with the Item's card and its Text, paragraphs kept", async () => {
+    const { read, links, tagRepository, tick } = await scene(signedIn(), {
+      thumbnails: {
+        resolve: async (key) => signedThumbnailUrl(key),
+        resolveMany: async () => new Map(),
+      },
+    });
+    const memory = await tagRepository.findOrCreate(USER_ID, "memory");
+    links.push({
+      userId: USER_ID,
+      itemId: ITEM_ID,
+      tagId: memory.id,
+      source: "ai",
+      createdAt: tick(),
+    });
+
+    const res = await read();
+
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({
+      id: ITEM_ID,
+      sourceUrl: "https://example.com/post",
+      type: "article",
+      status: "ready",
+      title: "A post",
+      description: null,
+      thumbnailUrl: signedThumbnailUrl(`${USER_ID}/${ITEM_ID}.webp`),
+      failureMessage: null,
+      createdAt: "2026-04-01T00:00:00.000Z",
+      tags: [{ id: memory.id, name: "memory", source: "ai" }],
+      text: "The first paragraph.\n\nThe second one.",
+    });
+    expect(ItemDetailSchema.safeParse(res.json()).success).toBe(true);
+  });
+
+  it("answers with null Text for an Item that has none", async () => {
+    const { read, items } = await scene();
+    items[0]!.extractedText = null;
+
+    const res = await read();
+
+    expect(res.statusCode).toBe(200);
+    expect(res.json().text).toBeNull();
+  });
+
+  // As when Thumbnail storage isn't configured.
+  it("answers with no Thumbnail URL when there's no Thumbnail provider", async () => {
+    const { read } = await scene();
+
+    const res = await read();
+
+    expect(res.statusCode).toBe(200);
+    expect(res.json().thumbnailUrl).toBeNull();
+  });
+
+  it("leaves the Text out of the Library", async () => {
+    const { app } = await scene();
+
+    const res = await app.inject({ method: "GET", url: "/items", headers: withSessionCookie });
+
+    expect(res.json().items).toHaveLength(1);
+    expect(res.json().items[0]).not.toHaveProperty("text");
+    expect(res.body).not.toContain("The first paragraph.");
+  });
+
+  it("answers a missing Item and another User's with the same 404 not_found", async () => {
+    const { read, items } = await scene();
+    const theirItemId = "00000000-0000-4000-8000-000000000002";
+    items.push(anItem({ id: theirItemId, userId: OTHER_USER_ID, extractedText: "Private words" }));
+
+    const missing = await read("00000000-0000-4000-8000-000000000099");
+    const theirs = await read(theirItemId);
+
+    expect(missing.statusCode).toBe(404);
+    expect(ErrorResponseSchema.parse(missing.json()).error.code).toBe("not_found");
+    expect(theirs.statusCode).toBe(404);
+    expect(theirs.json()).toEqual(missing.json());
+  });
+
+  it("is 400 validation_failed when the Item id isn't a uuid", async () => {
+    const { read } = await scene();
+
+    const res = await read("item-1");
+
+    expect(res.statusCode).toBe(400);
+    expect(ErrorResponseSchema.parse(res.json()).error.code).toBe("validation_failed");
+  });
+
+  it("is 401 unauthorized without a valid Session", async () => {
+    const { read } = await scene(sessionsReturning(null));
+
+    const res = await read(ITEM_ID, {});
+
+    expect(res.statusCode).toBe(401);
+    expect(ErrorResponseSchema.parse(res.json()).error.code).toBe("unauthorized");
+  });
+
+  it("is 403 forbidden for a request authenticated by an API key", async () => {
+    const { read } = await scene();
+
+    const res = await read(ITEM_ID, { "x-api-key": "resk_valid" });
+
+    expect(res.statusCode).toBe(403);
+    expect(ErrorResponseSchema.parse(res.json()).error.code).toBe("forbidden");
   });
 });
 
