@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { flushSync } from "react-dom";
 import { ArrowUpRight, Trash } from "@phosphor-icons/react";
 import type { ItemCard } from "@resonory/shared/schemas/items";
+import { IconButton } from "@/components/icon-button";
 import { useItemDeletion } from "../use-item-deletion";
 import { closeDeletedItem } from "./open-item";
 
@@ -33,20 +34,18 @@ export function ViewBarEnd({
         target="_blank"
         rel="noopener noreferrer"
         title={item.sourceUrl}
-        className="flex h-9 items-center gap-2 rounded-[10px] px-3 text-sm/5 font-[550] whitespace-nowrap text-text-body outline-offset-0 outline-text-heading transition-colors duration-150 ease-spring hover:bg-fill-hover hover:text-text-heading focus-visible:outline-2 focus-visible:outline-solid"
+        className="flex h-9 items-center gap-2 rounded-[10px] px-3 text-sm/5 font-[550] whitespace-nowrap text-text-body outline-offset-2 outline-text-heading [transition:background-color_150ms_var(--ease-spring),color_150ms_var(--ease-spring),transform_300ms_var(--ease-spring)] hover:bg-fill-hover hover:text-text-heading focus-visible:outline-2 focus-visible:outline-solid active:scale-97"
       >
         Open source
         <ArrowUpRight size={20} aria-hidden />
       </a>
-      <button
-        type="button"
-        aria-label="Delete"
-        title="Delete"
+      <IconButton
+        label="Delete"
         onClick={(event) => askToDelete(event.currentTarget)}
-        className="-mr-2 grid size-9 shrink-0 cursor-pointer place-items-center rounded-[10px] text-text-secondary outline-offset-0 outline-text-heading transition-colors duration-150 ease-spring hover:bg-fill-hover hover:text-text-heading focus-visible:outline-2 focus-visible:outline-solid"
+        className="-mr-2"
       >
         <Trash size={20} aria-hidden />
-      </button>
+      </IconButton>
       {confirmation}
     </div>
   );

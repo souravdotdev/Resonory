@@ -1,5 +1,6 @@
-import { useEffect, useEffectEvent, type ReactNode } from "react";
+import { useEffect, useEffectEvent } from "react";
 import { Pause, Play, SpeakerHigh, SpeakerX } from "@phosphor-icons/react";
+import { IconButton } from "@/components/icon-button";
 import { createMediaKit, useMediaEvents } from "@/components/limeplay/media-provider";
 import { formatTimestamp } from "@/components/limeplay/time";
 import * as Timeline from "@/components/limeplay/timeline-control";
@@ -135,13 +136,13 @@ function Controls({ canHide }: { canHide: boolean }) {
           : ""
       }`}
     >
-      <ControlButton
+      <IconButton
         label={paused ? "Play" : "Pause"}
         disabled={!ready}
         onClick={() => void togglePaused()}
       >
         {paused ? <Play size={20} aria-hidden /> : <Pause size={20} aria-hidden />}
-      </ControlButton>
+      </IconButton>
       <Timeline.Root
         aria-label="Timeline"
         className="min-w-0 grow cursor-pointer touch-none [--lp-timeline-track-height:36px] data-disabled:cursor-default"
@@ -155,9 +156,9 @@ function Controls({ canHide }: { canHide: boolean }) {
         </Timeline.Track>
       </Timeline.Root>
       <Time />
-      <ControlButton label={muted ? "Unmute" : "Mute"} disabled={!ready} onClick={toggleMute}>
+      <IconButton label={muted ? "Unmute" : "Mute"} disabled={!ready} onClick={toggleMute}>
         {muted ? <SpeakerX size={20} aria-hidden /> : <SpeakerHigh size={20} aria-hidden />}
-      </ControlButton>
+      </IconButton>
     </div>
   );
 }
@@ -170,30 +171,5 @@ function Time() {
     <span className="px-1 text-xs/4 whitespace-nowrap text-text-body tabular-nums">
       {formatTimestamp(currentTime, hours)} / {formatTimestamp(duration, hours)}
     </span>
-  );
-}
-
-function ControlButton({
-  label,
-  disabled,
-  onClick,
-  children,
-}: {
-  label: string;
-  disabled: boolean;
-  onClick: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      title={label}
-      disabled={disabled}
-      onClick={onClick}
-      className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-[10px] text-text-secondary outline-offset-0 outline-text-heading transition-colors duration-150 ease-spring focus-visible:outline-2 focus-visible:outline-solid enabled:hover:bg-fill-hover enabled:hover:text-text-heading disabled:cursor-default disabled:text-text-faint"
-    >
-      {children}
-    </button>
   );
 }
