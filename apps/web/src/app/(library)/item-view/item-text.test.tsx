@@ -155,6 +155,17 @@ describe("an Item's Text in the Item view", () => {
     await toastsGone();
   });
 
+  it("says so, with nothing to try again, when the Item is no longer in the Library", async () => {
+    fetchItem.mockRejectedValue(new ApiError("Item not found", "not_found", 404));
+    const person = await showLibrary(item());
+
+    await open(person, "Why we forget");
+
+    await toastsSettleTo(["This Item is no longer in your Library. It may have been deleted."]);
+    expect(errorToastTexts()).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+  });
+
   it("takes the failure away when the view closes", async () => {
     fetchItem.mockRejectedValue(new TypeError("Failed to fetch"));
     const person = await showLibrary(item());

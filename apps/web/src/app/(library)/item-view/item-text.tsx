@@ -1,6 +1,6 @@
 import { useEffect, useId, useState } from "react";
 import type { ItemDetail, ItemType } from "@resonory/shared/schemas/items";
-import { fetchItem } from "@/lib/api";
+import { ApiError, fetchItem } from "@/lib/api";
 import { tryFailure } from "@/lib/notify";
 import { endSessionOrFail } from "../end-session-or-fail";
 import { useSession } from "../session-gate";
@@ -35,12 +35,17 @@ export function ItemText({ itemId }: { itemId: string }) {
       },
       (error: unknown) => {
         if (stale) return;
-        endSessionOrFail(error, endSession, () =>
+        endSessionOrFail(error, endSession, () => {
+          // Deleted elsewhere since the Library loaded: trying again can't bring it back.
+          if (error instanceof ApiError && error.status === 404) {
+            failure.fail("This Item is no longer in your Library. It may have been deleted.");
+            return;
+          }
           failure.fail(
             "We couldn't load this Item's Text just now. Check your connection and try again.",
             { label: "Try again", onClick: () => setAttempt((count) => count + 1) },
-          ),
-        );
+          );
+        });
       },
     );
     return () => {
