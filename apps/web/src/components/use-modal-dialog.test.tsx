@@ -146,6 +146,57 @@ describe("useModalDialog", () => {
     expect(document.activeElement).toBe(button("Drawn later"));
   });
 
+  describe("with a provider's player in it", () => {
+    async function openPlayer() {
+      function PlayerView() {
+        const opener = useRef<HTMLButtonElement>(null);
+        const { panelRef } = useModalDialog({ returnFocus: opener, onDismiss: () => {} });
+        return (
+          <div>
+            <div ref={panelRef} role="dialog" aria-label="View" tabIndex={-1}>
+              <button>First</button>
+              <iframe title="Player" />
+            </div>
+          </div>
+        );
+      }
+      render(
+        <>
+          <button>Behind, before</button>
+          <PlayerView />
+          <button>Behind, after</button>
+        </>,
+      );
+      return userEvent.setup();
+    }
+    const player = () => screen.getByTitle("Player");
+
+    it("counts the player as a stop, so Tab goes round to it", async () => {
+      const person = await openPlayer();
+      act(() => button("First").focus());
+
+      await person.tab({ shift: true });
+      expect(document.activeElement).toBe(player());
+    });
+
+    // Keys pressed inside a player never reach this page: the browser itself moves focus on when the User
+    // tabs out of it, to whatever comes next.
+    it("brings focus round when the browser moves it out of the player", async () => {
+      await openPlayer();
+      const next = (from: Element, step: 1 | -1) => {
+        const stops = [...document.querySelectorAll<HTMLElement>("button, iframe, [tabindex='0']")];
+        act(() => stops[stops.indexOf(from as HTMLElement) + step]!.focus());
+      };
+
+      act(() => player().focus());
+      next(player(), 1);
+      expect(document.activeElement).toBe(button("First"));
+
+      next(button("First"), -1);
+      expect(document.activeElement).toBe(player());
+    });
+  });
+
   describe("with the delete-confirm dialog on top", () => {
     it("closes only the top dialog on a press on its scrim, returning focus", async () => {
       const person = await openBoth();
