@@ -14,6 +14,7 @@ const FOCUSABLE = [
 interface OpenDialog {
   panel: HTMLElement;
   onEscape: () => void;
+  onOtherKey: (event: KeyboardEvent) => void;
 }
 
 /**
@@ -60,6 +61,8 @@ function onKeyDown(event: KeyboardEvent) {
     top.onEscape();
   } else if (event.key === "Tab") {
     keepTabInside(top.panel, event);
+  } else {
+    top.onOtherKey(event);
   }
 }
 
@@ -121,6 +124,11 @@ interface ModalDialogOptions {
   returnFocus: RefObject<HTMLElement | null> | (() => HTMLElement | null);
   /** The User asked to close it: Escape while this was the top dialog, or a press on its scrim. */
   onDismiss: () => void;
+  /**
+   * A key other than Escape and Tab, pressed while this was the top dialog. It comes wherever focus is, also
+   * once it has fallen to the page.
+   */
+  onKeyDown?: (event: KeyboardEvent) => void;
 }
 
 /**
@@ -131,9 +139,14 @@ interface ModalDialogOptions {
  * `panelRef` and `tabIndex={-1}` on the panel and `onScrimMouseDown` on the scrim around it, and open the
  * dialog by rendering it.
  */
-export function useModalDialog({ returnFocus, onDismiss }: ModalDialogOptions) {
+export function useModalDialog({
+  returnFocus,
+  onDismiss,
+  onKeyDown: onOtherKey,
+}: ModalDialogOptions) {
   const panelRef = useRef<HTMLDivElement>(null);
   const dismiss = useEffectEvent(onDismiss);
+  const otherKey = useEffectEvent((event: KeyboardEvent) => onOtherKey?.(event));
   const giveFocusBack = useEffectEvent(() => {
     const opener = typeof returnFocus === "function" ? returnFocus() : returnFocus.current;
     if (opener?.isConnected) focusInPlace(opener);
@@ -142,7 +155,11 @@ export function useModalDialog({ returnFocus, onDismiss }: ModalDialogOptions) {
   useEffect(() => {
     const panel = panelRef.current;
     if (!panel) return;
-    const dialog: OpenDialog = { panel, onEscape: () => dismiss() };
+    const dialog: OpenDialog = {
+      panel,
+      onEscape: () => dismiss(),
+      onOtherKey: (event) => otherKey(event),
+    };
     push(dialog);
     const removeGuards = guardEdges(panel);
     (panel.querySelector<HTMLElement>("[data-autofocus]") ?? panel).focus();

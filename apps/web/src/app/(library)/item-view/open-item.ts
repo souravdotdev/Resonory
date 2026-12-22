@@ -46,6 +46,9 @@ export function itemAddress(itemId: string): string {
 /** Opens an Item's view: a new history entry, so Back closes it again. */
 export function openItem(itemId: string) {
   if (goingBack) return;
+  // The browser would scroll the Library back to where this entry was left, after closing has brought the card
+  // of an Item moved to into view. The page behind an open view doesn't scroll, so there is nothing to restore.
+  window.history.scrollRestoration = "manual";
   window.history.pushState({ [OPENED_HERE]: true }, "", addressWith(itemId));
   notify();
 }
@@ -61,6 +64,17 @@ function goBack() {
     { once: true },
   );
   window.history.back();
+}
+
+/**
+ * Moves the open view to another Item. It replaces the history entry, still marked if the Library opened the
+ * view, so one Back closes the view however many Items were looked at.
+ */
+export function moveToItem(itemId: string) {
+  if (openItemId() === null) return;
+  const openedHere = window.history.state?.[OPENED_HERE];
+  window.history.replaceState(openedHere ? { [OPENED_HERE]: true } : null, "", addressWith(itemId));
+  notify();
 }
 
 /**
