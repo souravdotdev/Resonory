@@ -56,9 +56,11 @@ export const TOKENS = {
   SaveItemUseCase: Symbol("SaveItemUseCase"),
   /** The User's Library: every Item they've saved, newest first, as Item cards (`ListItemsUseCase`). */
   ListItemsUseCase: Symbol("ListItemsUseCase"),
+  /** One of the User's Items in full, its Text included (`GetItemUseCase`). */
+  GetItemUseCase: Symbol("GetItemUseCase"),
   /** Permanently deletes one of the User's Items (`DeleteItemUseCase`). */
   DeleteItemUseCase: Symbol("DeleteItemUseCase"),
-  /** Serves `POST /items`, `GET /items` and `DELETE /items/:itemId` (`ItemsController`). */
+  /** Serves `POST /items`, `GET /items`, `GET /items/:itemId` and `DELETE /items/:itemId` (`ItemsController`). */
   ItemsController: Symbol("ItemsController"),
   /** Where a User's Tags and the Tags on their Items are stored (`ITagRepository`). */
   TagRepository: Symbol("ITagRepository"),

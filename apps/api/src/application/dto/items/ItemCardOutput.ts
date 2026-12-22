@@ -9,7 +9,7 @@ import type { ItemStatus, ItemSummary, ItemType } from "@/domain/entities/Item";
 import type { AppliedTag, TagSource } from "@/domain/entities/Tag";
 import type { IThumbnailUrlProvider } from "@/domain/providers/IThumbnailUrlProvider";
 
-/** The Item card: the only shape of an Item the web app ever sees. */
+/** The Item card: an Item as the Library shows it. `ItemDetailOutput` adds the Text. */
 export type ItemCardOutput = ItemCard;
 
 // The shared schema can't import the domain, so both keep their own Item type, status and
