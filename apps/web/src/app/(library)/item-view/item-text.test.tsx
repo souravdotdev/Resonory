@@ -190,11 +190,7 @@ describe("an Item's Text in the Item view", () => {
       );
       const person = await showLibrary(first, second);
       await open(person, "First");
-      // The view moves without closing in between, as previous and next do.
-      act(() => {
-        window.history.replaceState(null, "", `/dashboard?item=${second.id}`);
-        window.dispatchEvent(new PopStateEvent("popstate"));
-      });
+      await person.click(dialog().getByRole("button", { name: "Next Item" }));
       expect(await dialog().findByText("The second Item's words.")).toBeTruthy();
       return late;
     }
@@ -227,10 +223,7 @@ describe("an Item's Text in the Item view", () => {
       await open(person, "First");
       expect(await dialog().findByText("The first Item's words.")).toBeTruthy();
 
-      act(() => {
-        window.history.replaceState(null, "", `/dashboard?item=${second.id}`);
-        window.dispatchEvent(new PopStateEvent("popstate"));
-      });
+      await person.click(dialog().getByRole("button", { name: "Next Item" }));
 
       expect(screen.getByRole("dialog", { name: "Second" })).toBeTruthy();
       expect(textSection()).toBeNull();
