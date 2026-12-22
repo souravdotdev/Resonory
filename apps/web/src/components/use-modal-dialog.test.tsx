@@ -13,28 +13,30 @@ function View({
   returnFocusRef: React.RefObject<HTMLElement | null>;
   onClose: () => void;
 }) {
-  const { panelRef } = useModalDialog({ returnFocusRef, onEscape: onClose });
+  const { panelRef, onScrimMouseDown } = useModalDialog({ returnFocusRef, onDismiss: onClose });
   const deleteButton = useRef<HTMLButtonElement>(null);
   const [asking, setAsking] = useState(false);
   return (
-    <div ref={panelRef} role="dialog" aria-label="View" tabIndex={-1}>
-      <button>First</button>
-      <button ref={deleteButton} onClick={() => setAsking(true)}>
-        Delete
-      </button>
-      {asking && (
-        <DeleteConfirmDialog
-          returnFocusRef={deleteButton}
-          title="Delete this?"
-          confirmLabel="Confirm"
-          busyLabel="Deleting…"
-          busy={false}
-          onConfirm={onClose}
-          onCancel={() => setAsking(false)}
-        >
-          It goes for good.
-        </DeleteConfirmDialog>
-      )}
+    <div data-testid="view-scrim" onMouseDown={onScrimMouseDown}>
+      <div ref={panelRef} role="dialog" aria-label="View" tabIndex={-1}>
+        <button>First</button>
+        <button ref={deleteButton} onClick={() => setAsking(true)}>
+          Delete
+        </button>
+        {asking && (
+          <DeleteConfirmDialog
+            returnFocusRef={deleteButton}
+            title="Delete this?"
+            confirmLabel="Confirm"
+            busyLabel="Deleting…"
+            busy={false}
+            onConfirm={onClose}
+            onCancel={() => setAsking(false)}
+          >
+            It goes for good.
+          </DeleteConfirmDialog>
+        )}
+      </div>
     </div>
   );
 }
@@ -92,7 +94,28 @@ describe("useModalDialog", () => {
     expect(document.activeElement).toBe(button("Open"));
   });
 
+  it("closes on a press on its scrim, returning focus, but not on a press inside it", async () => {
+    const person = await openView();
+
+    await person.click(button("First"));
+    expect(view()).toBeTruthy();
+
+    await person.click(screen.getByTestId("view-scrim"));
+    expect(view()).toBeNull();
+    expect(document.activeElement).toBe(button("Open"));
+  });
+
   describe("with the delete-confirm dialog on top", () => {
+    it("closes only the top dialog on a press on its scrim, returning focus", async () => {
+      const person = await openBoth();
+
+      await person.click(confirmation()!.parentElement!);
+
+      expect(confirmation()).toBeNull();
+      expect(view()).toBeTruthy();
+      expect(document.activeElement).toBe(button("Delete"));
+    });
+
     it("closes only the top dialog on Escape, one press at a time, returning focus each time", async () => {
       const person = await openBoth();
       expect(document.activeElement).toBe(button("Cancel"));

@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useRef } from "react";
-import type { RefObject } from "react";
+import type { MouseEvent, RefObject } from "react";
 
 const FOCUSABLE = [
   "button:not([disabled])",
@@ -70,8 +70,8 @@ function keepTabInside(panel: HTMLElement, event: KeyboardEvent) {
 interface ModalDialogOptions {
   /** The element that opened the dialog, which takes focus back when it closes. */
   returnFocusRef: RefObject<HTMLElement | null>;
-  /** Escape was pressed while this was the top dialog. */
-  onEscape: () => void;
+  /** The User asked to close it: Escape while this was the top dialog, or a press on its scrim. */
+  onDismiss: () => void;
 }
 
 /**
@@ -79,16 +79,17 @@ interface ModalDialogOptions {
  * `[data-autofocus]` element or else the panel, and Tab stays inside; the page behind doesn't scroll; focus
  * returns to `returnFocusRef` when it closes (when that is still on the page: its owner moves focus on if it
  * is not). Dialogs stack: the last one opened is on top and is the only one Escape and Tab reach. Put
- * `panelRef` and `tabIndex={-1}` on the panel, and open the dialog by rendering it.
+ * `panelRef` and `tabIndex={-1}` on the panel and `onScrimMouseDown` on the scrim around it, and open the
+ * dialog by rendering it.
  */
-export function useModalDialog({ returnFocusRef, onEscape }: ModalDialogOptions) {
+export function useModalDialog({ returnFocusRef, onDismiss }: ModalDialogOptions) {
   const panelRef = useRef<HTMLDivElement>(null);
-  const handleEscape = useEffectEvent(onEscape);
+  const dismiss = useEffectEvent(onDismiss);
 
   useEffect(() => {
     const panel = panelRef.current;
     if (!panel) return;
-    const dialog: OpenDialog = { panel, onEscape: () => handleEscape() };
+    const dialog: OpenDialog = { panel, onEscape: () => dismiss() };
     push(dialog);
     (panel.querySelector<HTMLElement>("[data-autofocus]") ?? panel).focus();
     return () => {
@@ -98,5 +99,12 @@ export function useModalDialog({ returnFocusRef, onEscape }: ModalDialogOptions)
     };
   }, [returnFocusRef]);
 
-  return { panelRef };
+  function onScrimMouseDown(event: MouseEvent) {
+    if (event.target !== event.currentTarget) return;
+    // The press would otherwise move focus to the page, after closing has returned it to the opener.
+    event.preventDefault();
+    onDismiss();
+  }
+
+  return { panelRef, onScrimMouseDown };
 }

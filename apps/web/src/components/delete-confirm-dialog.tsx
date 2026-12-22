@@ -39,10 +39,12 @@ export function DeleteConfirmDialog({
 }: DeleteConfirmDialogProps) {
   const titleId = useId();
   const descriptionId = useId();
-  const cancel = () => {
-    if (!busy) onCancel();
-  };
-  const { panelRef } = useModalDialog({ returnFocusRef, onEscape: cancel });
+  const { panelRef, onScrimMouseDown } = useModalDialog({
+    returnFocusRef,
+    onDismiss: () => {
+      if (!busy) onCancel();
+    },
+  });
 
   // The busy buttons are disabled, which would drop focus to the page behind: keep it in the dialog.
   useEffect(() => {
@@ -52,9 +54,7 @@ export function DeleteConfirmDialog({
   return createPortal(
     <div
       className="dialog-scrim fixed inset-0 z-50 grid place-items-center bg-black/60 p-4"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) cancel();
-      }}
+      onMouseDown={onScrimMouseDown}
     >
       <div
         ref={panelRef}
