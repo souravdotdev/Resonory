@@ -9,17 +9,19 @@ export function ItemDetails({ item, titleId }: { item: ItemCard; titleId: string
   return (
     <>
       <header className="flex flex-col gap-3">
-        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px]/5 text-text-secondary">
+        <p className="flex items-center gap-2 text-[13px]/5 text-text-secondary">
           {type && (
-            <span className="rounded-[6px] bg-surface-strong px-1.5 py-0.5 text-[12px]/4 font-medium tracking-[0.04em] uppercase">
+            <span className="shrink-0 rounded-[6px] bg-surface-strong px-1.5 py-0.5 text-[12px]/4 font-medium tracking-[0.04em] uppercase">
               {type}
             </span>
           )}
-          <span className="max-w-full truncate" title={item.sourceUrl}>
+          <span className="min-w-0 truncate" title={item.sourceUrl}>
             {sourceDomain(item.sourceUrl)}
           </span>
           <span aria-hidden>·</span>
-          <time dateTime={item.createdAt}>{savedOn(item.createdAt)}</time>
+          <time dateTime={item.createdAt} className="shrink-0">
+            {savedOn(item.createdAt)}
+          </time>
         </p>
         <h2 id={titleId} className="text-xl/[26px] font-[525] wrap-anywhere text-text-heading">
           {item.title || item.sourceUrl}
