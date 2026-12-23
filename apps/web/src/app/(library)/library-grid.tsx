@@ -43,11 +43,12 @@ export function LibraryGrid({
 }) {
   const ref = useRef<HTMLElement>(null);
   const width = useWidth(ref);
-  // The rise is for the first draw. After a delete the cards are dealt again and some change column, which
-  // remounts them: they must stay where they are, not rise in a second time. Only a delete changes how many
-  // there are, as a search or a filter draws a new grid.
-  const [firstCount] = useState(items.length);
-  const rising = items.length === firstCount;
+  // The rise is for the first draw. When a card goes (a delete) or changes (its Item's view loaded it again)
+  // the cards are dealt again and some change column, which remounts them: they must stay where they are, not
+  // rise in a second time. A search or a filter draws a new grid.
+  const [firstItems] = useState(items);
+  const rising =
+    items.length === firstItems.length && items.every((item, index) => item === firstItems[index]);
   const columns = columnCountFor(width ?? 0);
   const stacks = useMemo(
     () => (width === null ? [] : placeInColumns(items, columns, columnWidthFor(width, columns))),

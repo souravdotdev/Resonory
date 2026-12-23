@@ -240,4 +240,47 @@ describe("an Item's Text in the Item view", () => {
       expect(textSection()).toBeNull();
     });
   });
+
+  describe("when the fetched Item is newer than its card", () => {
+    const stale = item({ status: "processing", type: null, title: null });
+    const finished = item({
+      ...stale,
+      status: "ready",
+      type: "article",
+      title: "Why we forget",
+      description: "On memory.",
+      tags: [{ id: "t1", name: "memory", source: "ai" }],
+    });
+
+    it("shows the fetched Item's details with its Text, and on its card", async () => {
+      fetchItem.mockResolvedValue(withText(finished, "First words."));
+      const person = await showLibrary(stale);
+
+      await open(person, stale.sourceUrl);
+
+      expect(
+        await dialog().findByRole("heading", { level: 2, name: "Why we forget" }),
+      ).toBeTruthy();
+      expect(dialog().getByRole("region", { name: "Article" })).toBeTruthy();
+      expect(dialog().getByText("On memory.")).toBeTruthy();
+      expect(within(dialog().getByRole("list", { name: "Tags" })).getByText("memory")).toBeTruthy();
+      expect(dialog().queryByText("Processing")).toBeNull();
+
+      await person.click(dialog().getByRole("button", { name: "Close" }));
+      const card = within(screen.getByRole("article"));
+      expect(card.getByRole("link", { name: "Why we forget" })).toBeTruthy();
+      expect(card.queryByText("Processing")).toBeNull();
+    });
+
+    it("does not replay the cards' rise", async () => {
+      fetchItem.mockResolvedValue(withText(finished, null));
+      const person = await showLibrary(stale);
+      expect(screen.getByRole("article").className).toContain("lg-rise");
+
+      await open(person, stale.sourceUrl);
+      await dialog().findByRole("heading", { level: 2, name: "Why we forget" });
+
+      expect(document.querySelector("article")!.className).not.toContain("lg-rise");
+    });
+  });
 });

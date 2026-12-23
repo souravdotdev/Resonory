@@ -28,10 +28,13 @@ function cardOrHeading(itemId: string): HTMLElement | null {
 export function ItemView({
   item,
   items,
+  onLoaded,
   onDeleted,
 }: {
   item: ItemCard;
   items: ItemCard[];
+  /** The Item as the API has it now, for the Library to show in place of the card it loaded. */
+  onLoaded: (card: ItemCard) => void;
   onDeleted: (itemId: string) => void;
 }) {
   const titleId = useId();
@@ -71,7 +74,7 @@ export function ItemView({
         <ItemMedia key={item.id} item={item} />
         <div className="flex flex-col gap-6 px-4 py-6 sm:px-6">
           <ItemDetails item={item} titleId={titleId} />
-          <ItemText key={item.id} itemId={item.id} />
+          <ItemText key={item.id} itemId={item.id} onLoaded={onLoaded} />
         </div>
       </div>
     </div>,

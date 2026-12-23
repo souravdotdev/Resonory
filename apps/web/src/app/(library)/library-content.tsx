@@ -23,11 +23,14 @@ import { useLibraryView } from "./library-view";
 export function LibraryContent({
   items,
   openItem,
+  onLoaded,
   onDeleted,
 }: {
   items: ItemCard[];
   /** The Item whose view is open over the Library, whether or not the search and filter show its card. */
   openItem: ItemCard | null;
+  /** The open Item was loaded again, and may have changed since the Library was. */
+  onLoaded: (card: ItemCard) => void;
   onDeleted: (itemId: string) => void;
 }) {
   const view = useLibraryView(items);
@@ -76,7 +79,14 @@ export function LibraryContent({
           )}
         </div>
       </div>
-      {openItem && <ItemView item={openItem} items={view.shown} onDeleted={handleDeleted} />}
+      {openItem && (
+        <ItemView
+          item={openItem}
+          items={view.shown}
+          onLoaded={onLoaded}
+          onDeleted={handleDeleted}
+        />
+      )}
     </>
   );
 }

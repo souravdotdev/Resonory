@@ -51,6 +51,21 @@ export function LibraryItems() {
     [user.id],
   );
 
+  // The Item view loads its Item again, which may be newer than the list: it takes its card's place. One that
+  // has left the list meanwhile stays out.
+  const updateItem = useCallback(
+    (card: ItemCard) =>
+      setView((current) =>
+        current.kind === "items"
+          ? {
+              kind: "items",
+              items: current.items.map((item) => (item.id === card.id ? card : item)),
+            }
+          : current,
+      ),
+    [],
+  );
+
   // "Try again" on the failure toast: this try's toast goes, and the first load runs again from the start.
   const retry = useCallback(() => {
     loadFailure.begin();
@@ -132,5 +147,12 @@ export function LibraryItems() {
   if (view.kind === "loading" || view.kind === "failed") return null;
   if (view.kind === "empty") return <EmptyLibrary quiet={view.quiet} />;
 
-  return <LibraryContent items={view.items} openItem={openItem} onDeleted={removeItem} />;
+  return (
+    <LibraryContent
+      items={view.items}
+      openItem={openItem}
+      onLoaded={updateItem}
+      onDeleted={removeItem}
+    />
+  );
 }

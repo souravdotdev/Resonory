@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from "react";
-import type { ItemDetail, ItemType } from "@resonory/shared/schemas/items";
+import type { ItemCard, ItemDetail, ItemType } from "@resonory/shared/schemas/items";
 import { ApiError, fetchItem } from "@/lib/api";
 import { tryFailure } from "@/lib/notify";
 import { endSessionOrFail } from "../end-session-or-fail";
@@ -15,11 +15,19 @@ const LABELS: Partial<Record<ItemType, string>> = {
 
 /**
  * An Item's Text, which its card doesn't hold, so it is fetched when the view opens and fills in under the
- * details. Nothing shows while it loads or when the Item has none. A failed load is an error toast that goes
+ * details. The answer holds the Item's card too, newer than the Library's (it may have been Processing then),
+ * and `onLoaded` hands that on, so the details never lag behind the Text. Nothing shows while it loads or when the Item has none. A failed load is an error toast that goes
  * with the view, and an ended Session goes to the gate. Give it the Item's id as its `key`: another Item
  * then starts afresh, and an answer still on its way for the last one is ignored.
  */
-export function ItemText({ itemId }: { itemId: string }) {
+export function ItemText({
+  itemId,
+  onLoaded,
+}: {
+  itemId: string;
+  /** Called with the Item's card as it is now. Keep it the same function: a new one loads the Text again. */
+  onLoaded: (card: ItemCard) => void;
+}) {
   const { endSession } = useSession();
   const labelId = useId();
   const [detail, setDetail] = useState<ItemDetail | null>(null);
@@ -31,7 +39,10 @@ export function ItemText({ itemId }: { itemId: string }) {
     failure.begin();
     fetchItem(itemId).then(
       (loaded) => {
-        if (!stale) setDetail(loaded);
+        if (stale) return;
+        const { text: _text, ...card } = loaded;
+        setDetail(loaded);
+        onLoaded(card);
       },
       (error: unknown) => {
         if (stale) return;
@@ -52,7 +63,7 @@ export function ItemText({ itemId }: { itemId: string }) {
       stale = true;
       failure.clear();
     };
-  }, [itemId, attempt, endSession]);
+  }, [itemId, attempt, endSession, onLoaded]);
 
   if (!detail?.text) return null;
   return (
