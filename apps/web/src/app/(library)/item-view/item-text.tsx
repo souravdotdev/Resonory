@@ -13,12 +13,17 @@ const LABELS: Partial<Record<ItemType, string>> = {
   audio: "Transcript or show notes",
 };
 
+/** How often the view of a Processing Item looks again for what Processing found. */
+const POLL_MS = 5_000;
+
 /**
  * An Item's Text, which its card doesn't hold, so it is fetched when the view opens and fills in under the
  * details. The answer holds the Item's card too, newer than the Library's (it may have been Processing then),
- * and `onLoaded` hands that on, so the details never lag behind the Text. Nothing shows while it loads or when the Item has none. A failed load is an error toast that goes
- * with the view, and an ended Session goes to the gate. Give it the Item's id as its `key`: another Item
- * then starts afresh, and an answer still on its way for the last one is ignored.
+ * and `onLoaded` hands that on, so the details never lag behind the Text. While the Item is Processing it
+ * looks again every five seconds, unless the tab is hidden. Nothing shows while it loads or when the Item has
+ * none. A failed load is an error toast that goes with the view, and an ended Session goes to the gate. Give
+ * it the Item's id as its `key`: another Item then starts afresh, and an answer still on its way for the last
+ * one is ignored.
  */
 export function ItemText({
   itemId,
@@ -35,32 +40,51 @@ export function ItemText({
 
   useEffect(() => {
     let stale = false;
+    let shown = false;
+    let timer: number | undefined;
     const failure = tryFailure(`item-text-failed:${itemId}`);
     failure.begin();
-    fetchItem(itemId).then(
-      (loaded) => {
-        if (stale) return;
-        const { text: _text, ...card } = loaded;
-        setDetail(loaded);
-        onLoaded(card);
-      },
-      (error: unknown) => {
-        if (stale) return;
-        endSessionOrFail(error, endSession, () => {
-          // Deleted elsewhere since the Library loaded: trying again can't bring it back.
-          if (error instanceof ApiError && error.status === 404) {
-            failure.fail("This Item is no longer in your Library. It may have been deleted.");
-            return;
-          }
-          failure.fail(
-            "We couldn't load this Item's Text just now. Check your connection and try again.",
-            { label: "Try again", onClick: () => setAttempt((count) => count + 1) },
-          );
-        });
-      },
-    );
+    // The next look is only planned once this one is answered, so answers can't arrive out of order.
+    const lookLater = () => {
+      timer = window.setTimeout(() => {
+        if (document.visibilityState === "visible") look();
+        else lookLater();
+      }, POLL_MS);
+    };
+    const look = () =>
+      void fetchItem(itemId).then(
+        (loaded) => {
+          if (stale) return;
+          shown = true;
+          const { text: _text, ...card } = loaded;
+          setDetail(loaded);
+          onLoaded(card);
+          if (loaded.status === "processing") lookLater();
+        },
+        (error: unknown) => {
+          if (stale) return;
+          endSessionOrFail(error, endSession, () => {
+            // Deleted elsewhere since the Library loaded: trying again can't bring it back.
+            if (error instanceof ApiError && error.status === 404) {
+              failure.fail("This Item is no longer in your Library. It may have been deleted.");
+              return;
+            }
+            // A later look failing leaves what is already shown; only the first load is an error.
+            if (shown) {
+              lookLater();
+              return;
+            }
+            failure.fail(
+              "We couldn't load this Item's Text just now. Check your connection and try again.",
+              { label: "Try again", onClick: () => setAttempt((count) => count + 1) },
+            );
+          });
+        },
+      );
+    look();
     return () => {
       stale = true;
+      window.clearTimeout(timer);
       failure.clear();
     };
   }, [itemId, attempt, endSession, onLoaded]);

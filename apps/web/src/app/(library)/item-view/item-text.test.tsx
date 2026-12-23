@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
@@ -281,6 +281,118 @@ describe("an Item's Text in the Item view", () => {
       await dialog().findByRole("heading", { level: 2, name: "Why we forget" });
 
       expect(document.querySelector("article")!.className).not.toContain("lg-rise");
+    });
+  });
+
+  describe("while the Item is Processing", () => {
+    const processing = item({ status: "processing", type: null });
+    const ready = item({ ...processing, status: "ready", type: "article" });
+    const wait = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
+
+    /** The Library loaded at the Item's own address, so its view is open, on a clock the test moves. */
+    async function openAt(shown: TestItem) {
+      vi.useFakeTimers();
+      window.history.replaceState(null, "", `/dashboard?item=${shown.id}`);
+      fetchItems.mockResolvedValue(
+        ListItemsResponseSchema.parse({ items: [shown], nextCursor: null }),
+      );
+      render(
+        <>
+          <LibraryItems />
+          <Toaster />
+        </>,
+      );
+      await wait(0);
+    }
+
+    afterEach(() => {
+      vi.useRealTimers();
+      vi.restoreAllMocks();
+    });
+
+    it("looks again every five seconds and stops once it is Ready", async () => {
+      fetchItem
+        .mockResolvedValueOnce(withText(processing, null))
+        .mockResolvedValueOnce(withText(processing, null))
+        .mockResolvedValue(withText(ready, "Here at last."));
+      await openAt(processing);
+      expect(dialog().getByText("Processing")).toBeTruthy();
+
+      await wait(5_000);
+      expect(dialog().getByText("Processing")).toBeTruthy();
+      await wait(5_000);
+
+      expect(dialog().getByText("Here at last.")).toBeTruthy();
+      expect(dialog().queryByText("Processing")).toBeNull();
+      await wait(30_000);
+      expect(fetchItem).toHaveBeenCalledTimes(3);
+    });
+
+    it("shows the failure message, and stops, once it is Failed", async () => {
+      const failed = item({
+        ...processing,
+        status: "failed",
+        failureMessage: "Couldn't read this page",
+      });
+      fetchItem
+        .mockResolvedValueOnce(withText(processing, null))
+        .mockResolvedValue(withText(failed, null));
+      await openAt(processing);
+
+      await wait(5_000);
+
+      expect(dialog().getByText("Couldn't read this page")).toBeTruthy();
+      await wait(30_000);
+      expect(fetchItem).toHaveBeenCalledTimes(2);
+    });
+
+    it("carries on calmly when a later look fails", async () => {
+      fetchItem
+        .mockResolvedValueOnce(withText(processing, null))
+        .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+        .mockResolvedValue(withText(ready, "Here at last."));
+      await openAt(processing);
+
+      await wait(5_000);
+      expect(errorToastTexts()).toEqual([]);
+      expect(dialog().getByText("Processing")).toBeTruthy();
+
+      await wait(5_000);
+      expect(dialog().getByText("Here at last.")).toBeTruthy();
+    });
+
+    it("goes to sign-in when a later look finds the Session has ended", async () => {
+      fetchItem
+        .mockResolvedValueOnce(withText(processing, null))
+        .mockRejectedValue(new ApiError("Sign in", "unauthorized", 401));
+      await openAt(processing);
+
+      await wait(5_000);
+
+      expect(session.endSession).toHaveBeenCalledTimes(1);
+    });
+
+    it("doesn't look while the tab is hidden", async () => {
+      fetchItem.mockResolvedValue(withText(processing, null));
+      await openAt(processing);
+      const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+
+      await wait(30_000);
+      expect(fetchItem).toHaveBeenCalledTimes(1);
+
+      visibility.mockReturnValue("visible");
+      await wait(5_000);
+      expect(fetchItem).toHaveBeenCalledTimes(2);
+    });
+
+    it("stops looking when the view closes", async () => {
+      fetchItem.mockResolvedValue(withText(processing, null));
+      await openAt(processing);
+
+      await act(async () => dialog().getByRole("button", { name: "Close" }).click());
+      await wait(30_000);
+
+      expect(fetchItem).toHaveBeenCalledTimes(1);
     });
   });
 });
