@@ -716,7 +716,11 @@ describe("ApiKeyPage", () => {
       expect(await screen.findByText(/you can have one at a time/i)).toBeTruthy();
       expect(screen.queryByRole("alertdialog")).toBeNull();
       expect(screen.queryByRole("region", { name: "Manage" })).toBeNull();
-      expect(document.activeElement).toBe(screen.getByText("Create an API key"));
+      // React moves focus in an effect it runs just after the new state is on the page, which on a loaded
+      // machine can be after the wait above has ended.
+      await waitFor(() =>
+        expect(document.activeElement).toBe(screen.getByText("Create an API key")),
+      );
       expect(errorToastTexts()).toEqual([]);
     });
 

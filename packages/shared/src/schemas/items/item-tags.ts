@@ -1,10 +1,9 @@
 import { z } from "zod";
 import { ItemCardTagSchema } from "./item-card";
+import { ItemParamsSchema } from "./item-params";
 
 /** The Item whose Tags a request reads or changes (`/items/:itemId/tags`). */
-export const ItemTagParamsSchema = z.object({
-  itemId: z.uuid(),
-});
+export const ItemTagParamsSchema = ItemParamsSchema;
 
 export type ItemTagParams = z.infer<typeof ItemTagParamsSchema>;
 

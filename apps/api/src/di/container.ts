@@ -10,6 +10,7 @@ import { RevokeApiKeyUseCase } from "@/application/use-cases/auth/RevokeApiKeyUs
 import { GetMeUseCase } from "@/application/use-cases/auth/GetMeUseCase";
 import { ResolveSignedInUserUseCase } from "@/application/use-cases/auth/ResolveSignedInUserUseCase";
 import { DeleteItemUseCase } from "@/application/use-cases/items/DeleteItemUseCase";
+import { GetItemUseCase } from "@/application/use-cases/items/GetItemUseCase";
 import { ListItemsUseCase } from "@/application/use-cases/items/ListItemsUseCase";
 import { SaveItemUseCase } from "@/application/use-cases/items/SaveItemUseCase";
 import { TagItemUseCase } from "@/application/use-cases/tags/TagItemUseCase";
@@ -160,6 +161,7 @@ export function createContainer(): Container {
   container.bind(TOKENS.GetMeUseCase).to(GetMeUseCase).inTransientScope();
   container.bind(TOKENS.SaveItemUseCase).to(SaveItemUseCase).inTransientScope();
   container.bind(TOKENS.ListItemsUseCase).to(ListItemsUseCase).inTransientScope();
+  container.bind(TOKENS.GetItemUseCase).to(GetItemUseCase).inTransientScope();
   container.bind(TOKENS.DeleteItemUseCase).to(DeleteItemUseCase).inTransientScope();
   container.bind(TOKENS.TagItemUseCase).to(TagItemUseCase).inTransientScope();
   container.bind(TOKENS.UntagItemUseCase).to(UntagItemUseCase).inTransientScope();

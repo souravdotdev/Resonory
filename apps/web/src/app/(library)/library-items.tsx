@@ -6,8 +6,11 @@ import { ApiError, fetchItems } from "@/lib/api";
 import { tryFailure } from "@/lib/notify";
 import { EmptyLibrary } from "./empty-library";
 import { hadItems, rememberHadItems } from "./had-items";
+import { useOpenItem } from "./item-view/open-item";
 import { LibraryContent } from "./library-content";
 import { useSession } from "./session-gate";
+
+const NO_ITEMS: ItemCard[] = [];
 
 /** How often an empty Library looks again for its first Item, besides when the window regains focus. */
 const POLL_MS = 10_000;
@@ -27,7 +30,7 @@ type View =
  * is an error toast with a "Try again" action that loads it again. With no Items it shows the empty Library: the first run for a new User, the quieter version for one who
  * had Items on this device (`had-items.ts`). While empty it looks again when the window regains focus and
  * every ten seconds, so the first Item replaces the empty state without a reload. With Items it shows
- * them as a masonry of cards (`LibraryGrid`).
+ * them as a masonry of cards (`LibraryGrid`), with the Item view over them when the address names an Item.
  */
 export function LibraryItems() {
   const { endSession, user } = useSession();
@@ -46,6 +49,21 @@ export function LibraryItems() {
           : { kind: "empty", quiet: hadItems(user.id) };
       }),
     [user.id],
+  );
+
+  // The Item view loads its Item again, which may be newer than the list: it takes its card's place. One that
+  // has left the list meanwhile stays out.
+  const updateItem = useCallback(
+    (card: ItemCard) =>
+      setView((current) =>
+        current.kind === "items"
+          ? {
+              kind: "items",
+              items: current.items.map((item) => (item.id === card.id ? card : item)),
+            }
+          : current,
+      ),
+    [],
   );
 
   // "Try again" on the failure toast: this try's toast goes, and the first load runs again from the start.
@@ -99,6 +117,10 @@ export function LibraryItems() {
     }
   }, [failed, retry]);
 
+  // An empty Library has loaded too: an address for an Item is then an unknown one.
+  const loaded = view.kind === "items" ? view.items : view.kind === "empty" ? NO_ITEMS : null;
+  const openItem = useOpenItem(loaded);
+
   const settled = view.kind === "items" || view.kind === "empty";
   useEffect(() => {
     if (settled) loadFailure.clear();
@@ -125,5 +147,12 @@ export function LibraryItems() {
   if (view.kind === "loading" || view.kind === "failed") return null;
   if (view.kind === "empty") return <EmptyLibrary quiet={view.quiet} />;
 
-  return <LibraryContent items={view.items} onDeleted={removeItem} />;
+  return (
+    <LibraryContent
+      items={view.items}
+      openItem={openItem}
+      onLoaded={updateItem}
+      onDeleted={removeItem}
+    />
+  );
 }

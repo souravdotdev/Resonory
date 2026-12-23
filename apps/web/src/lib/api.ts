@@ -7,7 +7,12 @@ import {
   type MeResponse,
 } from "@resonory/shared/schemas/auth";
 import { ErrorResponseSchema, type ErrorCode } from "@resonory/shared/schemas/common";
-import { ListItemsResponseSchema, type ListItemsResponse } from "@resonory/shared/schemas/items";
+import {
+  ItemDetailSchema,
+  ListItemsResponseSchema,
+  type ItemDetail,
+  type ListItemsResponse,
+} from "@resonory/shared/schemas/items";
 import { z } from "zod";
 import { env } from "../env";
 
@@ -50,6 +55,18 @@ export async function fetchItems(): Promise<ListItemsResponse> {
 
   if (!res.ok) throw await toApiError(res, "Failed to load items");
   return ListItemsResponseSchema.parse(await res.json());
+}
+
+/** One of the User's Items with its Text, which no card carries. Throws if the response breaks the contract. */
+export async function fetchItem(itemId: string): Promise<ItemDetail> {
+  const res = await fetch(`${API_URL}/items/${encodeURIComponent(itemId)}`, {
+    // The API knows the User from the Session cookie (ADR 0003).
+    credentials: "include",
+    cache: "no-store",
+  });
+
+  if (!res.ok) throw await toApiError(res, "Failed to load the Item");
+  return ItemDetailSchema.parse(await res.json());
 }
 
 /**

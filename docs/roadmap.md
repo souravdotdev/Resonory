@@ -18,7 +18,7 @@ Target: about 8–10 weeks from December 2026.
 | Create and revoke an API key in the web app (Settings)     | Built (one key, 1-year expiry, create-only) |
 | Connect the extension without creating an API key by hand  | Not built                                   |
 | Chrome Web Store listing                                   | Not built                                   |
-| Item view                                                  | Not built                                   |
+| Item view                                                  | Built                                       |
 | Embeddings and search by meaning                           | Not built                                   |
 | Related Items, on the Item view and right after saving     | Not built                                   |
 | Billing and a capped free tier (cap and price undecided)   | Not built                                   |

@@ -9,9 +9,13 @@ Element.prototype.setPointerCapture ??= () => {};
 Element.prototype.releasePointerCapture ??= () => {};
 
 // sonner keeps its toasts in module state, and a new Toaster replays the active ones: dismiss them so no
-// toast leaks into the next test.
-afterEach(() => {
+// toast leaks into the next test. sonner tells its Toaster of a dismissal by id a frame later, by which time it
+// could be the next test's, showing a new toast under the same id: that frame passes here first. (The frame
+// function is taken now, as a test may leave the clock faked.)
+const nextFrame = window.requestAnimationFrame.bind(window);
+afterEach(async () => {
   toast.dismiss();
+  await new Promise((resolve) => nextFrame(resolve));
 });
 
 // A toast dismissed in a file's last test has a removal timer still running when the file ends, and it would

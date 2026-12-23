@@ -4,7 +4,7 @@ Fastify server in `apps/api`, organised by layer (see [Clean Architecture](./cle
 
 Base URL locally: `http://localhost:4000` (from `PORT` in `apps/api/.env`).
 
-Today the API serves `GET /health`, Better Auth's routes under `/api/auth/*`, `GET /me`, `POST /items` (save a URL), `GET /items` (the User's Library), `DELETE /items/:itemId` (Item deletion), `GET /tags` (list the User's Tags), `POST /items/:itemId/tags` (tag an Item by name) and `DELETE /items/:itemId/tags/:tagId` (take a Tag off an Item). The other Item endpoints (search, retry) come in later specs, built on the same schema wiring described below.
+Today the API serves `GET /health`, Better Auth's routes under `/api/auth/*`, `GET /me`, `POST /items` (save a URL), `GET /items` (the User's Library), `GET /items/:itemId` (one Item with its Text), `DELETE /items/:itemId` (Item deletion), `GET /tags` (list the User's Tags), `POST /items/:itemId/tags` (tag an Item by name) and `DELETE /items/:itemId/tags/:tagId` (take a Tag off an Item). The other Item endpoints (search, retry) come in later specs, built on the same schema wiring described below.
 
 ## Shared schemas: one definition of every request and response
 
@@ -12,7 +12,7 @@ Every request and response between `apps/web` and `apps/api` is defined once, as
 
 - `@resonory/shared/schemas/common`: shared shapes, such as the error envelope (`ErrorResponseSchema`).
 - `@resonory/shared/schemas/auth`: the signed-in User (`MeResponseSchema`).
-- `@resonory/shared/schemas/items`: Item shapes, such as the create-Item input (`CreateItemSchema`), the Item card (`ItemCardSchema`), the Library's response (`ListItemsResponseSchema`), the delete-Item params (`DeleteItemParamsSchema`) and the Tag requests and responses (`ItemTagParamsSchema`, `TagItemSchema`, `UntagItemParamsSchema`, `ItemTagsResponseSchema`, `ListTagsResponseSchema`).
+- `@resonory/shared/schemas/items`: Item shapes, such as the create-Item input (`CreateItemSchema`), the Item card (`ItemCardSchema`), the Library's response (`ListItemsResponseSchema`), the one-Item params and response (`GetItemParamsSchema`, `ItemDetailSchema`: the card plus `text`), the delete-Item params (`DeleteItemParamsSchema`) and the Tag requests and responses (`ItemTagParamsSchema`, `TagItemSchema`, `UntagItemParamsSchema`, `ItemTagsResponseSchema`, `ListTagsResponseSchema`).
 - `@resonory/shared/schemas/queue`: not HTTP, but the API ↔ worker contract: the Item processing and Item tagging queue names, the job names and their payloads (see [Queue](./queue.md)).
 
 Naming: zod schemas end in `Schema` and their inferred TypeScript types drop the suffix (for example `CreateItemSchema` / `CreateItemInput`, `ItemCardSchema` / `ItemCard`). A plain `Item` is always the domain entity in `apps/api/src/domain/entities`, never a wire shape.
@@ -132,7 +132,7 @@ The web app's requests (`apps/web/src/lib/api.ts`) send the Session cookie with 
 
 ### Web-Session-only routes
 
-Better Auth turns a valid `x-api-key` header (the extension's) into a Session just as it does a cookie, so the guard has to say whether a key may use a route, and `authMiddleware(container)` says no: it runs `ResolveSignedInUserUseCase` first, so a request with no Session, or an invalid key, still gets `401 unauthorized`; then a request carrying an `x-api-key` header is refused with `ForbiddenError`, sent as the response below. A route is open to a key only by naming the one scope the key may use, `authMiddleware(container, { apiKeyScope: CREATE_ITEMS })` (today only [`POST /items`](#post-items)), so a route written without thinking about keys is closed to them. Today the web app's Session alone may call [`GET /me`](#get-me), [`GET /items`](#get-items), [`DELETE /items/:itemId`](#delete-itemsitemid), the [Tag routes](#tags) and [`/api-keys`](#api-keys):
+Better Auth turns a valid `x-api-key` header (the extension's) into a Session just as it does a cookie, so the guard has to say whether a key may use a route, and `authMiddleware(container)` says no: it runs `ResolveSignedInUserUseCase` first, so a request with no Session, or an invalid key, still gets `401 unauthorized`; then a request carrying an `x-api-key` header is refused with `ForbiddenError`, sent as the response below. A route is open to a key only by naming the one scope the key may use, `authMiddleware(container, { apiKeyScope: CREATE_ITEMS })` (today only [`POST /items`](#post-items)), so a route written without thinking about keys is closed to them. Today the web app's Session alone may call [`GET /me`](#get-me), [`GET /items`](#get-items), [`GET /items/:itemId`](#get-itemsitemid), [`DELETE /items/:itemId`](#delete-itemsitemid), the [Tag routes](#tags) and [`/api-keys`](#api-keys):
 
 ```json
 { "error": { "code": "forbidden", "message": "That isn't allowed with these credentials" } }
@@ -255,6 +255,39 @@ GET /items
 
 - A User with no Items → `200 OK` with `{ "items": [], "nextCursor": null }`.
 - Any query parameter (`q`, `tagId`, `cursor`, `limit`, ...) → `400 validation_failed`: there's no filtering or pagination yet, so a client never mistakes the whole Library for a filtered one. The query is checked before auth, so this holds without a Session too.
+- No valid Session → `401 unauthorized`; an invalid or expired API key → `401 api_key_invalid` or `401 api_key_expired`.
+- A valid API key → `403 forbidden`.
+
+### `GET /items/:itemId`
+
+One of the signed-in User's Items in full: its Item card plus `text`, the Item's Text. The web app's Item view reads it; the card and `GET /items` never carry Text, which can be 100,000 characters long. Only the web app's Session may call it: it declares `preHandler: authMiddleware(container)`, which refuses keys, like [`GET /items`](#get-items), so the extension's API key can save Items but never read them (see [Web-Session-only routes](#web-session-only-routes)). It keeps the app-wide rate limit. The path is validated by `GetItemParamsSchema` (an `itemId` that's a uuid). Served by `itemsRoutes` → `ItemsController` → `GetItemUseCase`, which:
+
+1. loads the User's Item through `IItemRepository.findById(userId, itemId)`, its Text included, and throws `NotFoundError` if there's none: the Item doesn't exist, was deleted, or is another User's;
+2. reads its Tags through `ITagRepository.listOnItem`, oldest link first;
+3. builds its card with `toItemCardOutput`, signing its Thumbnail (null without a Thumbnail or without Thumbnail storage), and adds the Text with `toItemDetailOutput`, returning `ItemDetailSchema`.
+
+```
+GET /items/3b241101-e2bb-4255-8caf-4136c566a962
+
+200 OK
+{
+  "id": "3b241101-e2bb-4255-8caf-4136c566a962",
+  "sourceUrl": "https://example.com/forgetting",
+  "type": "article",
+  "status": "ready",
+  "title": "Why we forget",
+  "description": null,
+  "thumbnailUrl": null,
+  "failureMessage": null,
+  "createdAt": "2026-07-10T08:00:00.000Z",
+  "tags": [],
+  "text": "The first paragraph.\n\nThe second one."
+}
+```
+
+- `text` keeps its paragraphs, a blank line between them. It is `null` for an Item with no Text, as a Processing or Failed one is.
+- An Item that doesn't exist, was deleted, or belongs to another User → `404 not_found`, never 403, so the API doesn't reveal whose an Item is.
+- An `itemId` that isn't a uuid → `400 validation_failed`.
 - No valid Session → `401 unauthorized`; an invalid or expired API key → `401 api_key_invalid` or `401 api_key_expired`.
 - A valid API key → `403 forbidden`.
 

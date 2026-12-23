@@ -1,8 +1,14 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { inject, injectable } from "inversify";
-import type { CreateItemInput, DeleteItemParams } from "@resonory/shared/schemas/items";
+import type {
+  CreateItemInput,
+  DeleteItemParams,
+  GetItemParams,
+} from "@resonory/shared/schemas/items";
 import type { ItemCardOutput } from "@/application/dto/items/ItemCardOutput";
+import type { ItemDetailOutput } from "@/application/dto/items/ItemDetailOutput";
 import type { DeleteItemUseCase } from "@/application/use-cases/items/DeleteItemUseCase";
+import type { GetItemUseCase } from "@/application/use-cases/items/GetItemUseCase";
 import type { ListItemsOutput } from "@/application/dto/items/ListItemsOutput";
 import type { ListItemsUseCase } from "@/application/use-cases/items/ListItemsUseCase";
 import type { SaveItemUseCase } from "@/application/use-cases/items/SaveItemUseCase";
@@ -12,7 +18,8 @@ import { signedInUser } from "@/interface/middleware/auth.middleware";
 /**
  * HTTP work only for the Item routes: `create` saves a link (the User and validated body
  * in, the new Item card out), `list` returns the User's Library (the User in, every
- * Item card out), and `delete` deletes one of the User's Items (the User and validated
+ * Item card out), `get` reads one of the User's Items (the User and validated Item id in, its
+ * card and Text out), and `delete` deletes one of the User's Items (the User and validated
  * Item id in, an empty 204 out).
  *
  * Convention: a use case that logs gets this request's logger (one carrying its `reqId`) as
@@ -27,11 +34,18 @@ export class ItemsController {
   constructor(
     @inject(TOKENS.SaveItemUseCase) private readonly saveItemUseCase: SaveItemUseCase,
     @inject(TOKENS.ListItemsUseCase) private readonly listItemsUseCase: ListItemsUseCase,
+    @inject(TOKENS.GetItemUseCase) private readonly getItemUseCase: GetItemUseCase,
     @inject(TOKENS.DeleteItemUseCase) private readonly deleteItemUseCase: DeleteItemUseCase,
   ) {}
 
   list = async (request: FastifyRequest): Promise<ListItemsOutput> =>
     this.listItemsUseCase.execute({ userId: signedInUser(request).id });
+
+  get = async (request: FastifyRequest<{ Params: GetItemParams }>): Promise<ItemDetailOutput> =>
+    this.getItemUseCase.execute({
+      userId: signedInUser(request).id,
+      itemId: request.params.itemId,
+    });
 
   create = async (
     request: FastifyRequest<{ Body: CreateItemInput }>,

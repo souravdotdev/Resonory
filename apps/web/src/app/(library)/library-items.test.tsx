@@ -917,6 +917,20 @@ describe("LibraryItems", () => {
         expect((field() as HTMLInputElement).value).toBe("");
       });
 
+      it("leaves / alone while a dialog is open over the Library", async () => {
+        await show(bread);
+        const person = userEvent.setup();
+        await person.click(
+          screen.getByRole("button", { name: "More actions for Sourdough basics" }),
+        );
+        await person.click(await screen.findByRole("menuitem", { name: "Delete Item…" }));
+        const dialog = await screen.findByRole("alertdialog");
+
+        await person.keyboard("/");
+
+        expect(dialog.contains(document.activeElement)).toBe(true);
+      });
+
       it("leaves / alone inside a field, and with a modifier held", async () => {
         await show(forgetting, bread);
 

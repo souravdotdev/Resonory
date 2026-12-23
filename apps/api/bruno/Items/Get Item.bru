@@ -1,0 +1,38 @@
+meta {
+  name: Get Item
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/items/{{itemId}}
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: better-auth.session_token={{sessionCookie}}
+}
+
+tests {
+  test("answers with the Item asked for", () => {
+    expect(res.status).to.equal(200);
+    expect(res.body.id).to.equal(bru.getEnvVar("itemId"));
+    expect(res.body.tags).to.be.an("array");
+  });
+
+  test("says whether the Item has Text", () => {
+    expect(res.body.text === null || typeof res.body.text === "string").to.equal(true);
+  });
+}
+
+docs {
+  Requires `sessionCookie` and `itemId` ("Create Item (with session)" sets
+  `itemId`).
+
+  One Item in full, as the Item view reads it: its card plus `text`, the
+  Item's Text, with a blank line between paragraphs. `text` is `null` when the
+  Item has none: a Processing Item, or one saved by URL alone ("Create Item
+  (with session)"). For one with Text, save an article with the extension and
+  put its id in `itemId`. "List Items (Library)" never carries `text`.
+}

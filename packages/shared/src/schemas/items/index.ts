@@ -9,6 +9,12 @@ export {
 } from "./create-item";
 export { DeleteItemParamsSchema, type DeleteItemParams } from "./delete-item";
 export {
+  GetItemParamsSchema,
+  ItemDetailSchema,
+  type GetItemParams,
+  type ItemDetail,
+} from "./get-item";
+export {
   ItemCardSchema,
   ItemCardTagSchema,
   ItemStatusSchema,

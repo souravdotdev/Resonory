@@ -1,0 +1,35 @@
+/* The Item view arrives on the spring (DESIGN.md, Item view): below 1024px the sheet slides up over 600ms; from
+   1024px the modal fades in and scales from 0.98 over 300ms. The scrim fades over 300ms either way. base.css
+   removes all of it under reduced motion. */
+@keyframes item-view-scrim-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes item-view-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes item-view-modal-in {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}
+
+.item-view-scrim {
+  animation: item-view-scrim-in 300ms var(--ease-spring);
+}
+
+.item-view-panel {
+  animation: item-view-sheet-in 600ms var(--ease-spring);
+}
+
+@media (width >= 1024px) {
+  .item-view-panel {
+    animation: item-view-modal-in 300ms var(--ease-spring);
+  }
+}

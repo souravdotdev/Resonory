@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { MagnifyingGlass, X } from "@phosphor-icons/react";
+import { isDialogOpen } from "@/components/use-modal-dialog";
 
 /** Whether a key press happened somewhere the User is typing, where `/` must stay a character. */
 function isTypingTarget(target: EventTarget | null): boolean {
@@ -18,9 +19,9 @@ function isTypingTarget(target: EventTarget | null): boolean {
  * `type="search"` input with the browser's own clear button hidden. It is a controlled field; the query
  * lives in the page.
  *
- * `/` focuses it from anywhere that isn't a field (a key press with a modifier is left alone). Escape
- * clears a non-empty query; on an empty field it leaves the field. A × button shows once there is text,
- * and a `/` keycap shows while the field is empty and unfocused.
+ * `/` focuses it from anywhere that isn't a field (a key press with a modifier, or while a dialog is open,
+ * is left alone). Escape clears a non-empty query; on an empty field it leaves the field. A × button shows
+ * once there is text, and a `/` keycap shows while the field is empty and unfocused.
  */
 export function LibrarySearchField({
   query,
@@ -35,7 +36,7 @@ export function LibrarySearchField({
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey) return;
-      if (event.defaultPrevented || isTypingTarget(event.target)) return;
+      if (event.defaultPrevented || isDialogOpen() || isTypingTarget(event.target)) return;
       event.preventDefault();
       input.current?.focus();
     };

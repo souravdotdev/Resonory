@@ -1,0 +1,31 @@
+meta {
+  name: Get Item (not found)
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/items/00000000-0000-4000-8000-000000000099
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: better-auth.session_token={{sessionCookie}}
+}
+
+tests {
+  test("is not found when the User has no such Item", () => {
+    expect(res.status).to.equal(404);
+    expect(res.body.error.code).to.equal("not_found");
+  });
+}
+
+docs {
+  Requires `sessionCookie`.
+
+  An Item that doesn't exist gets 404 `not_found`. Another User's Item gets
+  the same answer, so it never reveals whose an Item is: swap in the id of an
+  Item saved from another account to see it. A malformed id (not a uuid) gets
+  400 `validation_failed`.
+}

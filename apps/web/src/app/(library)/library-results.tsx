@@ -39,7 +39,12 @@ export function LibraryHeading({
   return (
     <div className="mb-6 flex flex-wrap items-baseline gap-x-3 gap-y-1">
       {hasResults && (
-        <h1 className="text-[20px] leading-[26px] font-[525] text-text-heading">{title}</h1>
+        <h1
+          tabIndex={-1}
+          className="text-[20px] leading-[26px] font-[525] text-text-heading outline-none"
+        >
+          {title}
+        </h1>
       )}
       <p role="status" aria-live="polite" className="text-[13px] leading-5 text-text-muted">
         {itemCount(count)}

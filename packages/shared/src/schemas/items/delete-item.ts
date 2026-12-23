@@ -1,8 +1,7 @@
-import { z } from "zod";
+import type { z } from "zod";
+import { ItemParamsSchema } from "./item-params";
 
 /** The Item a request deletes (`DELETE /items/:itemId`). */
-export const DeleteItemParamsSchema = z.object({
-  itemId: z.uuid(),
-});
+export const DeleteItemParamsSchema = ItemParamsSchema;
 
 export type DeleteItemParams = z.infer<typeof DeleteItemParamsSchema>;

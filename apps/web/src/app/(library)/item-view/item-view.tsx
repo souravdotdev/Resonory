@@ -1,0 +1,83 @@
+"use client";
+
+import { useId, useLayoutEffect } from "react";
+import { createPortal } from "react-dom";
+import type { ItemCard } from "@resonory/shared/schemas/items";
+import { useModalDialog } from "@/components/use-modal-dialog";
+import { cardLinkOf } from "../focus-after-removal";
+import { ItemDetails } from "./item-details";
+import { ItemMedia } from "./item-media";
+import { stepOnArrowKey, stepsFrom } from "./item-steps";
+import { ItemText } from "./item-text";
+import { closeItem } from "./open-item";
+import { ViewBarEnd } from "./view-bar-end";
+import { ViewBarStart } from "./view-bar-start";
+import "./item-view.css";
+
+/** Where focus goes when the view closes: the Item's card, or the heading when the search or filter hides it. */
+function cardOrHeading(itemId: string): HTMLElement | null {
+  return cardLinkOf(itemId) ?? document.querySelector<HTMLElement>("h1");
+}
+
+/**
+ * The Item view (DESIGN.md "Item view"): one Item in a modal over the Library, a full-screen sheet below
+ * 1024px. One column: the bar, fixed at the top, then the media and the details in one scroll. The panel
+ * itself scrolls and takes focus when it opens, so the up and down arrow keys and Space scroll it straight
+ * away. `items` are the ones the Library shows, in its order: the view moves through them.
+ */
+export function ItemView({
+  item,
+  items,
+  onLoaded,
+  onDeleted,
+}: {
+  item: ItemCard;
+  items: ItemCard[];
+  /** The Item as the API has it now, for the Library to show in place of the card it loaded. */
+  onLoaded: (card: ItemCard) => void;
+  onDeleted: (itemId: string) => void;
+}) {
+  const titleId = useId();
+  const steps = stepsFrom(items, item.id);
+  const { panelRef, onScrimMouseDown } = useModalDialog({
+    returnFocus: () => cardOrHeading(item.id),
+    onDismiss: closeItem,
+    onKeyDown: (event) => stepOnArrowKey(event, panelRef.current, steps),
+  });
+
+  // Another Item starts from its top. The button that led here is disabled at the last one, which would drop
+  // focus out of the view, so the view takes it.
+  useLayoutEffect(() => {
+    const panel = panelRef.current;
+    if (!panel) return;
+    panel.scrollTop = 0;
+    if (document.activeElement?.matches(":disabled")) panel.focus();
+  }, [item.id, panelRef]);
+
+  return createPortal(
+    <div
+      className="item-view-scrim fixed inset-0 z-50 grid place-items-center bg-black/60 lg:p-8"
+      onMouseDown={onScrimMouseDown}
+    >
+      <div
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+        className="item-view-panel h-dvh w-full overflow-y-auto overscroll-contain bg-surface-card outline-none lg:h-auto lg:max-h-[calc(100dvh-64px)] lg:max-w-[720px] lg:rounded-[14px] lg:shadow-[0_0_0_1px_rgb(0_0_0/0.4),0_40px_80px_-24px_rgb(0_0_0/0.9)]"
+      >
+        <div className="sticky top-0 z-10 flex h-14 items-center justify-between gap-1 border-b border-hairline bg-surface-card px-4">
+          <ViewBarStart {...steps} />
+          <ViewBarEnd item={item} onDeleted={onDeleted} />
+        </div>
+        <ItemMedia key={item.id} item={item} />
+        <div className="flex flex-col gap-6 px-4 py-6 sm:px-6">
+          <ItemDetails item={item} titleId={titleId} />
+          <ItemText key={item.id} itemId={item.id} onLoaded={onLoaded} />
+        </div>
+      </div>
+    </div>,
+    document.body,
+  );
+}
