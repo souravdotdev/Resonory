@@ -21,7 +21,7 @@ export function moveFocus(element: HTMLElement, options?: FocusOptions) {
 
 /**
  * Calls `onGone` when the toast that has focus goes (closed, its action taken, or by itself), which would drop
- * focus to the page. Returns what stops the watch.
+ * focus to the page, and at once when focus lands in one already going. Returns what stops the watch.
  */
 export function watchFocusedToast(onGone: () => void): () => void {
   const observer = new MutationObserver(() => {
@@ -31,8 +31,11 @@ export function watchFocusedToast(onGone: () => void): () => void {
   const onFocusIn = ({ target }: FocusEvent) => {
     observer.disconnect();
     const toast = target instanceof Element && target.closest("[data-sonner-toast]");
-    // sonner marks a toast as removed when its way out begins, and takes it off the page after that.
-    if (toast) observer.observe(toast, { attributeFilter: ["data-removed"] });
+    if (!(toast instanceof HTMLElement)) return;
+    // sonner marks a toast as removed when its way out begins, and takes it off the page after that. One
+    // already marked gives no further sign, so focus can't stay in it.
+    if (toast.dataset.removed === "true") onGone();
+    else observer.observe(toast, { attributeFilter: ["data-removed"] });
   };
   document.addEventListener("focusin", onFocusIn);
   return () => {

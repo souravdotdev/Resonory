@@ -304,6 +304,20 @@ describe("useModalDialog", () => {
       expect(document.activeElement).toBe(view());
     });
 
+    it("gives focus back at once when it lands in a toast already on its way out", async () => {
+      await openWithToast(openView);
+      act(() => clearFailure("broke"));
+      await waitFor(() =>
+        expect(document.querySelector('[data-sonner-toast][data-removed="true"]')).not.toBeNull(),
+      );
+
+      act(() => closeToast().focus());
+
+      expect(document.activeElement).toBe(view());
+      await toastsGone();
+      expect(document.activeElement).toBe(view());
+    });
+
     it("leaves focus alone when a toast it is not in goes", async () => {
       await openWithToast(openView);
       act(() => button("Delete").focus());
