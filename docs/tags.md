@@ -8,7 +8,7 @@ The design was settled in issue #167 and built in #168–#171 (PR #172). Terms a
 
 ```mermaid
 flowchart LR
-    U["User"] -- "picks or types a name" --> P["Tag picker<br/>(web app; only taking off is built)"]
+    U["User"] -- "picks or types a name" --> P["Tag picker<br/>(web app, in the Item view)"]
     P -- "GET /tags" --> L["the User's Tags,<br/>most recently used first"]
     P -- "POST /items/:itemId/tags {name}" --> T["find or create the Tag,<br/>put it on the Item"]
     P -- "DELETE /items/:itemId/tags/:tagId" --> R["take it off the Item,<br/>record a Rejected tag,<br/>keep the Tag (unless only the AI used it)"]
@@ -25,10 +25,10 @@ flowchart LR
 
 ## What a User can do today
 
-The API is built. The web app can take a Tag off an Item, in the Item view; listing and adding Tags have no client yet (see [What's not built](#whats-not-built)).
+All of it is built, in the API and in the web app's Item view, the only place Tags change.
 
-1. **List their Tags** (`GET /tags`), most recently used first, so a picker can offer them before anything is typed. The client filters them as the User types (matching anywhere in the Tag name, compared on the slugified input); there is no server search.
-2. **Tag an Item by name** (`POST /items/:itemId/tags`). An existing Tag with that Tag name is reused; an unknown name creates the Tag and puts it on the Item in one step. Either way the Tag is the User's from then on, even one only the AI had used. The response is the Item's Tags after the change.
+1. **List their Tags** (`GET /tags`), most recently used first, so a picker can offer them before anything is typed. The client filters them as the User types (matching anywhere in the Tag name, compared on the slugified input); there is no server search. In the web app the Tag field asks for them each time it opens.
+2. **Tag an Item by name** (`POST /items/:itemId/tags`). An existing Tag with that Tag name is reused; an unknown name creates the Tag and puts it on the Item in one step. Either way the Tag is the User's from then on, even one only the AI had used. The response is the Item's Tags after the change. In the web app this is "Add Tag", after the Tags in the Item view.
 3. **Take a Tag off an Item** (`DELETE /items/:itemId/tags/:tagId`), whoever put it there. Its Tag name is recorded as a Rejected tag for that Item, so AI tagging won't put it back. A Tag only the AI ever used is deleted once it's on no Items. The response is the Item's remaining Tags. In the web app this is the × on each Tag in the Item view.
 
 ## Rules, and why
@@ -70,7 +70,7 @@ interface/
 
 The request and response shapes are in `@resonory/shared/schemas/items` (`TagItemSchema`, `ItemTagParamsSchema`, `UntagItemParamsSchema`, `ItemTagsResponseSchema`, `ListTagsResponseSchema`), and the error codes in `@resonory/shared/schemas/common`. The tables are `tags`, `item_tags` and `rejected_item_tags` in `packages/db/src/schema/tags.ts`.
 
-In `apps/web` the Item view is the only place Tags change. `untagItem` in `src/lib/api.ts` makes the request, and in `src/app/(library)/item-view/`, `use-tag-changes.ts` runs an Item's changes one after another (each answer is its full Tag list, so answers out of order could bring a Tag back) and `item-tags.tsx` draws the chips. The Library's one list of Items takes the answer, so cards, the Tag rail, search and filter follow. A load of the Item under way when a change starts or is answered doesn't replace its Tags.
+In `apps/web` the Item view is the only place Tags change. `fetchTags`, `tagItem` and `untagItem` in `src/lib/api.ts` make the requests, and in `src/app/(library)/item-view/`, `use-tag-changes.ts` runs an Item's changes one after another (each answer is its full Tag list, so answers out of order could bring a Tag back) `item-tags.tsx` draws the chips and `tag-field.tsx` is the Tag picker, a Base UI combobox. It previews a new name with the client's own simpler rule (`asTagName`) and sends what was typed: the API has the final say on the Tag name. The Library's one list of Items takes the answer, so cards, the Tag rail, search and filter follow. A load of the Item under way when a change starts or is answered doesn't replace its Tags.
 
 AI tagging is `apps/worker`'s, layered the same way:
 
@@ -125,7 +125,6 @@ Ownership doesn't depend on the use cases alone: `item_tags` has composite forei
 
 ## What's not built
 
-- **Adding Tags in the web app** (the web Tag picker). The Item view can take a Tag off, but not yet put one on.
 - **Tagging from the extension**, at save time or later. The API refuses API keys on these routes on purpose (see above).
 - **Renaming, deleting and merging Tags.** Renaming onto an existing name would hit `tags_user_id_name_unique`, so a rename will need a merge rule.
 - **Searching by Tag, built in the web Library.** The Library's search field matches the words in an Item's Tags, in the browser over the whole Library: each Tag counts as its Tag name and as the words in it (hyphens read as spaces), so "machine learning" finds `machine-learning` (`apps/web/src/app/(library)/library-search.ts`). There is no server search.
