@@ -6,6 +6,16 @@ import { TagField } from "./tag-field";
 import type { TagChanges } from "./use-tag-changes";
 
 /**
+ * What a chip's × and "Add Tag" share: the button states, and an unseen ::before that makes the press area of
+ * their 26px inside 36px, up to half of the gap to the next chip.
+ */
+const TAG_BUTTON =
+  "relative shrink-0 cursor-pointer outline-text-heading focus-visible:outline-2 focus-visible:outline-solid " +
+  "[transition:background-color_150ms_var(--ease-spring),color_150ms_var(--ease-spring),scale_300ms_var(--ease-spring)] " +
+  "hover:bg-fill-hover hover:text-text-heading not-aria-disabled:active:scale-97 " +
+  "before:absolute before:-inset-[5px] before:content-['']";
+
+/**
  * The open Item's Tags, each with a × that takes it off with no confirmation (DESIGN.md "Tag chips"): the chip
  * dims until the API confirms, then goes. Tags the AI and the User put on look the same. After the last one,
  * "Add Tag" turns into the field that adds more (`TagField`). Give it a `key` of the Item's own: failure
@@ -72,8 +82,7 @@ export function ItemTags({
                 // Not `disabled`, which would drop the focus it has.
                 aria-disabled={tagChanges.isComingOff(item.id, tag.id)}
                 onClick={() => void tagChanges.takeOff(item.id, tag)}
-                // The unseen ::before makes the press area 36px, up to half of the gap to the next chip.
-                className="relative grid size-[26px] shrink-0 cursor-pointer place-items-center rounded-[13px] -outline-offset-2 outline-text-heading [transition:background-color_150ms_var(--ease-spring),color_150ms_var(--ease-spring)] before:absolute before:-inset-[5px] before:content-[''] hover:bg-fill-hover hover:text-text-heading focus-visible:outline-2 focus-visible:outline-solid"
+                className={`${TAG_BUTTON} grid size-[26px] place-items-center rounded-[13px] -outline-offset-2`}
               >
                 <X size={14} aria-hidden />
               </button>
@@ -94,8 +103,7 @@ export function ItemTags({
           ref={addButton}
           type="button"
           onClick={() => setAdding(true)}
-          // The chips' height, with the same 36px press area as their ×.
-          className="relative flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-[14px] border border-control-border pr-3 pl-2 text-[12px]/4 font-medium tracking-[0.04em] text-text-secondary outline-offset-2 outline-text-heading [transition:background-color_150ms_var(--ease-spring),color_150ms_var(--ease-spring)] before:absolute before:-inset-[5px] before:content-[''] hover:bg-fill-hover hover:text-text-heading focus-visible:outline-2 focus-visible:outline-solid"
+          className={`${TAG_BUTTON} flex h-7 items-center gap-1 rounded-[14px] border border-control-border pr-3 pl-2 text-[12px]/4 font-medium tracking-[0.04em] text-text-secondary outline-offset-2`}
         >
           <Plus size={14} aria-hidden />
           Add Tag
