@@ -82,7 +82,8 @@ export function ItemView({
       >
         <div className="sticky top-0 z-10 flex h-14 items-center justify-between gap-1 border-b border-hairline bg-surface-card px-4">
           <ViewBarStart {...steps} />
-          <ViewBarEnd item={item} onDeleted={onDeleted} />
+          {/* Keyed, so a delete confirmation goes with its Item and never comes to ask about the next one. */}
+          <ViewBarEnd key={item.id} item={item} onDeleted={onDeleted} />
         </div>
         <ItemMedia key={item.id} item={item} />
         <div className="relative flex flex-col gap-6 px-4 py-6 sm:px-6">
