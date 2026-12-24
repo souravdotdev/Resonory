@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import {
   ItemDetailSchema,
   ListItemsResponseSchema,
@@ -8,7 +7,22 @@ import {
   type ItemTagsResponse,
   type ListTagsResponse,
 } from "@resonory/shared/schemas/items";
-import { Toaster, errorToastTexts, toastTexts, toastsGone, toastsSettleTo } from "@/test/toasts";
+import {
+  type Person,
+  type TestItem,
+  announcer,
+  answerLater,
+  cardText,
+  crossOf,
+  inView,
+  item,
+  open,
+  press,
+  renderLibrary,
+  tag,
+  view,
+} from "@/test/library";
+import { errorToastTexts, toastTexts, toastsGone, toastsSettleTo } from "@/test/toasts";
 
 // One stable value, as the gate's context gives: the Library loads again when it changes.
 const session = { endSession: vi.fn(), user: { id: "7f1c2b9e-1a2b-4c3d-8e9f-0a1b2c3d4e5f" } };
@@ -30,39 +44,6 @@ vi.mock("@/lib/api", async (importOriginal) => ({
 }));
 
 const { ApiError } = await import("@/lib/api");
-const { LibraryItems } = await import("../library-items");
-
-const tag = (name: string, source: "ai" | "user" = "user") => ({ id: `tag-${name}`, name, source });
-
-const item = (title: string, tags: string[] = [], over: Record<string, unknown> = {}) => ({
-  id: crypto.randomUUID(),
-  type: "article",
-  status: "ready",
-  sourceUrl: "https://example.com/a",
-  title,
-  description: null,
-  thumbnailUrl: null,
-  failureMessage: null,
-  tags: tags.map((name) => tag(name)),
-  createdAt: "2026-03-15T12:00:00.000Z",
-  ...over,
-});
-type TestItem = ReturnType<typeof item>;
-
-/** An answer the test gives when it chooses. */
-function answerLater<T>() {
-  let answer!: (value: T) => void;
-  let fail!: (error: Error) => void;
-  const promise = new Promise<T>((resolve, reject) => {
-    answer = resolve;
-    fail = reject;
-  });
-  return {
-    promise,
-    answer: (value: T) => act(async () => answer(value)),
-    fail: (error: Error) => act(async () => fail(error)),
-  };
-}
 
 /** Each Item's Tags as the API has them. */
 const onItems = new Map<string, ItemTagsResponse>();
@@ -74,21 +55,9 @@ async function showLibrary(...items: TestItem[]) {
   onItems.clear();
   for (const { id, tags } of items) onItems.set(id, tags);
   fetchItems.mockResolvedValue(ListItemsResponseSchema.parse({ items, nextCursor: null }));
-  render(
-    <>
-      <LibraryItems />
-      <Toaster />
-    </>,
-  );
-  await screen.findByRole("status");
-  return userEvent.setup();
+  return renderLibrary();
 }
-type Person = ReturnType<typeof userEvent.setup>;
 
-const open = (person: Person, title: string) =>
-  person.click(screen.getByRole("link", { name: title }));
-const view = () => screen.getByRole("dialog");
-const inView = () => within(view());
 const addTag = () => inView().getByRole("button", { name: "Add Tag" });
 const field = () => screen.getByRole<HTMLInputElement>("combobox", { name: "Add a Tag" });
 const noField = () => expect(screen.queryByRole("combobox")).toBeNull();
@@ -105,11 +74,7 @@ async function openField(person: Person) {
   await person.click(addTag());
   await waitFor(() => expect(offered().length).toBeGreaterThan(0));
 }
-const announcer = () => document.querySelector('[aria-live="polite"].sr-only')!;
 const announced = () => announcer().textContent;
-const crossOf = (name: string) => inView().getByRole("button", { name: `Take off ${name}` });
-const press = (person: Person, button: string) =>
-  person.click(inView().getByRole("button", { name: button }));
 
 /**
  * The Tag names on the open Item, in order. Found by their markup: while the field's list is open, Base UI
@@ -117,10 +82,6 @@ const press = (person: Person, button: string) =>
  */
 const tagsInView = () =>
   [...view().querySelectorAll('ul[aria-label="Tags"] > li')].map((chip) => chip.textContent);
-/** What an Item's card says, Tags included. The card is behind the view, so it is found by its text. */
-const cardText = (title: string) =>
-  [...document.querySelectorAll("article")].find((card) => card.textContent?.includes(title))
-    ?.textContent;
 const rail = () => within(document.querySelector<HTMLElement>('aside[aria-label="Tags"]')!);
 
 beforeEach(() => {
