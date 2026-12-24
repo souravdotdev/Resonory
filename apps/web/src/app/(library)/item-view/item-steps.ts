@@ -7,13 +7,20 @@ export interface ItemSteps {
 }
 
 /**
- * The Items either side of `itemId` in the Library's order, null past either end. An Item that isn't in the
- * list (Forward reopened it under a search that hides it) has no place in it, so neither.
+ * The nearest shown Items either side of `itemId` in the Library's order, null when none is shown on that
+ * side. `items` is the whole Library and `shown` what the search and Tag filter leave of it, so an Item they
+ * hide (Forward reopened it, say) keeps its place.
  */
-export function stepsFrom(items: ItemCard[], itemId: string): ItemSteps {
+export function stepsFrom(items: ItemCard[], shown: ItemCard[], itemId: string): ItemSteps {
   const at = items.findIndex(({ id }) => id === itemId);
   if (at === -1) return { previousId: null, nextId: null };
-  return { previousId: items[at - 1]?.id ?? null, nextId: items[at + 1]?.id ?? null };
+  const shownIds = new Set(shown.map(({ id }) => id));
+  const isShown = ({ id }: ItemCard) => shownIds.has(id);
+  const before = items.slice(0, at).reverse();
+  return {
+    previousId: before.find(isShown)?.id ?? null,
+    nextId: items.slice(at + 1).find(isShown)?.id ?? null,
+  };
 }
 
 /** Marks the frame a player is in once Play is pressed: while focus is in it, the arrow keys are the player's. */
