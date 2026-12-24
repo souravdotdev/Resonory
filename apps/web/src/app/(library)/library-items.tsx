@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import type { ItemCard } from "@resonory/shared/schemas/items";
+import type { ItemCard, ItemTagsResponse } from "@resonory/shared/schemas/items";
 import { ApiError, fetchItems } from "@/lib/api";
 import { tryFailure } from "@/lib/notify";
 import { EmptyLibrary } from "./empty-library";
@@ -52,14 +52,32 @@ export function LibraryItems() {
   );
 
   // The Item view loads its Item again, which may be newer than the list: it takes its card's place. One that
-  // has left the list meanwhile stays out.
+  // has left the list meanwhile stays out. Its Tags may be older, though, when they were changed as it loaded.
   const updateItem = useCallback(
-    (card: ItemCard) =>
+    (card: ItemCard, tagsAreCurrent: boolean) =>
       setView((current) =>
         current.kind === "items"
           ? {
               kind: "items",
-              items: current.items.map((item) => (item.id === card.id ? card : item)),
+              items: current.items.map((item) => {
+                if (item.id !== card.id) return item;
+                return tagsAreCurrent ? card : { ...card, tags: item.tags };
+              }),
+            }
+          : current,
+      ),
+    [],
+  );
+
+  // Changed Tags reach the Item's card, and the rail, search and filter, which all read this list. The rest of
+  // the card stays: a look at a Processing Item may have brought it up to date meanwhile.
+  const updateTags = useCallback(
+    (itemId: string, tags: ItemTagsResponse) =>
+      setView((current) =>
+        current.kind === "items"
+          ? {
+              kind: "items",
+              items: current.items.map((item) => (item.id === itemId ? { ...item, tags } : item)),
             }
           : current,
       ),
@@ -152,6 +170,7 @@ export function LibraryItems() {
       items={view.items}
       openItem={openItem}
       onLoaded={updateItem}
+      onTagsChanged={updateTags}
       onDeleted={removeItem}
     />
   );

@@ -9,8 +9,10 @@ import {
 import { ErrorResponseSchema, type ErrorCode } from "@resonory/shared/schemas/common";
 import {
   ItemDetailSchema,
+  ItemTagsResponseSchema,
   ListItemsResponseSchema,
   type ItemDetail,
+  type ItemTagsResponse,
   type ListItemsResponse,
 } from "@resonory/shared/schemas/items";
 import { z } from "zod";
@@ -82,6 +84,25 @@ export async function deleteItem(itemId: string): Promise<void> {
   });
 
   if (!res.ok) throw await toApiError(res, "Failed to delete the Item");
+}
+
+/**
+ * Takes a Tag off one of the User's Items, whoever put it there, and returns the Tags left on the Item. Like
+ * `deleteItem` it has no body and so no `Content-Type` header. Any failure throws; an `unauthorized` error
+ * means the Session has ended.
+ */
+export async function untagItem(itemId: string, tagId: string): Promise<ItemTagsResponse> {
+  const res = await fetch(
+    `${API_URL}/items/${encodeURIComponent(itemId)}/tags/${encodeURIComponent(tagId)}`,
+    {
+      method: "DELETE",
+      // The API knows the User from the Session cookie (ADR 0003).
+      credentials: "include",
+    },
+  );
+
+  if (!res.ok) throw await toApiError(res, "Failed to take the Tag off the Item");
+  return ItemTagsResponseSchema.parse(await res.json());
 }
 
 // What Better Auth's social sign-in answers with: Google's authorization address (it also says `redirect`).

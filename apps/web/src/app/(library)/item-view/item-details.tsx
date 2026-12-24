@@ -2,7 +2,7 @@ import type { ItemCard } from "@resonory/shared/schemas/items";
 import { itemTypeLabel } from "@/lib/item-type-label";
 import { cardMeta, savedOn, sourceDomain } from "../item-card-meta";
 
-/** What the Item's card holds, in full: nothing is clamped or left out, and a missing part leaves no gap. */
+/** What the Item's card holds, in full, but for its Tags (`ItemTags`): nothing is clamped or left out, and a missing part leaves no gap. */
 export function ItemDetails({ item, titleId }: { item: ItemCard; titleId: string }) {
   const type = itemTypeLabel(item.type);
 
@@ -38,18 +38,6 @@ export function ItemDetails({ item, titleId }: { item: ItemCard; titleId: string
         <p className="text-[15px]/6 wrap-anywhere whitespace-pre-line text-text-body">
           {item.description}
         </p>
-      )}
-      {item.tags.length > 0 && (
-        <ul aria-label="Tags" className="flex flex-wrap gap-2">
-          {item.tags.map((tag) => (
-            <li
-              key={tag.id}
-              className="max-w-full rounded-[14px] border border-hairline bg-surface-soft px-3 py-[5px] text-[12px]/4 font-medium tracking-[0.04em] wrap-anywhere text-text-secondary"
-            >
-              {tag.name}
-            </li>
-          ))}
-        </ul>
       )}
     </>
   );
