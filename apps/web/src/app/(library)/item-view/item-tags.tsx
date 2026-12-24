@@ -84,7 +84,7 @@ export function ItemTags({
                 onClick={() => void tagChanges.takeOff(item.id, tag)}
                 className={`${TAG_BUTTON} grid size-[26px] place-items-center rounded-[13px] -outline-offset-2`}
               >
-                <X size={14} aria-hidden />
+                <X size={16} aria-hidden />
               </button>
             </li>
           ))}
@@ -105,7 +105,7 @@ export function ItemTags({
           onClick={() => setAdding(true)}
           className={`${TAG_BUTTON} flex h-7 items-center gap-1 rounded-[14px] border border-control-border pr-3 pl-2 text-[12px]/4 font-medium tracking-[0.04em] text-text-secondary outline-offset-2`}
         >
-          <Plus size={14} aria-hidden />
+          <Plus size={16} aria-hidden />
           Add Tag
         </button>
       )}
