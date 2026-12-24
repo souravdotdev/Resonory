@@ -82,7 +82,8 @@ export function LibraryContent({
       {openItem && (
         <ItemView
           item={openItem}
-          items={view.shown}
+          items={items}
+          shown={view.shown}
           onLoaded={onLoaded}
           onDeleted={handleDeleted}
         />

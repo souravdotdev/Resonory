@@ -23,22 +23,26 @@ function cardOrHeading(itemId: string): HTMLElement | null {
  * The Item view (DESIGN.md "Item view"): one Item in a modal over the Library, a full-screen sheet below
  * 1024px. One column: the bar, fixed at the top, then the media and the details in one scroll. The panel
  * itself scrolls and takes focus when it opens, so the up and down arrow keys and Space scroll it straight
- * away. `items` are the ones the Library shows, in its order: the view moves through them.
+ * away. The view moves through the Items in `shown`, from the open one's place in `items`.
  */
 export function ItemView({
   item,
   items,
+  shown,
   onLoaded,
   onDeleted,
 }: {
   item: ItemCard;
+  /** The whole Library, in its order. */
   items: ItemCard[];
+  /** What the search and Tag filter leave of it. */
+  shown: ItemCard[];
   /** The Item as the API has it now, for the Library to show in place of the card it loaded. */
   onLoaded: (card: ItemCard) => void;
   onDeleted: (itemId: string) => void;
 }) {
   const titleId = useId();
-  const steps = stepsFrom(items, item.id);
+  const steps = stepsFrom(items, shown, item.id);
   const { panelRef, onScrimMouseDown } = useModalDialog({
     returnFocus: () => cardOrHeading(item.id),
     onDismiss: closeItem,

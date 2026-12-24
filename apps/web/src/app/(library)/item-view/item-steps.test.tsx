@@ -48,6 +48,15 @@ async function showLibrary(items = LIBRARY) {
   return userEvent.setup();
 }
 
+type Person = Awaited<ReturnType<typeof showLibrary>>;
+
+const filterByBaking = (person: Person) =>
+  person.click(
+    within(screen.getByRole("complementary", { name: "Tags" })).getByRole("button", {
+      name: /baking/,
+    }),
+  );
+
 const cardOf = (title: string) => screen.getByRole("link", { name: title });
 const view = () => screen.queryByRole("dialog");
 const shown = () => within(view()!).getByRole("heading", { level: 2 }).textContent;
@@ -83,11 +92,7 @@ describe("moving between Items in the Item view", () => {
   it("moves only through the Items the search and Tag filter show", async () => {
     const person = await showLibrary();
     await person.type(screen.getByRole("searchbox", { name: "Search your Library" }), "bread");
-    await person.click(
-      within(screen.getByRole("complementary", { name: "Tags" })).getByRole("button", {
-        name: /baking/,
-      }),
-    );
+    await filterByBaking(person);
     await person.click(cardOf("Bread one"));
 
     await person.click(next());
@@ -96,18 +101,54 @@ describe("moving between Items in the Item view", () => {
     expect(next().disabled).toBe(true);
   });
 
-  it("has nowhere to move from an Item the search hides", async () => {
-    const person = await showLibrary();
-    await person.click(cardOf("Memory"));
-    window.history.back();
-    await waitFor(() => expect(view()).toBeNull());
-    await person.type(screen.getByRole("searchbox", { name: "Search your Library" }), "bread");
+  describe("from an Item the search or Tag filter hides", () => {
+    /** Opens an Item, goes Back to the Library, hides the Item with `hide`, and reopens it with Forward. */
+    async function reopenHidden(title: string, hide: (person: Person) => Promise<void>) {
+      const person = await showLibrary();
+      await person.click(cardOf(title));
+      window.history.back();
+      await waitFor(() => expect(view()).toBeNull());
+      await hide(person);
+      expect(screen.queryByRole("link", { name: title })).toBeNull();
+      window.history.forward();
+      await waitFor(() => expect(view()).toBeTruthy());
+      return person;
+    }
 
-    window.history.forward();
-    await waitFor(() => expect(view()).toBeTruthy());
+    const search = (text: string) => (person: Person) =>
+      person.type(screen.getByRole("searchbox", { name: "Search your Library" }), text);
 
-    expect(previous().disabled).toBe(true);
-    expect(next().disabled).toBe(true);
+    it("moves to the nearest shown Item on each side of its place", async () => {
+      const person = await reopenHidden("Memory", search("bread"));
+
+      await person.click(next());
+      expect(shown()).toBe("Bread two");
+      await person.click(previous());
+      expect(shown()).toBe("Bread one");
+    });
+
+    it("moves with the arrow keys too, past every Item the Tag filter hides", async () => {
+      const person = await reopenHidden("Bread three", filterByBaking);
+
+      await person.keyboard("{ArrowRight}");
+      expect(shown()).toBe("Cake");
+      await person.keyboard("{ArrowLeft}");
+      expect(shown()).toBe("Bread two");
+    });
+
+    it("disables only the button with no shown Item on its side", async () => {
+      await reopenHidden("Memory", search("cake"));
+
+      expect(previous().disabled).toBe(true);
+      expect(next().disabled).toBe(false);
+    });
+
+    it("disables both buttons when nothing is shown", async () => {
+      await reopenHidden("Memory", search("nothing like it"));
+
+      expect(previous().disabled).toBe(true);
+      expect(next().disabled).toBe(true);
+    });
   });
 
   it("keeps the address on the shown Item, and one Back closes the view", async () => {

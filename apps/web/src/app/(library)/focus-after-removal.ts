@@ -1,4 +1,5 @@
 import type { ItemCard } from "@resonory/shared/schemas/items";
+import { stepsFrom } from "./item-view/item-steps";
 
 /** Marks each card's "More actions" button with its Item's id, so focus can find a card after the list changes. */
 export const ITEM_MENU_ATTRIBUTE = "data-item-menu";
@@ -13,12 +14,8 @@ export const ITEM_LINK_ATTRIBUTE = "data-item-link";
  * so an Item they hide (deleted from its view) has a neighbour too: the nearest one that is shown.
  */
 export function neighbourIn(items: ItemCard[], shown: ItemCard[], itemId: string): string | null {
-  const at = items.findIndex((item) => item.id === itemId);
-  if (at === -1) return null;
-  const shownIds = new Set(shown.map((item) => item.id));
-  const isShown = (item: ItemCard) => shownIds.has(item.id);
-  const before = items.slice(0, at).reverse();
-  return (items.slice(at + 1).find(isShown) ?? before.find(isShown))?.id ?? null;
+  const { previousId, nextId } = stepsFrom(items, shown, itemId);
+  return nextId ?? previousId;
 }
 
 function markedWith(attribute: string, itemId: string): HTMLElement | undefined {
