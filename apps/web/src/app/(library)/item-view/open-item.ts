@@ -91,6 +91,15 @@ export function closeItem() {
 }
 
 /**
+ * Takes the view on from an Item, if it is still the one open: to `nextId`, or closed when there is none.
+ */
+export function moveOnFrom(itemId: string, nextId: string | null) {
+  if (openItemId() !== itemId) return;
+  if (nextId === null) closeItem();
+  else moveToItem(nextId);
+}
+
+/**
  * Closes a deleted Item's view, if it is still the one open. Unlike `closeItem` it also takes the address out
  * of the entry it leaves, so Forward has no deleted Item to go to.
  */
