@@ -1,8 +1,9 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import type { ItemCardTag, ItemTagsResponse } from "@resonory/shared/schemas/items";
-import { ApiError, untagItem } from "@/lib/api";
+import { ApiError, tagItem, untagItem } from "@/lib/api";
 import { tryFailure } from "@/lib/notify";
 import { endSessionOrFail } from "../end-session-or-fail";
+import { asTagName } from "../library-tags";
 import { useSession } from "../session-gate";
 
 /** The failure toast of a Tag change. One for all Items: only one Item is open at a time, and it goes with its view. */
@@ -19,6 +20,13 @@ function failureMessage(error: unknown, fallback: string): string {
 }
 
 export interface TagChanges {
+  /**
+   * Puts a Tag on an Item by name, as the User typed it, and says whether it did. Asked again for the same name
+   * while it is on its way, it does nothing.
+   */
+  add: (itemId: string, name: string) => Promise<boolean>;
+  /** Whether a Tag by this name is on its way onto an Item: asked for, and not answered yet. */
+  isGoingOn: (itemId: string, name: string) => boolean;
   /** Takes a Tag off an Item, and says whether it did. Asked again while it is on its way, it does nothing. */
   takeOff: (itemId: string, tag: ItemCardTag) => Promise<boolean>;
   /** Whether a Tag is on its way off an Item: asked for, and not answered yet. */
@@ -32,7 +40,9 @@ export interface TagChanges {
   clearFailure: () => void;
 }
 
-const linkOf = (itemId: string, tagId: string) => `${itemId}/${tagId}`;
+/** What tells the changes on their way apart: a Tag coming off by its id, one going on by its Tag name. */
+const comingOff = (itemId: string, tagId: string) => `off/${itemId}/${tagId}`;
+const goingOn = (itemId: string, name: string) => `on/${itemId}/${asTagName(name)}`;
 
 /**
  * The changes a User makes to their Items' Tags. A change shows only once the API confirms it. Changes to one
@@ -53,7 +63,7 @@ export function useTagChanges(
   const changeMarks = useRef(new Map<string, number>());
   // A ref beside the state: it changes at once, so a second press before the redraw can't send a second request.
   const running = useRef(new Set<string>());
-  const [comingOff, setComingOff] = useState<ReadonlySet<string>>(new Set());
+  const [onTheirWay, setOnTheirWay] = useState<ReadonlySet<string>>(new Set());
 
   const markChange = useCallback((itemId: string) => {
     changeMarks.current.set(itemId, (changeMarks.current.get(itemId) ?? 0) + 1);
@@ -88,31 +98,51 @@ export function useTagChanges(
     [endSession, markChange, onChanged],
   );
 
-  const takeOff = useCallback(
-    async (itemId: string, tag: ItemCardTag) => {
-      const link = linkOf(itemId, tag.id);
-      if (running.current.has(link)) return false;
-      running.current.add(link);
-      setComingOff(new Set(running.current));
-      const done = await change(
-        itemId,
-        () => untagItem(itemId, tag.id),
-        `We couldn't take “${tag.name}” off the Item just now. Check your connection and try again.`,
-      );
-      running.current.delete(link);
-      setComingOff(new Set(running.current));
+  /** Makes a change unless the same one is still on its way, and keeps note of it until it is answered. */
+  const changeOnce = useCallback(
+    async (key: string, ...asked: Parameters<typeof change>) => {
+      if (running.current.has(key)) return false;
+      running.current.add(key);
+      setOnTheirWay(new Set(running.current));
+      const done = await change(...asked);
+      running.current.delete(key);
+      setOnTheirWay(new Set(running.current));
       return done;
     },
     [change],
   );
 
+  const add = useCallback(
+    (itemId: string, name: string) =>
+      changeOnce(
+        goingOn(itemId, name),
+        itemId,
+        () => tagItem(itemId, name),
+        `We couldn't add “${asTagName(name)}” to the Item just now. Check your connection and try again.`,
+      ),
+    [changeOnce],
+  );
+
+  const takeOff = useCallback(
+    (itemId: string, tag: ItemCardTag) =>
+      changeOnce(
+        comingOff(itemId, tag.id),
+        itemId,
+        () => untagItem(itemId, tag.id),
+        `We couldn't take “${tag.name}” off the Item just now. Check your connection and try again.`,
+      ),
+    [changeOnce],
+  );
+
   return useMemo(
     () => ({
+      add,
+      isGoingOn: (itemId, name) => onTheirWay.has(goingOn(itemId, name)),
       takeOff,
-      isComingOff: (itemId, tagId) => comingOff.has(linkOf(itemId, tagId)),
+      isComingOff: (itemId, tagId) => onTheirWay.has(comingOff(itemId, tagId)),
       watchLoad,
       clearFailure: changeFailure.clear,
     }),
-    [takeOff, comingOff, watchLoad],
+    [add, takeOff, onTheirWay, watchLoad],
   );
 }
