@@ -1,12 +1,16 @@
+import { useEffect } from "react";
 import { X } from "@phosphor-icons/react";
 import type { ItemCard } from "@resonory/shared/schemas/items";
 import type { TagChanges } from "./use-tag-changes";
 
 /**
  * The open Item's Tags, each with a × that takes it off with no confirmation (DESIGN.md "Tag chips"): the chip
- * dims until the API confirms, then goes. Tags the AI and the User put on look the same.
+ * dims until the API confirms, then goes. Tags the AI and the User put on look the same. Give it a `key` of the Item's own: a failure's toast goes with the Item.
  */
 export function ItemTags({ item, tagChanges }: { item: ItemCard; tagChanges: TagChanges }) {
+  const { clearFailure } = tagChanges;
+  useEffect(() => clearFailure, [clearFailure]);
+
   if (item.tags.length === 0) return null;
   return (
     <ul aria-label="Tags" className="flex flex-wrap gap-2">

@@ -7,7 +7,7 @@ import {
   type ItemDetail,
   type ItemTagsResponse,
 } from "@resonory/shared/schemas/items";
-import { Toaster } from "@/test/toasts";
+import { Toaster, errorToastTexts, toastTexts, toastsGone, toastsSettleTo } from "@/test/toasts";
 
 // One stable value, as the gate's context gives: the Library loads again when it changes.
 const session = { endSession: vi.fn(), user: { id: "7f1c2b9e-1a2b-4c3d-8e9f-0a1b2c3d4e5f" } };
@@ -24,6 +24,7 @@ vi.mock("@/lib/api", async (importOriginal) => ({
   untagItem: (itemId: string, tagId: string) => untagItem(itemId, tagId),
 }));
 
+const { ApiError } = await import("@/lib/api");
 const { LibraryItems } = await import("../library-items");
 
 const tag = (name: string, source: "ai" | "user" = "user") => ({ id: `tag-${name}`, name, source });
@@ -235,5 +236,78 @@ describe("taking a Tag off in the Item view", () => {
 
     expect(cardText("Aaaa")).toContain("memory");
     expect(screen.queryByRole("button", { name: /take off/i })).toBeNull();
+  });
+});
+
+describe("when a Tag can't be taken off", () => {
+  /** An Item with two Tags, open, whose Tag "memory" fails to come off with this error. */
+  async function failWith(error: Error) {
+    untagItem.mockRejectedValueOnce(error);
+    const person = await showLibrary(item("Aaaa", ["memory", "learning"]), item("Bbbb"));
+    await open(person, "Aaaa");
+    await person.click(crossOf("memory"));
+    return person;
+  }
+
+  it("leaves the Tags as they were, says why, and lets the User try again", async () => {
+    const person = await failWith(new ApiError("Something broke on our side", "internal", 500));
+
+    await toastsSettleTo(["Something broke on our side"]);
+    expect(errorToastTexts()).toHaveLength(1);
+    expect(tagsInView()).toEqual(["memory", "learning"]);
+    expect(crossOf("memory").getAttribute("aria-disabled")).toBe("false");
+
+    untagItem.mockResolvedValue([tag("learning")]);
+    await person.click(crossOf("memory"));
+    await waitFor(() => expect(tagsInView()).toEqual(["learning"]));
+    await toastsGone();
+  });
+
+  it.each([
+    ["the request never arrives", new TypeError("Failed to fetch")],
+    ["the answer isn't one of the API's", new ApiError("Failed", null, 502)],
+  ])("has words of its own when %s", async (_case, error) => {
+    await failWith(error);
+
+    await toastsSettleTo([
+      "We couldn't take “memory” off the Item just now. Check your connection and try again.",
+    ]);
+  });
+
+  it("says the Item or Tag is no longer there on a 404", async () => {
+    await failWith(new ApiError("Tag not found", "not_found", 404));
+
+    await toastsSettleTo(["That Item or Tag is no longer there. It may have been deleted."]);
+    expect(tagsInView()).toEqual(["memory", "learning"]);
+  });
+
+  it("goes to the Session gate, with no error, when the Session has ended", async () => {
+    await failWith(new ApiError("Sign in", "unauthorized", 401));
+
+    await waitFor(() => expect(session.endSession).toHaveBeenCalledTimes(1));
+    expect(toastTexts()).toEqual([]);
+  });
+
+  it.each(["Close", "Next Item"])("takes the toast away with the view (%s)", async (button) => {
+    const person = await failWith(new ApiError("Something broke on our side", "internal", 500));
+    await toastsSettleTo(["Something broke on our side"]);
+
+    await press(person, button);
+
+    await toastsGone();
+  });
+
+  it("still makes the Item's next change", async () => {
+    const first = answerLater<ItemTagsResponse>();
+    untagItem.mockReturnValueOnce(first.promise).mockResolvedValueOnce([tag("memory")]);
+    const person = await showLibrary(item("Aaaa", ["memory", "learning"]));
+    await open(person, "Aaaa");
+    await person.click(crossOf("memory"));
+    await person.click(crossOf("learning"));
+
+    await first.fail(new ApiError("Something broke on our side", "internal", 500));
+
+    expect(tagsInView()).toEqual(["memory"]);
+    await toastsSettleTo(["Something broke on our side"]);
   });
 });

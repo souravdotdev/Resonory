@@ -1,12 +1,30 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import type { ItemCardTag, ItemTagsResponse } from "@resonory/shared/schemas/items";
-import { untagItem } from "@/lib/api";
+import { ApiError, untagItem } from "@/lib/api";
+import { tryFailure } from "@/lib/notify";
+import { endSessionOrFail } from "../end-session-or-fail";
+import { useSession } from "../session-gate";
+
+/** The failure toast of a Tag change. One for all Items: only one Item is open at a time, and it goes with its view. */
+const changeFailure = tryFailure("item-tags-failed");
+
+/** What the failure toast says. `fallback` is for a failure the API gave no message for. */
+function failureMessage(error: unknown, fallback: string): string {
+  if (!(error instanceof ApiError)) return fallback;
+  if (error.status === 404) {
+    return "That Item or Tag is no longer there. It may have been deleted.";
+  }
+  // An answer without the API's envelope (a proxy's 502, say) has no message of the API's to show.
+  return error.code !== null ? error.message : fallback;
+}
 
 export interface TagChanges {
   /** Takes a Tag off an Item. Asked again while it is on its way, it does nothing. */
   takeOff: (itemId: string, tag: ItemCardTag) => Promise<void>;
   /** Whether a Tag is on its way off an Item: asked for, and not answered yet. */
   isComingOff: (itemId: string, tagId: string) => boolean;
+  /** Takes the failure toast away. Call it when the view leaves the Item. */
+  clearFailure: () => void;
 }
 
 const linkOf = (itemId: string, tagId: string) => `${itemId}/${tagId}`;
@@ -15,12 +33,15 @@ const linkOf = (itemId: string, tagId: string) => `${itemId}/${tagId}`;
  * The changes a User makes to their Items' Tags. A change shows only once the API confirms it. Changes to one
  * Item run one after another: each answer is all of its Tags, so answers out of order could bring back a Tag
  * that was taken off. Use it where it outlives the Item view, so a change still reaches the Library, and the
- * next one still waits for it, once the User has moved on.
+ * next one still waits for it, once the User has moved on. A failure leaves the Tags as they were and is an
+ * error toast, also when the User has moved on, as they would take the change as made; an ended Session goes
+ * to the gate.
  */
 export function useTagChanges(
   /** Called with all of an Item's Tags once the API has changed them. Keep it the same function. */
   onChanged: (itemId: string, tags: ItemTagsResponse) => void,
 ): TagChanges {
+  const { endSession } = useSession();
   /** Each Item's last change, settled or not; it never rejects. */
   const lastChange = useRef(new Map<string, Promise<unknown>>());
   // A ref beside the state: it changes at once, so a second press before the redraw can't send a second request.
@@ -28,15 +49,22 @@ export function useTagChanges(
   const [comingOff, setComingOff] = useState<ReadonlySet<string>>(new Set());
 
   const change = useCallback(
-    async (itemId: string, request: () => Promise<ItemTagsResponse>) => {
+    async (itemId: string, request: () => Promise<ItemTagsResponse>, couldnt: string) => {
+      changeFailure.begin();
       const answer = (lastChange.current.get(itemId) ?? Promise.resolve()).then(request);
       lastChange.current.set(
         itemId,
         answer.catch(() => {}),
       );
-      onChanged(itemId, await answer);
+      try {
+        onChanged(itemId, await answer);
+      } catch (error) {
+        endSessionOrFail(error, endSession, () =>
+          changeFailure.fail(failureMessage(error, couldnt)),
+        );
+      }
     },
-    [onChanged],
+    [endSession, onChanged],
   );
 
   const takeOff = useCallback(
@@ -45,7 +73,11 @@ export function useTagChanges(
       if (running.current.has(link)) return;
       running.current.add(link);
       setComingOff(new Set(running.current));
-      await change(itemId, () => untagItem(itemId, tag.id));
+      await change(
+        itemId,
+        () => untagItem(itemId, tag.id),
+        `We couldn't take “${tag.name}” off the Item just now. Check your connection and try again.`,
+      );
       running.current.delete(link);
       setComingOff(new Set(running.current));
     },
@@ -56,6 +88,7 @@ export function useTagChanges(
     () => ({
       takeOff,
       isComingOff: (itemId, tagId) => comingOff.has(linkOf(itemId, tagId)),
+      clearFailure: changeFailure.clear,
     }),
     [takeOff, comingOff],
   );
