@@ -7,6 +7,7 @@ import {
   fetchItems,
   signOut,
   startGoogleSignIn,
+  untagItem,
 } from "./api";
 
 const card = {
@@ -135,6 +136,47 @@ describe("fetchItem", () => {
     respond(404, { error: { code: "not_found", message: "We couldn't find that" } });
 
     await expect(fetchItem("item-1")).rejects.toMatchObject({ code: "not_found", status: 404 });
+  });
+});
+
+describe("untagItem", () => {
+  const left = [{ id: "tag-2", name: "learning", source: "user" }];
+
+  it("takes the Tag off with the Session cookie and returns the Tags left on the Item", async () => {
+    respond(200, left);
+
+    expect(await untagItem("item-1", "tag-1")).toEqual(left);
+
+    const [url, init] = fetchMock.mock.calls[0]!;
+    expect(String(url)).toMatch(/\/items\/item-1\/tags\/tag-1$/);
+    expect(init?.method).toBe("DELETE");
+    expect(init?.credentials).toBe("include");
+  });
+
+  it("sends no Content-Type, which the API refuses on an empty body", async () => {
+    respond(200, []);
+
+    await untagItem("item-1", "tag-1");
+
+    const init = fetchMock.mock.calls[0]![1];
+    expect(init?.body).toBeUndefined();
+    expect(new Headers(init?.headers).has("Content-Type")).toBe(false);
+  });
+
+  it("throws when the answer breaks the Tags contract", async () => {
+    respond(200, [{ id: "tag-2", name: "learning" }]);
+
+    await expect(untagItem("item-1", "tag-1")).rejects.toThrow();
+  });
+
+  it("throws the error envelope's message, code and status when the request fails", async () => {
+    respond(404, { error: { code: "not_found", message: "Tag not found" } });
+
+    await expect(untagItem("item-1", "tag-1")).rejects.toMatchObject({
+      message: "Tag not found",
+      code: "not_found",
+      status: 404,
+    });
   });
 });
 
