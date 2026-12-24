@@ -1,13 +1,27 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { screen, waitFor, within } from "@testing-library/react";
 import {
   ItemDetailSchema,
   ListItemsResponseSchema,
   type ItemDetail,
   type ItemTagsResponse,
 } from "@resonory/shared/schemas/items";
-import { Toaster, errorToastTexts, toastTexts, toastsGone, toastsSettleTo } from "@/test/toasts";
+import {
+  type Person,
+  type TestItem,
+  announcer,
+  answerLater,
+  cardText,
+  crossOf,
+  inView,
+  item,
+  open,
+  press,
+  renderLibrary,
+  tag,
+  view,
+} from "@/test/library";
+import { errorToastTexts, toastTexts, toastsGone, toastsSettleTo } from "@/test/toasts";
 
 // One stable value, as the gate's context gives: the Library loads again when it changes.
 const session = { endSession: vi.fn(), user: { id: "7f1c2b9e-1a2b-4c3d-8e9f-0a1b2c3d4e5f" } };
@@ -25,60 +39,11 @@ vi.mock("@/lib/api", async (importOriginal) => ({
 }));
 
 const { ApiError } = await import("@/lib/api");
-const { LibraryItems } = await import("../library-items");
-
-const tag = (name: string, source: "ai" | "user" = "user") => ({ id: `tag-${name}`, name, source });
-
-const item = (title: string, tags: string[] = [], over: Record<string, unknown> = {}) => ({
-  id: crypto.randomUUID(),
-  type: "article",
-  status: "ready",
-  sourceUrl: "https://example.com/a",
-  title,
-  description: null,
-  thumbnailUrl: null,
-  failureMessage: null,
-  tags: tags.map((name) => tag(name)),
-  createdAt: "2026-03-15T12:00:00.000Z",
-  ...over,
-});
-type TestItem = ReturnType<typeof item>;
-
-/** An answer the test gives when it chooses. */
-function answerLater<T>() {
-  let answer!: (value: T) => void;
-  let fail!: (error: Error) => void;
-  const promise = new Promise<T>((resolve, reject) => {
-    answer = resolve;
-    fail = reject;
-  });
-  return {
-    promise,
-    answer: (value: T) => act(async () => answer(value)),
-    fail: (error: Error) => act(async () => fail(error)),
-  };
-}
 
 async function showLibrary(...items: TestItem[]) {
   fetchItems.mockResolvedValue(ListItemsResponseSchema.parse({ items, nextCursor: null }));
-  render(
-    <>
-      <LibraryItems />
-      <Toaster />
-    </>,
-  );
-  await screen.findByRole("status");
-  return userEvent.setup();
+  return renderLibrary();
 }
-type Person = ReturnType<typeof userEvent.setup>;
-
-const open = (person: Person, title: string) =>
-  person.click(screen.getByRole("link", { name: title }));
-const view = () => screen.getByRole("dialog");
-const inView = () => within(view());
-const crossOf = (name: string) => inView().getByRole("button", { name: `Take off ${name}` });
-const press = (person: Person, button: string) =>
-  person.click(inView().getByRole("button", { name: button }));
 
 /** The Tag names on the open Item, in order. */
 const tagsInView = () => {
@@ -89,10 +54,6 @@ const tagsInView = () => {
         .map((chip) => chip.textContent)
     : [];
 };
-/** What an Item's card says, Tags included. The card is behind the view, so it is found by its text. */
-const cardText = (title: string) =>
-  [...document.querySelectorAll("article")].find((card) => card.textContent?.includes(title))
-    ?.textContent;
 const rail = () => within(screen.getByRole("complementary", { name: "Tags" }));
 
 beforeEach(() => {
@@ -426,6 +387,56 @@ describe("when a Tag can't be taken off", () => {
     await toastsGone();
   });
 
+  it("tells of each change that fails, and takes both toasts away with the view", async () => {
+    untagItem
+      .mockRejectedValueOnce(new ApiError("The first broke", "internal", 500))
+      .mockRejectedValueOnce(new ApiError("The second broke", "internal", 500));
+    const person = await showLibrary(item("Aaaa", ["memory", "learning"]));
+    await open(person, "Aaaa");
+
+    await person.click(crossOf("memory"));
+    await person.click(crossOf("learning"));
+
+    await toastsSettleTo(["The second broke", "The first broke"]);
+    await press(person, "Close");
+    await toastsGone();
+  });
+
+  it("replaces a change's own toast when it is tried again, and no other", async () => {
+    untagItem
+      .mockRejectedValueOnce(new ApiError("The first broke", "internal", 500))
+      .mockRejectedValueOnce(new ApiError("The second broke", "internal", 500))
+      .mockRejectedValueOnce(new ApiError("The first broke again", "internal", 500));
+    const person = await showLibrary(item("Aaaa", ["memory", "learning"]));
+    await open(person, "Aaaa");
+    await person.click(crossOf("memory"));
+    await person.click(crossOf("learning"));
+    await toastsSettleTo(["The second broke", "The first broke"]);
+
+    await person.click(crossOf("memory"));
+
+    await toastsSettleTo(["The first broke again", "The second broke"]);
+  });
+
+  it("tells of a late failure on another Item beside this one's, until the view goes", async () => {
+    const late = answerLater<ItemTagsResponse>();
+    untagItem
+      .mockReturnValueOnce(late.promise)
+      .mockRejectedValueOnce(new ApiError("This Item broke", "internal", 500));
+    const person = await showLibrary(item("Aaaa", ["memory"]), item("Bbbb", ["memory"]));
+    await open(person, "Aaaa");
+    await person.click(crossOf("memory"));
+    await press(person, "Next Item");
+    await person.click(crossOf("memory"));
+    await toastsSettleTo(["This Item broke"]);
+
+    await late.fail(new ApiError("The other Item broke", "internal", 500));
+
+    await toastsSettleTo(["The other Item broke", "This Item broke"]);
+    await press(person, "Close");
+    await toastsGone();
+  });
+
   it("still makes the Item's next change", async () => {
     const first = answerLater<ItemTagsResponse>();
     untagItem.mockReturnValueOnce(first.promise).mockResolvedValueOnce([tag("memory")]);
@@ -493,13 +504,72 @@ describe("focus and announcements when a Tag goes", () => {
     untagItem.mockReturnValue(later.promise);
     const person = await showLibrary(item("Aaaa", ["memory"]));
     await open(person, "Aaaa");
-    const region = view().querySelector('[aria-live="polite"]')!;
+    const region = announcer();
     await person.click(crossOf("memory"));
     expect(region.textContent).toBe("");
 
     await later.answer([]);
 
     expect(region.textContent).toBe("memory taken off");
+  });
+
+  it("announces it as the view moves on, each time, from a region the modal view holds", async () => {
+    untagItem.mockResolvedValue([]);
+    const person = await showLibrary(
+      item("Aaaa", ["memory"]),
+      item("Bbbb", ["memory"]),
+      item("Cccc", ["memory"]),
+    );
+    await person.click(rail().getByRole("button", { name: /memory/ }));
+    await open(person, "Aaaa");
+    const region = announcer();
+    // Assistive technology leaves out what is outside a modal dialog, unless the dialog owns it.
+    expect(view().getAttribute("aria-owns")).toBe(region.id);
+    const heard: string[] = [];
+    const listener = new MutationObserver((changes) => {
+      for (const { addedNodes } of changes) {
+        for (const node of addedNodes) heard.push(node.textContent ?? "");
+      }
+    });
+    listener.observe(region, { childList: true, subtree: true });
+
+    await person.click(crossOf("memory"));
+    await screen.findByRole("dialog", { name: "Bbbb" });
+    await waitFor(() => expect(heard).toEqual(["memory taken off"]));
+
+    await person.click(crossOf("memory"));
+    await screen.findByRole("dialog", { name: "Cccc" });
+    await waitFor(() => expect(heard).toEqual(["memory taken off", "memory taken off"]));
+    expect(announcer()).toBe(region);
+    listener.disconnect();
+  });
+
+  it("announces it as the view closes", async () => {
+    untagItem.mockResolvedValue([]);
+    const person = await showLibrary(item("Aaaa", ["memory"]), item("Bbbb"));
+    await person.click(rail().getByRole("button", { name: /memory/ }));
+    await open(person, "Aaaa");
+    const region = announcer();
+
+    await person.click(crossOf("memory"));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(region.textContent).toBe("memory taken off"));
+    expect(announcer()).toBe(region);
+  });
+
+  it("announces nothing for an Item the User has left", async () => {
+    const later = answerLater<ItemTagsResponse>();
+    untagItem.mockReturnValue(later.promise);
+    const person = await showLibrary(item("Aaaa", ["memory"]), item("Bbbb", ["memory"]));
+    await open(person, "Aaaa");
+    await person.click(crossOf("memory"));
+    await press(person, "Next Item");
+
+    await later.answer([]);
+
+    expect(cardText("Aaaa")).not.toContain("memory");
+    expect(announcer().textContent).toBe("");
   });
 
   it("announces nothing when it fails", async () => {
@@ -510,7 +580,7 @@ describe("focus and announcements when a Tag goes", () => {
     await person.click(crossOf("memory"));
 
     await toastsSettleTo(["Something broke on our side"]);
-    expect(view().querySelector('[aria-live="polite"]')!.textContent).toBe("");
+    expect(announcer().textContent).toBe("");
   });
 });
 

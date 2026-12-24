@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
-import { flushSync } from "react-dom";
 import { Combobox } from "@base-ui/react/combobox";
 import type { ItemCard } from "@resonory/shared/schemas/items";
 import { isInToast } from "@/components/toast-focus";
@@ -50,12 +49,19 @@ function noteFor(typedName: string, onItem: boolean, loading: boolean, rows: num
   return loading ? "Loading your Tags…" : "Type a name to create a Tag.";
 }
 
+interface FieldState {
+  text: string;
+  edits: number;
+  highlighted?: string | undefined;
+}
+
 /**
  * The field that puts Tags on the open Item (DESIGN.md "Item view"): a combobox that offers the User's Tags,
  * narrowed by what is typed, and a new Tag by that name. It is there while it is open, and takes focus. Enter
  * adds the highlighted row, or else what was typed; no row is highlighted until the User picks one, so a Tag
  * that only contains the typed text is never added in its place. The text goes once its Tag is on the Item,
- * and stays when that fails.
+ * and stays when that fails, or when the User has typed or gone to another row meanwhile. A highlight stays
+ * on its Tag when the rows change, and goes with it.
  *
  * The list is drawn over the view, outside its scroll. Escape is answered here, before the view's own
  * listener on the document, which would close the view too.
@@ -78,10 +84,9 @@ export function TagField({
   onLeave: () => void;
 }) {
   const names = useTagNames();
-  const [text, setText] = useState("");
-  const [emptied, setEmptied] = useState(false);
+  // `edits` counts the User's changes to the text; `highlighted` is the name in the row Enter would add.
+  const [{ text, edits, highlighted }, setField] = useState<FieldState>({ text: "", edits: 0 });
   const input = useRef<HTMLInputElement>(null);
-  const highlighted = useRef<string | undefined>(undefined);
 
   const typedName = asTagName(text);
   const onItem = new Set(item.tags.map(({ name }) => name));
@@ -89,6 +94,11 @@ export function TagField({
   const isNew = typedName !== "" && !onItem.has(typedName) && !matches.includes(typedName);
   const rows = isNew ? [...matches, typedName] : matches;
   const note = noteFor(typedName, onItem.has(typedName), names === null, rows.length);
+
+  // Base UI moves the highlight along with its row while the text stays the same, but once the row is gone it
+  // leaves the highlight at that place in the list, which is now another Tag's, and has no way to clear it. A
+  // list with no rows does: it reports the highlight gone, which draws the rows again before anything is painted.
+  const highlightLost = highlighted !== undefined && !rows.includes(highlighted);
 
   // A toast that goes while it has focus gives it to the view, but the User was typing here.
   useEffect(() => {
@@ -106,13 +116,12 @@ export function TagField({
 
   async function add(name: string) {
     if (!(await onAdd(name))) return;
-    // Base UI keeps the highlight at its place in the list, which is now another Tag's, and has no way to
-    // clear it. A list with no rows does, and is never painted.
-    flushSync(() => {
-      setText((current) => (current === text ? "" : current));
-      setEmptied(true);
+    setField((now) => {
+      const movedOn =
+        now.edits !== edits ||
+        (now.highlighted !== undefined && now.highlighted !== asTagName(name));
+      return movedOn ? now : { ...now, text: "" };
     });
-    setEmptied(false);
   }
 
   function onKeyDown(event: KeyboardEvent & { preventBaseUIHandler: () => void }) {
@@ -126,7 +135,7 @@ export function TagField({
       event.stopPropagation();
       event.preventBaseUIHandler();
       onClose();
-    } else if (event.repeat || highlighted.current === undefined) {
+    } else if (event.repeat || highlighted === undefined) {
       event.preventDefault();
       event.preventBaseUIHandler();
       if (!event.repeat && typedName !== "" && !onItem.has(typedName)) void add(text);
@@ -144,7 +153,7 @@ export function TagField({
         if (reason === "outside-press" || reason === "focus-out") onLeave();
         else if (reason === "close-press" || reason === "escape-key") onClose();
       }}
-      items={emptied ? [] : rows}
+      items={highlightLost ? [] : rows}
       filter={null}
       value={null}
       onValueChange={(name, details) => {
@@ -154,10 +163,11 @@ export function TagField({
       }}
       inputValue={text}
       onInputValueChange={(next, { reason }) => {
-        if (reason === "input-change") setText(next);
+        if (reason !== "input-change") return;
+        setField((now) => ({ ...now, text: next, edits: now.edits + 1 }));
       }}
       onItemHighlighted={(name) => {
-        highlighted.current = name;
+        setField((now) => ({ ...now, highlighted: name }));
       }}
     >
       <Combobox.Input

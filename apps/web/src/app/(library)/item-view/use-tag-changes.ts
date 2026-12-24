@@ -6,8 +6,8 @@ import { endSessionOrFail } from "../end-session-or-fail";
 import { asTagName } from "../library-tags";
 import { useSession } from "../session-gate";
 
-/** The failure toast of a Tag change. One for all Items: only one Item is open at a time, and it goes with its view. */
-const changeFailure = tryFailure("item-tags-failed");
+/** The failure toast of one Tag change, so each that fails is told; trying it again replaces only its own. */
+const failureOf = (change: string) => tryFailure(`item-tags-failed:${change}`);
 
 /** What the failure toast says. `fallback` is for a failure the API gave no message for. */
 function failureMessage(error: unknown, fallback: string): string {
@@ -36,8 +36,8 @@ export interface TagChanges {
    * can be used: not when a change has started or been answered since, as they may be from before it.
    */
   watchLoad: (itemId: string) => () => boolean;
-  /** Takes the failure toast away. Call it when the view leaves the Item. */
-  clearFailure: () => void;
+  /** Takes every change's failure toast away. Call it when the view leaves the Item. */
+  clearFailures: () => void;
 }
 
 /** What tells the changes on their way apart: a Tag coming off by its id, one going on by its Tag name. */
@@ -49,7 +49,7 @@ const goingOn = (itemId: string, name: string) => `on/${itemId}/${asTagName(name
  * Item run one after another: each answer is all of its Tags, so answers out of order could bring back a Tag
  * that was taken off. Use it where it outlives the Item view, so a change still reaches the Library, and the
  * next one still waits for it, once the User has moved on. A failure leaves the Tags as they were and is an
- * error toast, also when the User has moved on, as they would take the change as made; an ended Session goes
+ * error toast of its own, also when the User has moved on, as they would take the change as made; an ended Session goes
  * to the gate.
  */
 export function useTagChanges(
@@ -63,6 +63,8 @@ export function useTagChanges(
   const changeMarks = useRef(new Map<string, number>());
   // A ref beside the state: it changes at once, so a second press before the redraw can't send a second request.
   const running = useRef(new Set<string>());
+  /** The changes whose failure toasts have been raised and not taken away. */
+  const failed = useRef(new Set<string>());
   const [onTheirWay, setOnTheirWay] = useState<ReadonlySet<string>>(new Set());
 
   const markChange = useCallback((itemId: string) => {
@@ -74,9 +76,21 @@ export function useTagChanges(
     return () => changeMarks.current.get(itemId) === atStart;
   }, []);
 
+  const clearFailures = useCallback(() => {
+    for (const key of failed.current) failureOf(key).clear();
+    failed.current.clear();
+  }, []);
+
   const change = useCallback(
-    async (itemId: string, request: () => Promise<ItemTagsResponse>, couldnt: string) => {
-      changeFailure.begin();
+    async (
+      key: string,
+      itemId: string,
+      request: () => Promise<ItemTagsResponse>,
+      couldnt: string,
+    ) => {
+      const failure = failureOf(key);
+      failure.begin();
+      failed.current.delete(key);
       markChange(itemId);
       const answer = (lastChange.current.get(itemId) ?? Promise.resolve()).then(request);
       lastChange.current.set(
@@ -87,9 +101,10 @@ export function useTagChanges(
         onChanged(itemId, await answer);
         return true;
       } catch (error) {
-        endSessionOrFail(error, endSession, () =>
-          changeFailure.fail(failureMessage(error, couldnt)),
-        );
+        endSessionOrFail(error, endSession, () => {
+          failed.current.add(key);
+          failure.fail(failureMessage(error, couldnt));
+        });
         return false;
       } finally {
         markChange(itemId);
@@ -100,7 +115,8 @@ export function useTagChanges(
 
   /** Makes a change unless the same one is still on its way, and keeps note of it until it is answered. */
   const changeOnce = useCallback(
-    async (key: string, ...asked: Parameters<typeof change>) => {
+    async (...asked: Parameters<typeof change>) => {
+      const [key] = asked;
       if (running.current.has(key)) return false;
       running.current.add(key);
       setOnTheirWay(new Set(running.current));
@@ -141,8 +157,8 @@ export function useTagChanges(
       takeOff,
       isComingOff: (itemId, tagId) => onTheirWay.has(comingOff(itemId, tagId)),
       watchLoad,
-      clearFailure: changeFailure.clear,
+      clearFailures,
     }),
-    [add, takeOff, onTheirWay, watchLoad],
+    [add, takeOff, onTheirWay, watchLoad, clearFailures],
   );
 }

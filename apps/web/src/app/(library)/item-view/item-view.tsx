@@ -1,6 +1,7 @@
 "use client";
 
-import { useId, useLayoutEffect } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
+import type { MouseEvent } from "react";
 import { createPortal } from "react-dom";
 import type { ItemCard } from "@resonory/shared/schemas/items";
 import { useModalDialog } from "@/components/use-modal-dialog";
@@ -32,7 +33,8 @@ export function ItemView({
   items,
   shown,
   tagChanges,
-  onLoad,
+  announcerId,
+  beginLoad,
   onDeleted,
 }: {
   item: ItemCard;
@@ -42,11 +44,13 @@ export function ItemView({
   shown: ItemCard[];
   /** Kept by the Library, so a change outlives the view it was made in. */
   tagChanges: TagChanges;
+  /** The Library's live region for Tag changes, which outlives the view. */
+  announcerId: string;
   /**
    * The Item is being loaded again. What it returns takes the Item as the API has it now, for the Library to
    * show in place of the card it loaded.
    */
-  onLoad: (itemId: string) => (card: ItemCard) => void;
+  beginLoad: (itemId: string) => (card: ItemCard) => void;
   onDeleted: (itemId: string) => void;
 }) {
   const titleId = useId();
@@ -56,6 +60,21 @@ export function ItemView({
     onDismiss: closeItem,
     onKeyDown: (event) => stepOnArrowKey(event, panelRef.current, steps),
   });
+
+  const [tagFieldOpen, setTagFieldOpen] = useState(false);
+  const pressClosesField = useRef(false);
+
+  // A press on the Scrim beside the open Tag field closes only the field, with focus on the view as after a
+  // press inside it. A mouse press closes it before its `mousedown` comes, so its `pointerdown` looks first.
+  function onScrimPress(event: MouseEvent) {
+    if (event.target !== event.currentTarget || !pressClosesField.current) {
+      onScrimMouseDown(event);
+      return;
+    }
+    pressClosesField.current = false;
+    event.preventDefault();
+    panelRef.current?.focus({ preventScroll: true });
+  }
 
   // Another Item starts from its top. What led here may be disabled now (the button, at the last Item) or gone
   // with the Item before (an arrow key pressed on a Tag's ×), which would drop focus out of the view, so the
@@ -70,13 +89,18 @@ export function ItemView({
   return createPortal(
     <div
       className="item-view-scrim fixed inset-0 z-50 grid place-items-center bg-black/60 lg:p-8"
-      onMouseDown={onScrimMouseDown}
+      onPointerDownCapture={() => {
+        pressClosesField.current = tagFieldOpen;
+      }}
+      onMouseDown={onScrimPress}
     >
       <div
         ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
+        // Screen readers leave out what is outside a modal dialog, and so would miss it.
+        aria-owns={announcerId}
         tabIndex={-1}
         className="item-view-panel h-dvh w-full overflow-y-auto overscroll-contain bg-surface-card outline-none lg:h-auto lg:max-h-[calc(100dvh-64px)] lg:max-w-[720px] lg:rounded-[14px] lg:shadow-[0_0_0_1px_rgb(0_0_0/0.4),0_40px_80px_-24px_rgb(0_0_0/0.9)]"
       >
@@ -88,8 +112,13 @@ export function ItemView({
         <ItemMedia key={item.id} item={item} />
         <div className="relative flex flex-col gap-6 px-4 py-6 sm:px-6">
           <ItemDetails item={item} titleId={titleId} />
-          <ItemTags key={`tags:${item.id}`} item={item} tagChanges={tagChanges} />
-          <ItemText key={`text:${item.id}`} itemId={item.id} onLoad={onLoad} />
+          <ItemTags
+            key={`tags:${item.id}`}
+            item={item}
+            tagChanges={tagChanges}
+            onFieldOpenChange={setTagFieldOpen}
+          />
+          <ItemText key={`text:${item.id}`} itemId={item.id} beginLoad={beginLoad} />
         </div>
       </div>
     </div>,
