@@ -1,4 +1,5 @@
 import type { ItemCard } from "@resonory/shared/schemas/items";
+import { isTypingTarget } from "@/lib/is-typing-target";
 import { moveToItem } from "./open-item";
 
 export interface ItemSteps {
@@ -27,8 +28,8 @@ export function stepsFrom(items: ItemCard[], shown: ItemCard[], itemId: string):
 export const ITEM_PLAYER_ATTRIBUTE = "data-item-player";
 
 /**
- * Left and Right move to the previous and next Item. Not while a player has focus, or anything drawn outside
- * the view (a menu of the player's); focus that has fallen to the page belongs to the view. Not with a
+ * Left and Right move to the previous and next Item. Not while a player has focus, a text field (they move
+ * its cursor), or anything drawn outside the view (a menu of the player's); focus that has fallen to the page belongs to the view. Not with a
  * modifier either: Alt+Left is the browser's Back. A key held down moves once, as browsers refuse a page that
  * rewrites its address too often.
  */
@@ -41,6 +42,7 @@ export function stepOnArrowKey(
   if (event.repeat || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
   const target = event.target;
   if (!(target instanceof Element) || target.closest(`[${ITEM_PLAYER_ATTRIBUTE}]`)) return;
+  if (isTypingTarget(target)) return;
   if (target !== document.body && !view?.contains(target)) return;
 
   const itemId = event.key === "ArrowLeft" ? previousId : nextId;

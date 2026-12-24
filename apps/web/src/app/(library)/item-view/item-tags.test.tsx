@@ -442,7 +442,7 @@ describe("when a Tag can't be taken off", () => {
 });
 
 describe("focus and announcements when a Tag goes", () => {
-  it("moves focus to the next chip's ×, then stays in the view after the last", async () => {
+  it("moves focus to the next chip's ×, then to Add Tag after the last", async () => {
     untagItem
       .mockResolvedValueOnce([tag("memory"), tag("sleep")])
       .mockResolvedValueOnce([tag("memory")])
@@ -457,11 +457,11 @@ describe("focus and announcements when a Tag goes", () => {
 
     await person.keyboard("{Enter}");
     await waitFor(() => expect(tagsInView()).toEqual(["memory"]));
-    expect(document.activeElement).toBe(view());
+    expect(document.activeElement).toBe(inView().getByRole("button", { name: "Add Tag" }));
 
     await person.click(crossOf("memory"));
     await waitFor(() => expect(tagsInView()).toEqual([]));
-    expect(document.activeElement).toBe(view());
+    expect(document.activeElement).toBe(inView().getByRole("button", { name: "Add Tag" }));
   });
 
   it("leaves focus where the User has moved it meanwhile", async () => {
