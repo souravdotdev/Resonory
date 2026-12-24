@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
+  ItemDetailSchema,
   ListItemsResponseSchema,
   type ItemDetail,
   type ItemTagsResponse,
@@ -93,6 +94,11 @@ const field = () => screen.getByRole<HTMLInputElement>("combobox", { name: "Add 
 const noField = () => expect(screen.queryByRole("combobox")).toBeNull();
 /** What the field offers, in order. */
 const offered = () => screen.queryAllByRole("option").map((option) => option.textContent);
+/** The row Enter would add: the one the field says is active. */
+const highlighted = () => {
+  const id = field().getAttribute("aria-activedescendant");
+  return id ? document.getElementById(id)?.textContent : undefined;
+};
 const option = (name: string) => screen.getByRole("option", { name });
 /** Opens the field on the open Item and waits for the User's Tags. */
 async function openField(person: Person) {
@@ -296,6 +302,95 @@ describe("adding a Tag in the Item view", () => {
 
     expect(tagsInView()).toEqual(["deep"]);
     expect(field().value).toBe("deeper");
+  });
+
+  it("leaves the text and the row the User has picked since the Tag was asked for", async () => {
+    const later = answerLater<ItemTagsResponse>();
+    tagItem.mockReturnValueOnce(later.promise);
+    const opened = item("Aaaa");
+    const person = await showLibrary(opened);
+    await open(person, "Aaaa");
+    await openField(person);
+    await person.type(field(), "foo{Enter}");
+    await person.clear(field());
+    await person.type(field(), "ma{ArrowDown}");
+    expect(highlighted()).toBe("machine-learning");
+
+    await later.answer([tag("foo")]);
+
+    expect(field().value).toBe("ma");
+    expect(highlighted()).toBe("machine-learning");
+    await person.keyboard("{Enter}");
+    expect(tagItem).toHaveBeenLastCalledWith(opened.id, "machine-learning");
+  });
+
+  it("keeps text typed again since, though it is the same", async () => {
+    const later = answerLater<ItemTagsResponse>();
+    tagItem.mockReturnValueOnce(later.promise);
+    const person = await showLibrary(item("Aaaa"));
+    await open(person, "Aaaa");
+    await openField(person);
+    await person.type(field(), "deep{Enter}er{Backspace}{Backspace}");
+
+    await later.answer([tag("deep")]);
+
+    expect(field().value).toBe("deep");
+  });
+
+  it("keeps the picked row on its Tag when the answer changes the rows above it", async () => {
+    const later = answerLater<ItemTagsResponse>();
+    tagItem.mockReturnValueOnce(later.promise);
+    const opened = item("Aaaa");
+    const person = await showLibrary(opened);
+    await open(person, "Aaaa");
+    await openField(person);
+    await person.keyboard("{ArrowDown}{Enter}{ArrowDown}");
+    expect(highlighted()).toBe("machine-learning");
+
+    await later.answer([tag("memory")]);
+
+    expect(offered()).toEqual(["machine-learning", "sleep"]);
+    expect(highlighted()).toBe("machine-learning");
+    await person.keyboard("{Enter}");
+    expect(tagItem).toHaveBeenLastCalledWith(opened.id, "machine-learning");
+  });
+
+  it("keeps the picked row on its Tag when the text it was picked with was the one asked for", async () => {
+    const later = answerLater<ItemTagsResponse>();
+    tagItem.mockReturnValueOnce(later.promise);
+    const opened = item("Aaaa");
+    const person = await showLibrary(opened);
+    await open(person, "Aaaa");
+    await openField(person);
+    await person.type(field(), "ee{Enter}{ArrowDown}");
+    expect(highlighted()).toBe("sleep");
+
+    await later.answer([tag("ee")]);
+
+    expect(highlighted()).toBe("sleep");
+    await person.keyboard("{Enter}");
+    expect(tagItem).toHaveBeenLastCalledWith(opened.id, "sleep");
+    await waitFor(() => expect(field().value).toBe(""));
+  });
+
+  it("picks no other row when the picked Tag arrives on the Item by itself", async () => {
+    const load = answerLater<ItemDetail>();
+    fetchItem.mockReturnValue(load.promise);
+    const opened = item("Aaaa");
+    const person = await showLibrary(opened);
+    await open(person, "Aaaa");
+    await openField(person);
+    await person.keyboard("{ArrowDown}");
+    expect(highlighted()).toBe("memory");
+
+    await load.answer(
+      ItemDetailSchema.parse({ ...opened, tags: [tag("memory", "ai")], text: null }),
+    );
+
+    expect(offered()).toEqual(["machine-learning", "sleep"]);
+    expect(highlighted()).toBeUndefined();
+    await person.keyboard("{Enter}");
+    expect(tagItem).not.toHaveBeenCalled();
   });
 
   it("keeps an Untagged Item open after its first Tag, with Next going to the one after", async () => {
