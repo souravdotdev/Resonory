@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useLayoutEffect, useRef } from "react";
+import { useCallback, useId, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { ItemCard, ItemCardTag, ItemTagsResponse } from "@resonory/shared/schemas/items";
 import { isDialogOpen } from "@/components/use-modal-dialog";
@@ -13,8 +13,11 @@ import { LibraryGrid } from "./library-grid";
 import { TagRail, TagsButton, TagsPanel, useTagsPanel } from "./library-rail";
 import { LibraryHeading, NoMatches } from "./library-results";
 import { LibrarySearchField } from "./library-search-field";
-import type { TagFilter } from "./library-tags";
+import { asTagName, type TagFilter } from "./library-tags";
 import { useLibraryView } from "./library-view";
+
+/** How long after the view moves on or closes to announce why, so a screen reader is done with that change. */
+const ANNOUNCE_AFTER_MOVE_MS = 100;
 
 /**
  * A Library that has Items: the search in the header, the Tag rail, the heading row and the masonry (or
@@ -75,19 +78,38 @@ export function LibraryContent({
     if (!isDialogOpen()) focusAfterRemoval(neighbour);
   }
 
-  // A Tag comes off some time after the press, so what the Library shows is read when it does.
-  const latest = useRef({ items, shown: view.shown, filter: view.filter });
+  // A Tag change is answered some time after the press, so what the Library shows is read when it is.
+  const openItemId = openItem?.id;
+  const latest = useRef({ items, shown: view.shown, filter: view.filter, openItemId });
   useLayoutEffect(() => {
-    latest.current = { items, shown: view.shown, filter: view.filter };
+    latest.current = { items, shown: view.shown, filter: view.filter, openItemId };
   });
+
+  // What has become of a Tag change, for screen readers. It is kept here, as the view may move on or close with
+  // the change it tells of. Counted, so the same words are said again for the next Item.
+  const announcerId = useId();
+  const [announcement, setAnnouncement] = useState({ text: "", count: 0 });
+  const announce = (text: string) => setAnnouncement(({ count }) => ({ text, count: count + 1 }));
+
+  async function add(itemId: string, name: string) {
+    const done = await tagChanges.add(itemId, name);
+    if (done && latest.current.openItemId === itemId) announce(`${asTagName(name)} added`);
+    return done;
+  }
 
   // Without the Tag it is filtered by, the open Item is no longer one of those being looked through, so the
   // view goes on to its neighbour, or closes when none is left.
   async function takeOff(itemId: string, tag: ItemCardTag) {
     const done = await tagChanges.takeOff(itemId, tag);
-    const { items, shown, filter } = latest.current;
-    if (done && filter.kind === "tag" && filter.name === tag.name) {
+    const { items, shown, filter, openItemId } = latest.current;
+    // Once the User has left the Item, its Tags are no longer what they are being told about.
+    if (!done || openItemId !== itemId) return done;
+    const taken = `${tag.name} taken off`;
+    if (filter.kind === "tag" && filter.name === tag.name) {
       moveOnFrom(itemId, neighbourIn(items, shown, itemId));
+      window.setTimeout(() => announce(taken), ANNOUNCE_AFTER_MOVE_MS);
+    } else {
+      announce(taken);
     }
     return done;
   }
@@ -97,6 +119,10 @@ export function LibraryContent({
       <HeaderRowContent>
         <LibrarySearchField query={view.query} onChange={view.setQuery} />
       </HeaderRowContent>
+      {/* Always here, so a screen reader is already watching it when the first Tag changes. */}
+      <p id={announcerId} aria-live="polite" className="sr-only">
+        <span key={announcement.count}>{announcement.text}</span>
+      </p>
       <div className="mx-auto flex w-full max-w-[1440px] gap-6 px-4 sm:px-6">
         <TagRail {...view.rail} onPick={view.setFilter} />
         <div className="min-w-0 flex-1 py-8">
@@ -125,7 +151,8 @@ export function LibraryContent({
           item={openItem}
           items={items}
           shown={view.shown}
-          tagChanges={{ ...tagChanges, takeOff }}
+          tagChanges={{ ...tagChanges, add, takeOff }}
+          announcerId={announcerId}
           onLoad={handleLoad}
           onDeleted={handleDeleted}
         />

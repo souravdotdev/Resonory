@@ -33,6 +33,7 @@ export function ItemView({
   items,
   shown,
   tagChanges,
+  announcerId,
   onLoad,
   onDeleted,
 }: {
@@ -43,6 +44,8 @@ export function ItemView({
   shown: ItemCard[];
   /** Kept by the Library, so a change outlives the view it was made in. */
   tagChanges: TagChanges;
+  /** The Library's live region for Tag changes, which outlives the view. */
+  announcerId: string;
   /**
    * The Item is being loaded again. What it returns takes the Item as the API has it now, for the Library to
    * show in place of the card it loaded.
@@ -96,6 +99,8 @@ export function ItemView({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
+        // Screen readers leave out what is outside a modal dialog, and so would miss it.
+        aria-owns={announcerId}
         tabIndex={-1}
         className="item-view-panel h-dvh w-full overflow-y-auto overscroll-contain bg-surface-card outline-none lg:h-auto lg:max-h-[calc(100dvh-64px)] lg:max-w-[720px] lg:rounded-[14px] lg:shadow-[0_0_0_1px_rgb(0_0_0/0.4),0_40px_80px_-24px_rgb(0_0_0/0.9)]"
       >

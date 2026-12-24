@@ -93,6 +93,12 @@ const tagsInView = () => {
 const cardText = (title: string) =>
   [...document.querySelectorAll("article")].find((card) => card.textContent?.includes(title))
     ?.textContent;
+/** The one live region that says what has become of a Tag change. The heading's count is another, a `status`. */
+const announcer = () => {
+  const regions = document.querySelectorAll('[aria-live="polite"].sr-only');
+  expect(regions).toHaveLength(1);
+  return regions[0]!;
+};
 const rail = () => within(screen.getByRole("complementary", { name: "Tags" }));
 
 beforeEach(() => {
@@ -543,13 +549,72 @@ describe("focus and announcements when a Tag goes", () => {
     untagItem.mockReturnValue(later.promise);
     const person = await showLibrary(item("Aaaa", ["memory"]));
     await open(person, "Aaaa");
-    const region = view().querySelector('[aria-live="polite"]')!;
+    const region = announcer();
     await person.click(crossOf("memory"));
     expect(region.textContent).toBe("");
 
     await later.answer([]);
 
     expect(region.textContent).toBe("memory taken off");
+  });
+
+  it("announces it as the view moves on, each time, from a region the modal view holds", async () => {
+    untagItem.mockResolvedValue([]);
+    const person = await showLibrary(
+      item("Aaaa", ["memory"]),
+      item("Bbbb", ["memory"]),
+      item("Cccc", ["memory"]),
+    );
+    await person.click(rail().getByRole("button", { name: /memory/ }));
+    await open(person, "Aaaa");
+    const region = announcer();
+    // Assistive technology leaves out what is outside a modal dialog, unless the dialog owns it.
+    expect(view().getAttribute("aria-owns")).toBe(region.id);
+    const heard: string[] = [];
+    const listener = new MutationObserver((changes) => {
+      for (const { addedNodes } of changes) {
+        for (const node of addedNodes) heard.push(node.textContent ?? "");
+      }
+    });
+    listener.observe(region, { childList: true, subtree: true });
+
+    await person.click(crossOf("memory"));
+    await screen.findByRole("dialog", { name: "Bbbb" });
+    await waitFor(() => expect(heard).toEqual(["memory taken off"]));
+
+    await person.click(crossOf("memory"));
+    await screen.findByRole("dialog", { name: "Cccc" });
+    await waitFor(() => expect(heard).toEqual(["memory taken off", "memory taken off"]));
+    expect(announcer()).toBe(region);
+    listener.disconnect();
+  });
+
+  it("announces it as the view closes", async () => {
+    untagItem.mockResolvedValue([]);
+    const person = await showLibrary(item("Aaaa", ["memory"]), item("Bbbb"));
+    await person.click(rail().getByRole("button", { name: /memory/ }));
+    await open(person, "Aaaa");
+    const region = announcer();
+
+    await person.click(crossOf("memory"));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(region.textContent).toBe("memory taken off"));
+    expect(announcer()).toBe(region);
+  });
+
+  it("announces nothing for an Item the User has left", async () => {
+    const later = answerLater<ItemTagsResponse>();
+    untagItem.mockReturnValue(later.promise);
+    const person = await showLibrary(item("Aaaa", ["memory"]), item("Bbbb", ["memory"]));
+    await open(person, "Aaaa");
+    await person.click(crossOf("memory"));
+    await press(person, "Next Item");
+
+    await later.answer([]);
+
+    expect(cardText("Aaaa")).not.toContain("memory");
+    expect(announcer().textContent).toBe("");
   });
 
   it("announces nothing when it fails", async () => {
@@ -560,7 +625,7 @@ describe("focus and announcements when a Tag goes", () => {
     await person.click(crossOf("memory"));
 
     await toastsSettleTo(["Something broke on our side"]);
-    expect(view().querySelector('[aria-live="polite"]')!.textContent).toBe("");
+    expect(announcer().textContent).toBe("");
   });
 });
 

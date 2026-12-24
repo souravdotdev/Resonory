@@ -105,7 +105,8 @@ async function openField(person: Person) {
   await person.click(addTag());
   await waitFor(() => expect(offered().length).toBeGreaterThan(0));
 }
-const announced = () => view().querySelector('p[aria-live="polite"]')!.textContent;
+const announcer = () => document.querySelector('[aria-live="polite"].sr-only')!;
+const announced = () => announcer().textContent;
 const crossOf = (name: string) => inView().getByRole("button", { name: `Take off ${name}` });
 const press = (person: Person, button: string) =>
   person.click(inView().getByRole("button", { name: button }));
@@ -270,6 +271,8 @@ describe("adding a Tag in the Item view", () => {
     await waitFor(() => expect(tagsInView()).toEqual(["deep-work"]));
     expect(tagItem).toHaveBeenCalledExactlyOnceWith(opened.id, "Deep Work");
     expect(announced()).toBe("deep-work added");
+    // The open field hides the rest of the page from assistive technology, but not this.
+    expect(announcer().closest('[aria-hidden="true"]')).toBeNull();
   });
 
   it("holds on to several Tags added in a row", async () => {
