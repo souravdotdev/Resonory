@@ -79,8 +79,8 @@ export function ItemView({
         <ItemMedia key={item.id} item={item} />
         <div className="flex flex-col gap-6 px-4 py-6 sm:px-6">
           <ItemDetails item={item} titleId={titleId} />
-          <ItemTags key={item.id} item={item} tagChanges={tagChanges} />
-          <ItemText key={item.id} itemId={item.id} onLoaded={onLoaded} />
+          <ItemTags key={`tags:${item.id}`} item={item} tagChanges={tagChanges} />
+          <ItemText key={`text:${item.id}`} itemId={item.id} onLoaded={onLoaded} />
         </div>
       </div>
     </div>,

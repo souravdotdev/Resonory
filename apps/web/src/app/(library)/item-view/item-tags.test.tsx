@@ -118,4 +118,122 @@ describe("taking a Tag off in the Item view", () => {
     expect(rail().queryByRole("button", { name: /memory/ })).toBeNull();
     expect(rail().getByRole("button", { name: /learning/ }).textContent).toContain("2");
   });
+
+  it.each([
+    ["Processing", { status: "processing", type: null }],
+    ["Ready", {}],
+    ["Failed", { status: "failed", failureMessage: "Couldn't read this page" }],
+  ])("works for a %s Item, and for a Tag the AI put on", async (_status, over) => {
+    untagItem.mockResolvedValue([]);
+    const person = await showLibrary(
+      item("Aaaa", [], { ...over, tags: [tag("memory", "ai")] }),
+      item("Bbbb"),
+    );
+    await open(person, "Aaaa");
+
+    await person.click(crossOf("memory"));
+
+    await waitFor(() => expect(tagsInView()).toEqual([]));
+  });
+
+  it("keeps the Tag, dimmed, until the API confirms, and ignores a second press", async () => {
+    const later = answerLater<ItemTagsResponse>();
+    untagItem.mockReturnValue(later.promise);
+    const person = await showLibrary(item("Aaaa", ["memory", "learning"]));
+    await open(person, "Aaaa");
+
+    await person.dblClick(crossOf("memory"));
+
+    expect(untagItem).toHaveBeenCalledTimes(1);
+    expect(tagsInView()).toEqual(["memory", "learning"]);
+    expect(crossOf("memory").getAttribute("aria-disabled")).toBe("true");
+    expect(crossOf("memory").closest("li")!.className).toContain("opacity-50");
+    expect(crossOf("learning").closest("li")!.className).not.toContain("opacity-50");
+
+    await later.answer([tag("learning")]);
+    expect(tagsInView()).toEqual(["learning"]);
+  });
+
+  it("sends an Item's changes one after another, so two quick ones both hold", async () => {
+    const [first, second] = [answerLater<ItemTagsResponse>(), answerLater<ItemTagsResponse>()];
+    untagItem.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+    const person = await showLibrary(item("Aaaa", ["memory", "learning", "sleep"]));
+    await open(person, "Aaaa");
+
+    await person.click(crossOf("memory"));
+    await person.click(crossOf("learning"));
+    expect(untagItem).toHaveBeenCalledTimes(1);
+
+    await first.answer([tag("learning"), tag("sleep")]);
+    expect(untagItem).toHaveBeenCalledTimes(2);
+    expect(tagsInView()).toEqual(["learning", "sleep"]);
+    await second.answer([tag("sleep")]);
+
+    expect(tagsInView()).toEqual(["sleep"]);
+  });
+
+  it("changes the right Item when the User has moved on, and leaves the view where it is", async () => {
+    const later = answerLater<ItemTagsResponse>();
+    untagItem.mockReturnValue(later.promise);
+    const person = await showLibrary(item("Aaaa", ["memory"]), item("Bbbb", ["memory"]));
+    await open(person, "Aaaa");
+    await person.click(crossOf("memory"));
+    await press(person, "Next Item");
+
+    await later.answer([]);
+
+    expect(screen.getByRole("dialog", { name: "Bbbb" })).toBeTruthy();
+    expect(tagsInView()).toEqual(["memory"]);
+    expect(cardText("Aaaa")).not.toContain("memory");
+    expect(cardText("Bbbb")).toContain("memory");
+  });
+
+  it("still takes the Tag off when the view closes before the answer", async () => {
+    const later = answerLater<ItemTagsResponse>();
+    untagItem.mockReturnValue(later.promise);
+    const person = await showLibrary(item("Aaaa", ["memory"]));
+    await open(person, "Aaaa");
+    await person.click(crossOf("memory"));
+    await press(person, "Close");
+
+    await later.answer([]);
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(cardText("Aaaa")).not.toContain("memory");
+  });
+
+  it("keeps the view on an Item the Tag filter no longer matches", async () => {
+    untagItem.mockResolvedValue([]);
+    const person = await showLibrary(item("Aaaa", ["memory"]), item("Bbbb", ["memory"]));
+    await person.click(rail().getByRole("button", { name: /memory/ }));
+    await open(person, "Aaaa");
+
+    await person.click(crossOf("memory"));
+
+    await waitFor(() => expect(tagsInView()).toEqual([]));
+    expect(screen.getByRole("dialog", { name: "Aaaa" })).toBeTruthy();
+    expect(cardText("Aaaa")).toBeUndefined();
+    expect(cardText("Bbbb")).toBeTruthy();
+  });
+
+  it("keeps the view on an Item the search no longer matches", async () => {
+    untagItem.mockResolvedValue([]);
+    const person = await showLibrary(item("Aaaa", ["memory"]), item("Bbbb", ["memory"]));
+    await person.type(screen.getByRole("searchbox", { name: "Search your Library" }), "memory");
+    await open(person, "Aaaa");
+
+    await person.click(crossOf("memory"));
+
+    await waitFor(() => expect(tagsInView()).toEqual([]));
+    expect(screen.getByRole("dialog", { name: "Aaaa" })).toBeTruthy();
+    expect(cardText("Aaaa")).toBeUndefined();
+    expect(cardText("Bbbb")).toBeTruthy();
+  });
+
+  it("leaves the Tags on Library cards without controls", async () => {
+    await showLibrary(item("Aaaa", ["memory"]));
+
+    expect(cardText("Aaaa")).toContain("memory");
+    expect(screen.queryByRole("button", { name: /take off/i })).toBeNull();
+  });
 });
