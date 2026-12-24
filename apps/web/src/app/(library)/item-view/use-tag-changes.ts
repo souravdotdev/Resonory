@@ -19,8 +19,8 @@ function failureMessage(error: unknown, fallback: string): string {
 }
 
 export interface TagChanges {
-  /** Takes a Tag off an Item. Asked again while it is on its way, it does nothing. */
-  takeOff: (itemId: string, tag: ItemCardTag) => Promise<void>;
+  /** Takes a Tag off an Item, and says whether it did. Asked again while it is on its way, it does nothing. */
+  takeOff: (itemId: string, tag: ItemCardTag) => Promise<boolean>;
   /** Whether a Tag is on its way off an Item: asked for, and not answered yet. */
   isComingOff: (itemId: string, tagId: string) => boolean;
   /** Takes the failure toast away. Call it when the view leaves the Item. */
@@ -58,10 +58,12 @@ export function useTagChanges(
       );
       try {
         onChanged(itemId, await answer);
+        return true;
       } catch (error) {
         endSessionOrFail(error, endSession, () =>
           changeFailure.fail(failureMessage(error, couldnt)),
         );
+        return false;
       }
     },
     [endSession, onChanged],
@@ -70,16 +72,17 @@ export function useTagChanges(
   const takeOff = useCallback(
     async (itemId: string, tag: ItemCardTag) => {
       const link = linkOf(itemId, tag.id);
-      if (running.current.has(link)) return;
+      if (running.current.has(link)) return false;
       running.current.add(link);
       setComingOff(new Set(running.current));
-      await change(
+      const done = await change(
         itemId,
         () => untagItem(itemId, tag.id),
         `We couldn't take “${tag.name}” off the Item just now. Check your connection and try again.`,
       );
       running.current.delete(link);
       setComingOff(new Set(running.current));
+      return done;
     },
     [change],
   );

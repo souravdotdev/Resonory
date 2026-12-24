@@ -311,3 +311,76 @@ describe("when a Tag can't be taken off", () => {
     await toastsSettleTo(["Something broke on our side"]);
   });
 });
+
+describe("focus and announcements when a Tag goes", () => {
+  it("moves focus to the next chip's ×, then stays in the view after the last", async () => {
+    untagItem
+      .mockResolvedValueOnce([tag("memory"), tag("sleep")])
+      .mockResolvedValueOnce([tag("memory")])
+      .mockResolvedValueOnce([]);
+    const person = await showLibrary(item("Aaaa", ["memory", "learning", "sleep"]));
+    await open(person, "Aaaa");
+
+    crossOf("learning").focus();
+    await person.keyboard("{Enter}");
+    await waitFor(() => expect(tagsInView()).toEqual(["memory", "sleep"]));
+    expect(document.activeElement).toBe(crossOf("sleep"));
+
+    await person.keyboard("{Enter}");
+    await waitFor(() => expect(tagsInView()).toEqual(["memory"]));
+    expect(document.activeElement).toBe(view());
+
+    await person.click(crossOf("memory"));
+    await waitFor(() => expect(tagsInView()).toEqual([]));
+    expect(document.activeElement).toBe(view());
+  });
+
+  it("leaves focus where the User has moved it meanwhile", async () => {
+    const later = answerLater<ItemTagsResponse>();
+    untagItem.mockReturnValue(later.promise);
+    const person = await showLibrary(item("Aaaa", ["memory", "learning"]));
+    await open(person, "Aaaa");
+    await person.click(crossOf("memory"));
+    const close = inView().getByRole("button", { name: "Close" });
+    close.focus();
+
+    await later.answer([tag("learning")]);
+
+    expect(document.activeElement).toBe(close);
+  });
+
+  it("keeps focus on the view when an arrow key leaves an Item from a chip's ×", async () => {
+    const person = await showLibrary(item("Aaaa", ["memory"]), item("Bbbb", ["learning"]));
+    await open(person, "Aaaa");
+    crossOf("memory").focus();
+
+    await person.keyboard("{ArrowRight}");
+
+    expect(document.activeElement).toBe(screen.getByRole("dialog", { name: "Bbbb" }));
+  });
+
+  it("announces the Tag politely, once it is off", async () => {
+    const later = answerLater<ItemTagsResponse>();
+    untagItem.mockReturnValue(later.promise);
+    const person = await showLibrary(item("Aaaa", ["memory"]));
+    await open(person, "Aaaa");
+    const region = view().querySelector('[aria-live="polite"]')!;
+    await person.click(crossOf("memory"));
+    expect(region.textContent).toBe("");
+
+    await later.answer([]);
+
+    expect(region.textContent).toBe("memory taken off");
+  });
+
+  it("announces nothing when it fails", async () => {
+    untagItem.mockRejectedValue(new ApiError("Something broke on our side", "internal", 500));
+    const person = await showLibrary(item("Aaaa", ["memory"]));
+    await open(person, "Aaaa");
+
+    await person.click(crossOf("memory"));
+
+    await toastsSettleTo(["Something broke on our side"]);
+    expect(view().querySelector('[aria-live="polite"]')!.textContent).toBe("");
+  });
+});

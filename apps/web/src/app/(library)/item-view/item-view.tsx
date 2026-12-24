@@ -50,13 +50,14 @@ export function ItemView({
     onKeyDown: (event) => stepOnArrowKey(event, panelRef.current, steps),
   });
 
-  // Another Item starts from its top. The button that led here is disabled at the last one, which would drop
-  // focus out of the view, so the view takes it.
+  // Another Item starts from its top. What led here may be disabled now (the button, at the last Item) or gone
+  // with the Item before (an arrow key pressed on a Tag's ×), which would drop focus out of the view, so the
+  // view takes it.
   useLayoutEffect(() => {
     const panel = panelRef.current;
     if (!panel) return;
     panel.scrollTop = 0;
-    if (document.activeElement?.matches(":disabled")) panel.focus();
+    if (document.activeElement?.matches("body, :disabled")) panel.focus();
   }, [item.id, panelRef]);
 
   return createPortal(
@@ -77,7 +78,7 @@ export function ItemView({
           <ViewBarEnd item={item} onDeleted={onDeleted} />
         </div>
         <ItemMedia key={item.id} item={item} />
-        <div className="flex flex-col gap-6 px-4 py-6 sm:px-6">
+        <div className="relative flex flex-col gap-6 px-4 py-6 sm:px-6">
           <ItemDetails item={item} titleId={titleId} />
           <ItemTags key={`tags:${item.id}`} item={item} tagChanges={tagChanges} />
           <ItemText key={`text:${item.id}`} itemId={item.id} onLoaded={onLoaded} />
