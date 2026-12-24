@@ -34,7 +34,7 @@ export function ItemView({
   shown,
   tagChanges,
   announcerId,
-  onLoad,
+  beginLoad,
   onDeleted,
 }: {
   item: ItemCard;
@@ -50,7 +50,7 @@ export function ItemView({
    * The Item is being loaded again. What it returns takes the Item as the API has it now, for the Library to
    * show in place of the card it loaded.
    */
-  onLoad: (itemId: string) => (card: ItemCard) => void;
+  beginLoad: (itemId: string) => (card: ItemCard) => void;
   onDeleted: (itemId: string) => void;
 }) {
   const titleId = useId();
@@ -118,7 +118,7 @@ export function ItemView({
             tagChanges={tagChanges}
             onFieldOpenChange={setTagFieldOpen}
           />
-          <ItemText key={`text:${item.id}`} itemId={item.id} onLoad={onLoad} />
+          <ItemText key={`text:${item.id}`} itemId={item.id} beginLoad={beginLoad} />
         </div>
       </div>
     </div>,

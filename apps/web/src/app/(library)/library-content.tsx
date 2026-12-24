@@ -54,7 +54,7 @@ export function LibraryContent({
   );
   const tagChanges = useTagChanges(handleTagsChanged);
   const { watchLoad } = tagChanges;
-  const handleLoad = useCallback(
+  const beginLoad = useCallback(
     (itemId: string) => {
       const tagsAreCurrent = watchLoad(itemId);
       return (card: ItemCard) => onLoaded(card, tagsAreCurrent());
@@ -153,7 +153,7 @@ export function LibraryContent({
           shown={view.shown}
           tagChanges={{ ...tagChanges, add, takeOff }}
           announcerId={announcerId}
-          onLoad={handleLoad}
+          beginLoad={beginLoad}
           onDeleted={handleDeleted}
         />
       )}
