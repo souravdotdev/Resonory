@@ -1,6 +1,7 @@
 "use client";
 
-import { useId, useLayoutEffect } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
+import type { MouseEvent } from "react";
 import { createPortal } from "react-dom";
 import type { ItemCard } from "@resonory/shared/schemas/items";
 import { useModalDialog } from "@/components/use-modal-dialog";
@@ -57,6 +58,21 @@ export function ItemView({
     onKeyDown: (event) => stepOnArrowKey(event, panelRef.current, steps),
   });
 
+  const [tagFieldOpen, setTagFieldOpen] = useState(false);
+  const pressClosesField = useRef(false);
+
+  // A press on the Scrim beside the open Tag field closes only the field, with focus on the view as after a
+  // press inside it. A mouse press closes it before its `mousedown` comes, so its `pointerdown` looks first.
+  function onScrimPress(event: MouseEvent) {
+    if (event.target !== event.currentTarget || !pressClosesField.current) {
+      onScrimMouseDown(event);
+      return;
+    }
+    pressClosesField.current = false;
+    event.preventDefault();
+    panelRef.current?.focus({ preventScroll: true });
+  }
+
   // Another Item starts from its top. What led here may be disabled now (the button, at the last Item) or gone
   // with the Item before (an arrow key pressed on a Tag's ×), which would drop focus out of the view, so the
   // view takes it.
@@ -70,7 +86,10 @@ export function ItemView({
   return createPortal(
     <div
       className="item-view-scrim fixed inset-0 z-50 grid place-items-center bg-black/60 lg:p-8"
-      onMouseDown={onScrimMouseDown}
+      onPointerDownCapture={() => {
+        pressClosesField.current = tagFieldOpen;
+      }}
+      onMouseDown={onScrimPress}
     >
       <div
         ref={panelRef}
@@ -88,7 +107,12 @@ export function ItemView({
         <ItemMedia key={item.id} item={item} />
         <div className="relative flex flex-col gap-6 px-4 py-6 sm:px-6">
           <ItemDetails item={item} titleId={titleId} />
-          <ItemTags key={`tags:${item.id}`} item={item} tagChanges={tagChanges} />
+          <ItemTags
+            key={`tags:${item.id}`}
+            item={item}
+            tagChanges={tagChanges}
+            onFieldOpenChange={setTagFieldOpen}
+          />
           <ItemText key={`text:${item.id}`} itemId={item.id} onLoad={onLoad} />
         </div>
       </div>

@@ -12,7 +12,16 @@ import type { TagChanges } from "./use-tag-changes";
  * "Add Tag" turns into the field that adds more (`TagField`). Give it a `key` of the Item's own: failure
  * toasts and half-typed text go with the Item.
  */
-export function ItemTags({ item, tagChanges }: { item: ItemCard; tagChanges: TagChanges }) {
+export function ItemTags({
+  item,
+  tagChanges,
+  onFieldOpenChange,
+}: {
+  item: ItemCard;
+  tagChanges: TagChanges;
+  /** The field has opened, or closed, also by going with its Item. Keep it the same function. */
+  onFieldOpenChange: (open: boolean) => void;
+}) {
   const { clearFailures } = tagChanges;
   useEffect(() => clearFailures, [clearFailures]);
 
@@ -21,6 +30,12 @@ export function ItemTags({ item, tagChanges }: { item: ItemCard; tagChanges: Tag
   const addButton = useRef<HTMLButtonElement>(null);
   const [adding, setAdding] = useState(false);
   const tagsBefore = useRef(item.tags);
+
+  useLayoutEffect(() => {
+    if (!adding) return;
+    onFieldOpenChange(true);
+    return () => onFieldOpenChange(false);
+  }, [adding, onFieldOpenChange]);
 
   // A × that goes with its Tag would drop focus to the page: the next chip's takes it, or "Add Tag" when
   // there is none. Focus the User has moved elsewhere meanwhile stays there.

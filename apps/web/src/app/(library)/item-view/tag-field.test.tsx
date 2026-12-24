@@ -543,6 +543,31 @@ describe("the Tag field from the keyboard", () => {
     expect(screen.getByRole("dialog", { name: "Aaaa" })).toBeTruthy();
   });
 
+  it("closes only the field on a press on the Scrim, and the view on the next one", async () => {
+    const person = await showLibrary(item("Aaaa"));
+    await open(person, "Aaaa");
+    await openField(person);
+    const scrim = view().parentElement!;
+
+    await person.click(scrim);
+    noField();
+    expect(document.activeElement).toBe(screen.getByRole("dialog", { name: "Aaaa" }));
+
+    await person.click(scrim);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("closes only the field on a touch of the Scrim", async () => {
+    const person = await showLibrary(item("Aaaa"));
+    await open(person, "Aaaa");
+    await openField(person);
+
+    await person.pointer({ keys: "[TouchA]", target: view().parentElement! });
+
+    noField();
+    expect(screen.getByRole("dialog", { name: "Aaaa" })).toBeTruthy();
+  });
+
   it("closes when Tab leaves it, for the next stop in the view", async () => {
     const person = await showLibrary(item("Aaaa", ["memory"]));
     await open(person, "Aaaa");
