@@ -384,3 +384,76 @@ describe("focus and announcements when a Tag goes", () => {
     expect(view().querySelector('[aria-live="polite"]')!.textContent).toBe("");
   });
 });
+
+describe("a load of the Item under way during a Tag change", () => {
+  const shown = item("Aaaa", ["memory", "learning"], { status: "processing", type: null });
+  /** The Item as its load finds it: Ready by now, and with the Tags it had when it was asked for. */
+  const loaded = ItemDetailSchema.parse({
+    ...shown,
+    status: "ready",
+    type: "article",
+    description: "On forgetting.",
+    text: "First words.",
+  });
+
+  it("doesn't bring back a Tag taken off meanwhile, but is used for the rest", async () => {
+    const load = answerLater<ItemDetail>();
+    fetchItem.mockReturnValue(load.promise);
+    untagItem.mockResolvedValue([tag("learning")]);
+    const person = await showLibrary(shown);
+    await open(person, "Aaaa");
+    await person.click(crossOf("memory"));
+    await waitFor(() => expect(tagsInView()).toEqual(["learning"]));
+
+    await load.answer(loaded);
+
+    expect(tagsInView()).toEqual(["learning"]);
+    expect(cardText("Aaaa")).not.toContain("memory");
+    expect(inView().getByText("On forgetting.")).toBeTruthy();
+    expect(inView().getByText("First words.")).toBeTruthy();
+    expect(inView().queryByText("Processing")).toBeNull();
+  });
+
+  it("doesn't touch the Tags when it is answered after a change has started", async () => {
+    const [load, change] = [answerLater<ItemDetail>(), answerLater<ItemTagsResponse>()];
+    fetchItem.mockReturnValue(load.promise);
+    untagItem.mockReturnValue(change.promise);
+    const person = await showLibrary(shown);
+    await open(person, "Aaaa");
+    await person.click(crossOf("memory"));
+
+    // The API had taken the Tag off by the time it answered the load, but not yet said so.
+    await load.answer({ ...loaded, tags: [tag("learning")] });
+    expect(tagsInView()).toEqual(["memory", "learning"]);
+    expect(inView().getByText("On forgetting.")).toBeTruthy();
+
+    await change.answer([tag("learning")]);
+    expect(tagsInView()).toEqual(["learning"]);
+  });
+
+  it("doesn't bring back a Tag when it was asked for during the change", async () => {
+    const [load, change] = [answerLater<ItemDetail>(), answerLater<ItemTagsResponse>()];
+    untagItem.mockReturnValue(change.promise);
+    const person = await showLibrary(shown);
+    await open(person, "Aaaa");
+    await person.click(crossOf("memory"));
+    await press(person, "Close");
+    // Opening it again asks for it again.
+    fetchItem.mockReturnValue(load.promise);
+    await open(person, "Aaaa");
+    await change.answer([tag("learning")]);
+
+    await load.answer(loaded);
+
+    expect(tagsInView()).toEqual(["learning"]);
+  });
+
+  it("brings the Item's Tags when none has changed", async () => {
+    fetchItem.mockResolvedValue({ ...loaded, tags: [tag("sleep", "ai")] });
+    const person = await showLibrary(shown);
+
+    await open(person, "Aaaa");
+
+    await waitFor(() => expect(tagsInView()).toEqual(["sleep"]));
+  });
+});

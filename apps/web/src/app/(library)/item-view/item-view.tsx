@@ -31,15 +31,18 @@ export function ItemView({
   item,
   items,
   tagChanges,
-  onLoaded,
+  onLoad,
   onDeleted,
 }: {
   item: ItemCard;
   items: ItemCard[];
   /** Kept by the Library, so a change outlives the view it was made in. */
   tagChanges: TagChanges;
-  /** The Item as the API has it now, for the Library to show in place of the card it loaded. */
-  onLoaded: (card: ItemCard) => void;
+  /**
+   * The Item is being loaded again. What it returns takes the Item as the API has it now, for the Library to
+   * show in place of the card it loaded.
+   */
+  onLoad: (itemId: string) => (card: ItemCard) => void;
   onDeleted: (itemId: string) => void;
 }) {
   const titleId = useId();
@@ -81,7 +84,7 @@ export function ItemView({
         <div className="relative flex flex-col gap-6 px-4 py-6 sm:px-6">
           <ItemDetails item={item} titleId={titleId} />
           <ItemTags key={`tags:${item.id}`} item={item} tagChanges={tagChanges} />
-          <ItemText key={`text:${item.id}`} itemId={item.id} onLoaded={onLoaded} />
+          <ItemText key={`text:${item.id}`} itemId={item.id} onLoad={onLoad} />
         </div>
       </div>
     </div>,

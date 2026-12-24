@@ -1,5 +1,6 @@
 "use client";
 
+import { useCallback } from "react";
 import { flushSync } from "react-dom";
 import type { ItemCard, ItemTagsResponse } from "@resonory/shared/schemas/items";
 import { isDialogOpen } from "@/components/use-modal-dialog";
@@ -31,14 +32,25 @@ export function LibraryContent({
   items: ItemCard[];
   /** The Item whose view is open over the Library, whether or not the search and filter show its card. */
   openItem: ItemCard | null;
-  /** The open Item was loaded again, and may have changed since the Library was. */
-  onLoaded: (card: ItemCard) => void;
+  /**
+   * The open Item was loaded again, and may have changed since the Library was. `tagsAreCurrent` is false when
+   * its Tags were changed while it loaded: the ones the Library has are newer. Keep it the same function.
+   */
+  onLoaded: (card: ItemCard, tagsAreCurrent: boolean) => void;
   /** An Item's Tags have changed to these. Keep it the same function. */
   onTagsChanged: (itemId: string, tags: ItemTagsResponse) => void;
   onDeleted: (itemId: string) => void;
 }) {
   const view = useLibraryView(items);
   const tagChanges = useTagChanges(onTagsChanged);
+  const { watchLoad } = tagChanges;
+  const handleLoad = useCallback(
+    (itemId: string) => {
+      const tagsAreCurrent = watchLoad(itemId);
+      return (card: ItemCard) => onLoaded(card, tagsAreCurrent());
+    },
+    [watchLoad, onLoaded],
+  );
   const [panelOpen, setPanelOpen] = useTagsPanel();
   const query = view.query.trim();
 
@@ -89,7 +101,7 @@ export function LibraryContent({
           item={openItem}
           items={view.shown}
           tagChanges={tagChanges}
-          onLoaded={onLoaded}
+          onLoad={handleLoad}
           onDeleted={handleDeleted}
         />
       )}

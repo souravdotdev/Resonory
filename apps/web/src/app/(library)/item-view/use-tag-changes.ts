@@ -23,6 +23,11 @@ export interface TagChanges {
   takeOff: (itemId: string, tag: ItemCardTag) => Promise<boolean>;
   /** Whether a Tag is on its way off an Item: asked for, and not answered yet. */
   isComingOff: (itemId: string, tagId: string) => boolean;
+  /**
+   * Call it when a load of the Item starts. What it returns says, once that load is answered, whether its Tags
+   * can be used: not when a change has started or been answered since, as they may be from before it.
+   */
+  watchLoad: (itemId: string) => () => boolean;
   /** Takes the failure toast away. Call it when the view leaves the Item. */
   clearFailure: () => void;
 }
@@ -44,13 +49,25 @@ export function useTagChanges(
   const { endSession } = useSession();
   /** Each Item's last change, settled or not; it never rejects. */
   const lastChange = useRef(new Map<string, Promise<unknown>>());
+  /** How many times a change to each Item has started or been answered. */
+  const changeMarks = useRef(new Map<string, number>());
   // A ref beside the state: it changes at once, so a second press before the redraw can't send a second request.
   const running = useRef(new Set<string>());
   const [comingOff, setComingOff] = useState<ReadonlySet<string>>(new Set());
 
+  const markChange = useCallback((itemId: string) => {
+    changeMarks.current.set(itemId, (changeMarks.current.get(itemId) ?? 0) + 1);
+  }, []);
+
+  const watchLoad = useCallback((itemId: string) => {
+    const atStart = changeMarks.current.get(itemId);
+    return () => changeMarks.current.get(itemId) === atStart;
+  }, []);
+
   const change = useCallback(
     async (itemId: string, request: () => Promise<ItemTagsResponse>, couldnt: string) => {
       changeFailure.begin();
+      markChange(itemId);
       const answer = (lastChange.current.get(itemId) ?? Promise.resolve()).then(request);
       lastChange.current.set(
         itemId,
@@ -64,9 +81,11 @@ export function useTagChanges(
           changeFailure.fail(failureMessage(error, couldnt)),
         );
         return false;
+      } finally {
+        markChange(itemId);
       }
     },
-    [endSession, onChanged],
+    [endSession, markChange, onChanged],
   );
 
   const takeOff = useCallback(
@@ -91,8 +110,9 @@ export function useTagChanges(
     () => ({
       takeOff,
       isComingOff: (itemId, tagId) => comingOff.has(linkOf(itemId, tagId)),
+      watchLoad,
       clearFailure: changeFailure.clear,
     }),
-    [takeOff, comingOff],
+    [takeOff, comingOff, watchLoad],
   );
 }

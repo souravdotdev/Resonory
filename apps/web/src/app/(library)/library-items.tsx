@@ -52,14 +52,17 @@ export function LibraryItems() {
   );
 
   // The Item view loads its Item again, which may be newer than the list: it takes its card's place. One that
-  // has left the list meanwhile stays out.
+  // has left the list meanwhile stays out. Its Tags may be older, though, when they were changed as it loaded.
   const updateItem = useCallback(
-    (card: ItemCard) =>
+    (card: ItemCard, tagsAreCurrent: boolean) =>
       setView((current) =>
         current.kind === "items"
           ? {
               kind: "items",
-              items: current.items.map((item) => (item.id === card.id ? card : item)),
+              items: current.items.map((item) => {
+                if (item.id !== card.id) return item;
+                return tagsAreCurrent ? card : { ...card, tags: item.tags };
+              }),
             }
           : current,
       ),
