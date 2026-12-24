@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import type { ItemCard } from "@resonory/shared/schemas/items";
+import type { ItemCard, ItemTagsResponse } from "@resonory/shared/schemas/items";
 import { ApiError, fetchItems } from "@/lib/api";
 import { tryFailure } from "@/lib/notify";
 import { EmptyLibrary } from "./empty-library";
@@ -60,6 +60,21 @@ export function LibraryItems() {
           ? {
               kind: "items",
               items: current.items.map((item) => (item.id === card.id ? card : item)),
+            }
+          : current,
+      ),
+    [],
+  );
+
+  // Changed Tags reach the Item's card, and the rail, search and filter, which all read this list. The rest of
+  // the card stays: a look at a Processing Item may have brought it up to date meanwhile.
+  const updateTags = useCallback(
+    (itemId: string, tags: ItemTagsResponse) =>
+      setView((current) =>
+        current.kind === "items"
+          ? {
+              kind: "items",
+              items: current.items.map((item) => (item.id === itemId ? { ...item, tags } : item)),
             }
           : current,
       ),
@@ -152,6 +167,7 @@ export function LibraryItems() {
       items={view.items}
       openItem={openItem}
       onLoaded={updateItem}
+      onTagsChanged={updateTags}
       onDeleted={removeItem}
     />
   );

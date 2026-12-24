@@ -8,8 +8,10 @@ import { cardLinkOf } from "../focus-after-removal";
 import { ItemDetails } from "./item-details";
 import { ItemMedia } from "./item-media";
 import { stepOnArrowKey, stepsFrom } from "./item-steps";
+import { ItemTags } from "./item-tags";
 import { ItemText } from "./item-text";
 import { closeItem } from "./open-item";
+import type { TagChanges } from "./use-tag-changes";
 import { ViewBarEnd } from "./view-bar-end";
 import { ViewBarStart } from "./view-bar-start";
 import "./item-view.css";
@@ -28,11 +30,14 @@ function cardOrHeading(itemId: string): HTMLElement | null {
 export function ItemView({
   item,
   items,
+  tagChanges,
   onLoaded,
   onDeleted,
 }: {
   item: ItemCard;
   items: ItemCard[];
+  /** Kept by the Library, so a change outlives the view it was made in. */
+  tagChanges: TagChanges;
   /** The Item as the API has it now, for the Library to show in place of the card it loaded. */
   onLoaded: (card: ItemCard) => void;
   onDeleted: (itemId: string) => void;
@@ -74,6 +79,7 @@ export function ItemView({
         <ItemMedia key={item.id} item={item} />
         <div className="flex flex-col gap-6 px-4 py-6 sm:px-6">
           <ItemDetails item={item} titleId={titleId} />
+          <ItemTags key={item.id} item={item} tagChanges={tagChanges} />
           <ItemText key={item.id} itemId={item.id} onLoaded={onLoaded} />
         </div>
       </div>

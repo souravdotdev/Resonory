@@ -1,11 +1,12 @@
 "use client";
 
 import { flushSync } from "react-dom";
-import type { ItemCard } from "@resonory/shared/schemas/items";
+import type { ItemCard, ItemTagsResponse } from "@resonory/shared/schemas/items";
 import { isDialogOpen } from "@/components/use-modal-dialog";
 import { focusAfterRemoval, neighbourIn } from "./focus-after-removal";
 import { HeaderRowContent } from "./header-row";
 import { ItemView } from "./item-view/item-view";
+import { useTagChanges } from "./item-view/use-tag-changes";
 import { LibraryGrid } from "./library-grid";
 import { TagRail, TagsButton, TagsPanel, useTagsPanel } from "./library-rail";
 import { LibraryHeading, NoMatches } from "./library-results";
@@ -24,6 +25,7 @@ export function LibraryContent({
   items,
   openItem,
   onLoaded,
+  onTagsChanged,
   onDeleted,
 }: {
   items: ItemCard[];
@@ -31,9 +33,12 @@ export function LibraryContent({
   openItem: ItemCard | null;
   /** The open Item was loaded again, and may have changed since the Library was. */
   onLoaded: (card: ItemCard) => void;
+  /** An Item's Tags have changed to these. Keep it the same function. */
+  onTagsChanged: (itemId: string, tags: ItemTagsResponse) => void;
   onDeleted: (itemId: string) => void;
 }) {
   const view = useLibraryView(items);
+  const tagChanges = useTagChanges(onTagsChanged);
   const [panelOpen, setPanelOpen] = useTagsPanel();
   const query = view.query.trim();
 
@@ -83,6 +88,7 @@ export function LibraryContent({
         <ItemView
           item={openItem}
           items={view.shown}
+          tagChanges={tagChanges}
           onLoaded={onLoaded}
           onDeleted={handleDeleted}
         />
