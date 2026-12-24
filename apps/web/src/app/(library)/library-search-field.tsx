@@ -3,16 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { MagnifyingGlass, X } from "@phosphor-icons/react";
 import { isDialogOpen } from "@/components/use-modal-dialog";
-
-/** Whether a key press happened somewhere the User is typing, where `/` must stay a character. */
-function isTypingTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  return (
-    target.matches("input, textarea, select") ||
-    target.isContentEditable ||
-    target.closest("[contenteditable]:not([contenteditable='false'])") !== null
-  );
-}
+import { isTypingTarget } from "@/lib/is-typing-target";
 
 /**
  * The Library's search field (DESIGN.md "Library"): a leading magnifier, "Search your Library", a

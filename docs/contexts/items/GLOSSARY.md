@@ -18,6 +18,10 @@ _Avoid_: Link, original URL
 Every Item a User has saved, newest first.
 _Avoid_: Feed, list, inbox
 
+**Item view**:
+One Item shown in full over the Library, and the only place its Tags are changed.
+_Avoid_: Enlarged state, modal, detail page
+
 **Item deletion**:
 A User removing an Item from their Library for good. Its Thumbnail and Text go with it, and its Tags come off it. It can't be undone.
 _Avoid_: Archive, trash, remove

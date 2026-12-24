@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import type { ItemCard } from "@resonory/shared/schemas/items";
+import type { ItemCard, ItemTagsResponse } from "@resonory/shared/schemas/items";
 import { ApiError, fetchItems } from "@/lib/api";
 import { tryFailure } from "@/lib/notify";
 import { EmptyLibrary } from "./empty-library";
@@ -51,19 +51,33 @@ export function LibraryItems() {
     [user.id],
   );
 
-  // The Item view loads its Item again, which may be newer than the list: it takes its card's place. One that
-  // has left the list meanwhile stays out.
-  const updateItem = useCallback(
-    (card: ItemCard) =>
+  // Changes one Item's card in its place. An Item that has left the list meanwhile stays out.
+  const updateCard = useCallback(
+    (itemId: string, update: (card: ItemCard) => ItemCard) =>
       setView((current) =>
         current.kind === "items"
           ? {
               kind: "items",
-              items: current.items.map((item) => (item.id === card.id ? card : item)),
+              items: current.items.map((item) => (item.id === itemId ? update(item) : item)),
             }
           : current,
       ),
     [],
+  );
+
+  // The Item view loads its Item again, which may be newer than the list: it takes its card's place. Its Tags
+  // may be older, though, when they were changed as it loaded.
+  const updateItem = useCallback(
+    (card: ItemCard, tagsAreCurrent: boolean) =>
+      updateCard(card.id, ({ tags }) => (tagsAreCurrent ? card : { ...card, tags })),
+    [updateCard],
+  );
+
+  // Changed Tags reach the Item's card, and the rail, search and filter, which all read this list. The rest of
+  // the card stays: a look at a Processing Item may have brought it up to date meanwhile.
+  const updateTags = useCallback(
+    (itemId: string, tags: ItemTagsResponse) => updateCard(itemId, (card) => ({ ...card, tags })),
+    [updateCard],
   );
 
   // "Try again" on the failure toast: this try's toast goes, and the first load runs again from the start.
@@ -152,6 +166,7 @@ export function LibraryItems() {
       items={view.items}
       openItem={openItem}
       onLoaded={updateItem}
+      onTagsChanged={updateTags}
       onDeleted={removeItem}
     />
   );

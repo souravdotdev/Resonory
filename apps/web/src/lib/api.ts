@@ -9,9 +9,13 @@ import {
 import { ErrorResponseSchema, type ErrorCode } from "@resonory/shared/schemas/common";
 import {
   ItemDetailSchema,
+  ItemTagsResponseSchema,
   ListItemsResponseSchema,
+  ListTagsResponseSchema,
   type ItemDetail,
+  type ItemTagsResponse,
   type ListItemsResponse,
+  type ListTagsResponse,
 } from "@resonory/shared/schemas/items";
 import { z } from "zod";
 import { env } from "../env";
@@ -82,6 +86,55 @@ export async function deleteItem(itemId: string): Promise<void> {
   });
 
   if (!res.ok) throw await toApiError(res, "Failed to delete the Item");
+}
+
+/** Every one of the User's Tags, most recently used first. Throws if the response breaks the contract. */
+export async function fetchTags(): Promise<ListTagsResponse> {
+  const res = await fetch(`${API_URL}/tags`, {
+    // The API knows the User from the Session cookie (ADR 0003).
+    credentials: "include",
+    cache: "no-store",
+  });
+
+  if (!res.ok) throw await toApiError(res, "Failed to load Tags");
+  return ListTagsResponseSchema.parse(await res.json());
+}
+
+/**
+ * Puts a Tag on one of the User's Items by name, creating the Tag when they have none by it, and returns all
+ * of the Item's Tags. `name` goes as the User typed it: the API makes the Tag name of it, or refuses it. Any
+ * failure throws; an `unauthorized` error means the Session has ended.
+ */
+export async function tagItem(itemId: string, name: string): Promise<ItemTagsResponse> {
+  const res = await fetch(`${API_URL}/items/${encodeURIComponent(itemId)}/tags`, {
+    method: "POST",
+    // The API knows the User from the Session cookie (ADR 0003).
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name }),
+  });
+
+  if (!res.ok) throw await toApiError(res, "Failed to add the Tag to the Item");
+  return ItemTagsResponseSchema.parse(await res.json());
+}
+
+/**
+ * Takes a Tag off one of the User's Items, whoever put it there, and returns the Tags left on the Item. Like
+ * `deleteItem` it has no body and so no `Content-Type` header. Any failure throws; an `unauthorized` error
+ * means the Session has ended.
+ */
+export async function untagItem(itemId: string, tagId: string): Promise<ItemTagsResponse> {
+  const res = await fetch(
+    `${API_URL}/items/${encodeURIComponent(itemId)}/tags/${encodeURIComponent(tagId)}`,
+    {
+      method: "DELETE",
+      // The API knows the User from the Session cookie (ADR 0003).
+      credentials: "include",
+    },
+  );
+
+  if (!res.ok) throw await toApiError(res, "Failed to take the Tag off the Item");
+  return ItemTagsResponseSchema.parse(await res.json());
 }
 
 // What Better Auth's social sign-in answers with: Google's authorization address (it also says `redirect`).

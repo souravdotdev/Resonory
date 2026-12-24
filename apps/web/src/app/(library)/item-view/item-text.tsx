@@ -19,19 +19,22 @@ const POLL_MS = 5_000;
 /**
  * An Item's Text, which its card doesn't hold, so it is fetched when the view opens and fills in under the
  * details. The answer holds the Item's card too, newer than the Library's (it may have been Processing then),
- * and `onLoaded` hands that on, so the details never lag behind the Text. While the Item is Processing it
- * looks again every five seconds, unless the tab is hidden. Nothing shows while it loads or when the Item has
- * none. A failed load is an error toast that goes with the view, and an ended Session goes to the gate. Give
+ * and what `beginLoad` returns hands that on, so the details never lag behind the Text. While the Item is
+ * Processing it looks again every five seconds, unless the tab is hidden. Nothing shows while it loads or when
+ * the Item has none. A failed load is an error toast that goes with the view, and an ended Session goes to the gate. Give
  * it the Item's id as its `key`: another Item then starts afresh, and an answer still on its way for the last
  * one is ignored.
  */
 export function ItemText({
   itemId,
-  onLoaded,
+  beginLoad,
 }: {
   itemId: string;
-  /** Called with the Item's card as it is now. Keep it the same function: a new one loads the Text again. */
-  onLoaded: (card: ItemCard) => void;
+  /**
+   * Called each time a load starts; what it returns is called with the Item's card as it is now, once that load
+   * is answered. Keep it the same function: a new one loads the Text again.
+   */
+  beginLoad: (itemId: string) => (card: ItemCard) => void;
 }) {
   const { endSession } = useSession();
   const labelId = useId();
@@ -51,7 +54,8 @@ export function ItemText({
         else lookLater();
       }, POLL_MS);
     };
-    const look = () =>
+    const look = () => {
+      const onLoaded = beginLoad(itemId);
       void fetchItem(itemId).then(
         (loaded) => {
           if (stale) return;
@@ -81,13 +85,14 @@ export function ItemText({
           });
         },
       );
+    };
     look();
     return () => {
       stale = true;
       window.clearTimeout(timer);
       failure.clear();
     };
-  }, [itemId, attempt, endSession, onLoaded]);
+  }, [itemId, attempt, endSession, beginLoad]);
 
   if (!detail?.text) return null;
   return (

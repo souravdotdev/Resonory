@@ -5,8 +5,11 @@ import {
   fetchCurrentUser,
   fetchItem,
   fetchItems,
+  fetchTags,
   signOut,
   startGoogleSignIn,
+  tagItem,
+  untagItem,
 } from "./api";
 
 const card = {
@@ -135,6 +138,113 @@ describe("fetchItem", () => {
     respond(404, { error: { code: "not_found", message: "We couldn't find that" } });
 
     await expect(fetchItem("item-1")).rejects.toMatchObject({ code: "not_found", status: 404 });
+  });
+});
+
+describe("fetchTags", () => {
+  const tags = [
+    { id: "tag-2", name: "learning" },
+    { id: "tag-1", name: "memory" },
+  ];
+
+  it("asks for the User's Tags with the Session cookie and keeps their order", async () => {
+    respond(200, tags);
+
+    expect(await fetchTags()).toEqual(tags);
+
+    const [url, init] = fetchMock.mock.calls[0]!;
+    expect(String(url)).toMatch(/\/tags$/);
+    expect(init?.credentials).toBe("include");
+  });
+
+  it("throws when the answer breaks the Tags contract", async () => {
+    respond(200, [{ id: "tag-2" }]);
+
+    await expect(fetchTags()).rejects.toThrow();
+  });
+
+  it("throws the error envelope's message, code and status when the request fails", async () => {
+    respond(401, { error: { code: "unauthorized", message: "Sign in to see your Tags" } });
+
+    await expect(fetchTags()).rejects.toMatchObject({
+      message: "Sign in to see your Tags",
+      code: "unauthorized",
+      status: 401,
+    });
+  });
+});
+
+describe("tagItem", () => {
+  const onItem = [{ id: "tag-3", name: "machine-learning", source: "user" }];
+
+  it("sends the name as typed with the Session cookie and returns the Item's Tags", async () => {
+    respond(200, onItem);
+
+    expect(await tagItem("item-1", "Machine Learning")).toEqual(onItem);
+
+    const [url, init] = fetchMock.mock.calls[0]!;
+    expect(String(url)).toMatch(/\/items\/item-1\/tags$/);
+    expect(init?.method).toBe("POST");
+    expect(init?.credentials).toBe("include");
+    expect(new Headers(init?.headers).get("Content-Type")).toBe("application/json");
+    expect(JSON.parse(String(init?.body))).toEqual({ name: "Machine Learning" });
+  });
+
+  it("throws when the answer breaks the Tags contract", async () => {
+    respond(200, [{ id: "tag-3", name: "machine-learning" }]);
+
+    await expect(tagItem("item-1", "Machine Learning")).rejects.toThrow();
+  });
+
+  it("throws the error envelope's message, code and status when the request fails", async () => {
+    respond(409, { error: { code: "item_tag_limit", message: "An Item can have 20 Tags" } });
+
+    await expect(tagItem("item-1", "memory")).rejects.toMatchObject({
+      message: "An Item can have 20 Tags",
+      code: "item_tag_limit",
+      status: 409,
+    });
+  });
+});
+
+describe("untagItem", () => {
+  const left = [{ id: "tag-2", name: "learning", source: "user" }];
+
+  it("takes the Tag off with the Session cookie and returns the Tags left on the Item", async () => {
+    respond(200, left);
+
+    expect(await untagItem("item-1", "tag-1")).toEqual(left);
+
+    const [url, init] = fetchMock.mock.calls[0]!;
+    expect(String(url)).toMatch(/\/items\/item-1\/tags\/tag-1$/);
+    expect(init?.method).toBe("DELETE");
+    expect(init?.credentials).toBe("include");
+  });
+
+  it("sends no Content-Type, which the API refuses on an empty body", async () => {
+    respond(200, []);
+
+    await untagItem("item-1", "tag-1");
+
+    const init = fetchMock.mock.calls[0]![1];
+    expect(init?.body).toBeUndefined();
+    expect(new Headers(init?.headers).has("Content-Type")).toBe(false);
+  });
+
+  it("throws when the answer breaks the Tags contract", async () => {
+    respond(200, [{ id: "tag-2", name: "learning" }]);
+
+    await expect(untagItem("item-1", "tag-1")).rejects.toThrow();
+  });
+
+  it("throws the error envelope's message, code and status when the request fails", async () => {
+    respond(404, { error: { code: "not_found", message: "Tag not found" } });
+
+    await expect(untagItem("item-1", "tag-1")).rejects.toMatchObject({
+      message: "Tag not found",
+      code: "not_found",
+      status: 404,
+    });
   });
 });
 
