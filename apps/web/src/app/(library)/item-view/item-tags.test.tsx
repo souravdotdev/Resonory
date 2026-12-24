@@ -426,6 +426,56 @@ describe("when a Tag can't be taken off", () => {
     await toastsGone();
   });
 
+  it("tells of each change that fails, and takes both toasts away with the view", async () => {
+    untagItem
+      .mockRejectedValueOnce(new ApiError("The first broke", "internal", 500))
+      .mockRejectedValueOnce(new ApiError("The second broke", "internal", 500));
+    const person = await showLibrary(item("Aaaa", ["memory", "learning"]));
+    await open(person, "Aaaa");
+
+    await person.click(crossOf("memory"));
+    await person.click(crossOf("learning"));
+
+    await toastsSettleTo(["The second broke", "The first broke"]);
+    await press(person, "Close");
+    await toastsGone();
+  });
+
+  it("replaces a change's own toast when it is tried again, and no other", async () => {
+    untagItem
+      .mockRejectedValueOnce(new ApiError("The first broke", "internal", 500))
+      .mockRejectedValueOnce(new ApiError("The second broke", "internal", 500))
+      .mockRejectedValueOnce(new ApiError("The first broke again", "internal", 500));
+    const person = await showLibrary(item("Aaaa", ["memory", "learning"]));
+    await open(person, "Aaaa");
+    await person.click(crossOf("memory"));
+    await person.click(crossOf("learning"));
+    await toastsSettleTo(["The second broke", "The first broke"]);
+
+    await person.click(crossOf("memory"));
+
+    await toastsSettleTo(["The first broke again", "The second broke"]);
+  });
+
+  it("tells of a late failure on another Item beside this one's, until the view goes", async () => {
+    const late = answerLater<ItemTagsResponse>();
+    untagItem
+      .mockReturnValueOnce(late.promise)
+      .mockRejectedValueOnce(new ApiError("This Item broke", "internal", 500));
+    const person = await showLibrary(item("Aaaa", ["memory"]), item("Bbbb", ["memory"]));
+    await open(person, "Aaaa");
+    await person.click(crossOf("memory"));
+    await press(person, "Next Item");
+    await person.click(crossOf("memory"));
+    await toastsSettleTo(["This Item broke"]);
+
+    await late.fail(new ApiError("The other Item broke", "internal", 500));
+
+    await toastsSettleTo(["The other Item broke", "This Item broke"]);
+    await press(person, "Close");
+    await toastsGone();
+  });
+
   it("still makes the Item's next change", async () => {
     const first = answerLater<ItemTagsResponse>();
     untagItem.mockReturnValueOnce(first.promise).mockResolvedValueOnce([tag("memory")]);

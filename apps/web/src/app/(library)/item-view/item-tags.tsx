@@ -9,12 +9,12 @@ import type { TagChanges } from "./use-tag-changes";
 /**
  * The open Item's Tags, each with a × that takes it off with no confirmation (DESIGN.md "Tag chips"): the chip
  * dims until the API confirms, then goes. Tags the AI and the User put on look the same. After the last one,
- * "Add Tag" turns into the field that adds more (`TagField`). Give it a `key` of the Item's own: a failure's
- * toast and half-typed text go with the Item.
+ * "Add Tag" turns into the field that adds more (`TagField`). Give it a `key` of the Item's own: failure
+ * toasts and half-typed text go with the Item.
  */
 export function ItemTags({ item, tagChanges }: { item: ItemCard; tagChanges: TagChanges }) {
-  const { clearFailure } = tagChanges;
-  useEffect(() => clearFailure, [clearFailure]);
+  const { clearFailures } = tagChanges;
+  useEffect(() => clearFailures, [clearFailures]);
 
   const [announcement, setAnnouncement] = useState("");
   const list = useRef<HTMLUListElement>(null);
