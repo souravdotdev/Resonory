@@ -13,7 +13,7 @@ Target: about 8–10 weeks from December 2026.
 | Processing: Item type, title, description, Thumbnail, Text | Built                                       |
 | AI tagging                                                 | Built ([Tags](./tags.md#ai-tagging))        |
 | Library grid with word search and Tag filter               | Built                                       |
-| Add and remove Tags in the web app                         | API built, no screen                        |
+| Add Tags to an Item and take them off in the web app       | Built (in the Item view)                    |
 | Delete an Item in the web app                              | API built, no screen (#232)                 |
 | Create and revoke an API key in the web app (Settings)     | Built (one key, 1-year expiry, create-only) |
 | Connect the extension without creating an API key by hand  | Not built                                   |
