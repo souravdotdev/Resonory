@@ -1,12 +1,13 @@
 "use client";
 
-import { useCallback } from "react";
+import { useCallback, useLayoutEffect, useRef } from "react";
 import { flushSync } from "react-dom";
-import type { ItemCard, ItemTagsResponse } from "@resonory/shared/schemas/items";
+import type { ItemCard, ItemCardTag, ItemTagsResponse } from "@resonory/shared/schemas/items";
 import { isDialogOpen } from "@/components/use-modal-dialog";
 import { focusAfterRemoval, neighbourIn } from "./focus-after-removal";
 import { HeaderRowContent } from "./header-row";
 import { ItemView } from "./item-view/item-view";
+import { moveOnFrom } from "./item-view/open-item";
 import { useTagChanges } from "./item-view/use-tag-changes";
 import { LibraryGrid } from "./library-grid";
 import { TagRail, TagsButton, TagsPanel, useTagsPanel } from "./library-rail";
@@ -19,8 +20,9 @@ import { useLibraryView } from "./library-view";
  * A Library that has Items: the search in the header, the Tag rail, the heading row and the masonry (or
  * "Nothing here." when the search and filter leave none). The heading row stays either way, so the count
  * is announced when it falls to 0 and the narrow screens' Tags button stays reachable. The Item view opens
- * over it for `openItem` and moves through the Items the search and filter show; an Item deleted there leaves
- * the same way as one deleted from its card.
+ * over it for `openItem` and moves through the Items the search and filter show, going on to the next by itself
+ * when the Tag they are filtered by is taken off; an Item deleted there leaves the same way as one deleted from
+ * its card.
  */
 export function LibraryContent({
   items,
@@ -42,7 +44,12 @@ export function LibraryContent({
   onDeleted: (itemId: string) => void;
 }) {
   const view = useLibraryView(items);
-  const tagChanges = useTagChanges(onTagsChanged);
+  // At once (not batched), so the Library has the new Tags before `takeOff` below moves the view on.
+  const handleTagsChanged = useCallback(
+    (itemId: string, tags: ItemTagsResponse) => flushSync(() => onTagsChanged(itemId, tags)),
+    [onTagsChanged],
+  );
+  const tagChanges = useTagChanges(handleTagsChanged);
   const { watchLoad } = tagChanges;
   const handleLoad = useCallback(
     (itemId: string) => {
@@ -66,6 +73,23 @@ export function LibraryContent({
     const neighbour = neighbourIn(items, view.shown, itemId);
     flushSync(() => onDeleted(itemId));
     if (!isDialogOpen()) focusAfterRemoval(neighbour);
+  }
+
+  // A Tag comes off some time after the press, so what the Library shows is read when it does.
+  const latest = useRef({ items, shown: view.shown, filter: view.filter });
+  useLayoutEffect(() => {
+    latest.current = { items, shown: view.shown, filter: view.filter };
+  });
+
+  // Without the Tag it is filtered by, the open Item is no longer one of those being looked through, so the
+  // view goes on to its neighbour, or closes when none is left.
+  async function takeOff(itemId: string, tag: ItemCardTag) {
+    const done = await tagChanges.takeOff(itemId, tag);
+    const { items, shown, filter } = latest.current;
+    if (done && filter.kind === "tag" && filter.name === tag.name) {
+      moveOnFrom(itemId, neighbourIn(items, shown, itemId));
+    }
+    return done;
   }
 
   return (
@@ -101,7 +125,7 @@ export function LibraryContent({
           item={openItem}
           items={items}
           shown={view.shown}
-          tagChanges={tagChanges}
+          tagChanges={{ ...tagChanges, takeOff }}
           onLoad={handleLoad}
           onDeleted={handleDeleted}
         />
