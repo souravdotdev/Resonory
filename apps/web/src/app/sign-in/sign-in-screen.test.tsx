@@ -109,6 +109,25 @@ describe("SignInScreen", () => {
     expect(screen.queryByRole("img", { name: /guide to deep/i })).toBeNull();
   });
 
+  it("shows three decorative never-opened Items, hidden from assistive technology", async () => {
+    fetchCurrentUser.mockResolvedValue(null);
+    renderScreen();
+
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "You saved it. Resonory brings it back.",
+      }),
+    ).toBeTruthy();
+    for (const meta of [
+      "Saved 11 months ago · never opened",
+      "Saved 6 months ago · never opened",
+      "Saved 3 months ago · never opened",
+    ]) {
+      expect(screen.getByText(meta).closest("[aria-hidden='true']")).toBeTruthy();
+    }
+  });
+
   it("shows only the loading state, not the screen, while the Session check is pending", () => {
     fetchCurrentUser.mockReturnValue(new Promise(() => {}));
     renderScreen();
