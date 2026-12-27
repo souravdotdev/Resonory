@@ -94,6 +94,21 @@ describe("SignInScreen", () => {
     expect(main.textContent).not.toContain("How spaced repetition works");
   });
 
+  it("shows a decorative back-now Item, hidden from assistive technology", async () => {
+    fetchCurrentUser.mockResolvedValue(null);
+    renderScreen();
+
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "You saved it. Resonory brings it back.",
+      }),
+    ).toBeTruthy();
+    const backNow = screen.getByText("Saved 8 months ago · back now");
+    expect(backNow.closest("[aria-hidden='true']")).toBeTruthy();
+    expect(screen.queryByRole("img", { name: /guide to deep/i })).toBeNull();
+  });
+
   it("shows only the loading state, not the screen, while the Session check is pending", () => {
     fetchCurrentUser.mockReturnValue(new Promise(() => {}));
     renderScreen();
