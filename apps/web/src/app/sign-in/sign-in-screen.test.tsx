@@ -64,6 +64,11 @@ describe("SignInScreen", () => {
     renderScreen();
 
     expect(await screen.findByRole("heading", { level: 1 })).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Sign in or create your Library. The things you saved online start finding their way back to you.",
+      ),
+    ).toBeTruthy();
     const action = screen.getByRole("button", { name: "Continue with Google" });
     expect((action as HTMLButtonElement).disabled).toBe(false);
     expect(replace).not.toHaveBeenCalled();
