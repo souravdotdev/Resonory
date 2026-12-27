@@ -157,8 +157,8 @@ export function SignInScreen() {
             You saved it. Resonory brings it back.
           </h1>
           <p className="max-w-[30em] text-[17px] leading-7 text-text-body">
-            Sign in to your Library and the things you saved online start finding their way back to
-            you.
+            Sign in or create your Library. The things you saved online start finding their way back
+            to you.
           </p>
 
           <div className="flex flex-col gap-4">
