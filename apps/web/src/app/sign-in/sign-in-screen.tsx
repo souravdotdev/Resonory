@@ -12,7 +12,6 @@ import { SessionChecking } from "@/components/session-checking";
 import { Spinner } from "@/components/spinner";
 import { LogoMark } from "@/components/logo-mark";
 import { GoogleGlyph } from "./glyphs";
-import { SignInDemo } from "./sign-in-demo";
 
 type Status = "checking" | "ready" | "starting" | "error";
 type ErrorKind = "cancelled" | "failed" | "unreachable";
@@ -148,11 +147,11 @@ export function SignInScreen() {
         : "Continue with Google";
 
   return (
-    <main className="mx-auto grid min-h-dvh max-w-[1440px] grid-cols-1 content-start gap-12 px-4 pt-6 pb-12 sm:px-6 lg:grid-cols-2 lg:content-stretch lg:items-center lg:gap-16 lg:px-12">
-      <section className="flex flex-col gap-10 lg:gap-12">
+    <main className="flex min-h-dvh flex-col items-center justify-center px-4 py-12 sm:px-6">
+      <section className="flex w-full max-w-[480px] flex-col items-center gap-10 text-center lg:gap-12">
         <LogoMark className="h-[22px] w-fit text-text-heading" />
 
-        <div className="flex max-w-[480px] flex-col gap-6">
+        <div className="flex flex-col items-center gap-6">
           <h1 className="text-[36px] leading-[1.06] font-[525] tracking-[-0.01em] text-text-heading sm:text-[48px] lg:text-[56px]">
             You saved it. Resonory brings it back.
           </h1>
@@ -161,7 +160,7 @@ export function SignInScreen() {
             to you.
           </p>
 
-          <div className="flex flex-col gap-4">
+          <div className="flex w-full flex-col items-center gap-4">
             <Button
               className="w-full sm:w-fit"
               onClick={status === "error" && failedCheck ? recheck : start}
@@ -177,8 +176,6 @@ export function SignInScreen() {
           </div>
         </div>
       </section>
-
-      <SignInDemo />
     </main>
   );
 }
