@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { Button } from "@resonory/ui/button";
 import { fetchCurrentUser, startGoogleSignIn } from "@/lib/api";
@@ -12,6 +11,7 @@ import { DASHBOARD_PATH } from "@/lib/routes";
 import { SessionChecking } from "@/components/session-checking";
 import { Spinner } from "@/components/spinner";
 import { LogoMark } from "@/components/logo-mark";
+import { ForgottenItemChip } from "./forgotten-item-chip";
 import { GoogleGlyph } from "./glyphs";
 
 type Status = "checking" | "ready" | "starting" | "error";
@@ -33,6 +33,34 @@ function fail(kind: ErrorKind) {
 
 const PRIVACY_LINE =
   "Everything in your Library is private to you. Google shares only your name, email and photo.";
+
+/** Product-true forgotten Items as proof, not this visitor's Library. */
+const UNLIT_ITEMS = [
+  {
+    title: "How to remember what you read",
+    meta: "Saved 11 months ago · never opened",
+    photo: "/photos/save-laptop-notebook.webp",
+    className: "absolute top-[12%] left-[4%] -rotate-6",
+  },
+  {
+    title: "Notes on attention, from a quiet week",
+    meta: "Saved 6 months ago · never opened",
+    photo: "/photos/library-notes.webp",
+    className: "absolute top-[14%] right-[5%] rotate-[5deg]",
+  },
+  {
+    title: "Why folders fail people who save",
+    meta: "Saved 3 months ago · never opened",
+    photo: "/photos/library-lofoten.webp",
+    className: "absolute bottom-[12%] left-[6%] rotate-[3deg]",
+  },
+] as const;
+
+const RETURNED_ITEM = {
+  title: "A guide to deep, focused work",
+  meta: "Saved 8 months ago · back now",
+  photo: "/photos/hero-deep-work.webp",
+} as const;
 
 // Better Auth sends the browser back to `errorCallbackURL?error=<code>`; Google's "the person said no" is
 // `access_denied`, which it passes through (in either case).
@@ -148,30 +176,22 @@ export function SignInScreen() {
         : "Continue with Google";
 
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center px-4 py-12 sm:px-6">
-      <section className="flex w-full max-w-[480px] flex-col items-center gap-10 text-center lg:gap-12">
+    <main className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden px-4 py-12 sm:px-6">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 hidden lg:block">
+        {UNLIT_ITEMS.map((item) => (
+          <ForgottenItemChip key={item.title} {...item} />
+        ))}
+      </div>
+      <section className="z-10 flex w-full max-w-[480px] flex-col items-center gap-10 text-center lg:gap-12">
         <LogoMark className="h-[22px] w-fit text-text-heading" />
 
         <div className="flex flex-col items-center gap-6">
-          <div aria-hidden="true">
-            <div className="relative flex items-center gap-3 rounded-xl border border-hairline bg-surface-card py-2 pr-3.5 pl-2 text-left shadow-[0_16px_32px_-18px_rgba(0,0,0,0.9)] grayscale-[0.35]">
-              <Image
-                src="/photos/library-notes.webp"
-                alt=""
-                width={44}
-                height={44}
-                className="block size-11 flex-none rounded-lg object-cover object-[40%_40%]"
-              />
-              <span className="flex min-w-0 flex-col">
-                <span className="text-sm leading-5 font-[550] tracking-[-0.015em] whitespace-nowrap text-text-heading">
-                  A guide to deep, focused work
-                </span>
-                <span className="text-[13px] leading-5 whitespace-nowrap text-text-secondary">
-                  Saved 8 months ago · back now
-                </span>
-              </span>
-              <span className="absolute -top-[7px] -right-[7px] box-border size-4 rounded-full border-[3px] border-canvas bg-accent" />
-            </div>
+          <div aria-hidden="true" className="pointer-events-none lg:absolute lg:inset-0">
+            <ForgottenItemChip
+              {...RETURNED_ITEM}
+              returned
+              className="lg:absolute lg:right-[5%] lg:bottom-[14%] lg:-rotate-[4deg]"
+            />
           </div>
           <h1 className="text-[36px] leading-[1.06] font-[525] tracking-[-0.01em] text-text-heading sm:text-[48px] lg:text-[56px]">
             You saved it. Resonory brings it back.
