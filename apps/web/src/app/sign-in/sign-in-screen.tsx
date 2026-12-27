@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { Button } from "@resonory/ui/button";
 import { fetchCurrentUser, startGoogleSignIn } from "@/lib/api";
@@ -152,6 +153,26 @@ export function SignInScreen() {
         <LogoMark className="h-[22px] w-fit text-text-heading" />
 
         <div className="flex flex-col items-center gap-6">
+          <div aria-hidden="true">
+            <div className="relative flex items-center gap-3 rounded-xl border border-hairline bg-surface-card py-2 pr-3.5 pl-2 text-left shadow-[0_16px_32px_-18px_rgba(0,0,0,0.9)] grayscale-[0.35]">
+              <Image
+                src="/photos/library-notes.webp"
+                alt=""
+                width={44}
+                height={44}
+                className="block size-11 flex-none rounded-lg object-cover object-[40%_40%]"
+              />
+              <span className="flex min-w-0 flex-col">
+                <span className="text-sm leading-5 font-[550] tracking-[-0.015em] whitespace-nowrap text-text-heading">
+                  A guide to deep, focused work
+                </span>
+                <span className="text-[13px] leading-5 whitespace-nowrap text-text-secondary">
+                  Saved 8 months ago · back now
+                </span>
+              </span>
+              <span className="absolute -top-[7px] -right-[7px] box-border size-4 rounded-full border-[3px] border-canvas bg-accent" />
+            </div>
+          </div>
           <h1 className="text-[36px] leading-[1.06] font-[525] tracking-[-0.01em] text-text-heading sm:text-[48px] lg:text-[56px]">
             You saved it. Resonory brings it back.
           </h1>
