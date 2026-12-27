@@ -13,6 +13,7 @@ import { Spinner } from "@/components/spinner";
 import { LogoMark } from "@/components/logo-mark";
 import { ForgottenItemChip } from "./forgotten-item-chip";
 import { GoogleGlyph } from "./glyphs";
+import "./sign-in-screen.css";
 
 type Status = "checking" | "ready" | "starting" | "error";
 type ErrorKind = "cancelled" | "failed" | "unreachable";
@@ -179,24 +180,22 @@ export function SignInScreen() {
     <main className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden px-4 py-12 sm:px-6">
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 hidden lg:block">
         {UNLIT_ITEMS.map((item) => (
-          <ForgottenItemChip key={item.title} {...item} />
+          <ForgottenItemChip key={item.title} {...item} className={`si-unlit ${item.className}`} />
         ))}
       </div>
       <section className="z-10 flex w-full max-w-[480px] flex-col items-center gap-10 text-center lg:gap-12">
-        <LogoMark className="h-[22px] w-fit text-text-heading" />
+        <LogoMark className="si-stack si-mark h-[22px] w-fit text-text-heading" />
 
         <div className="flex flex-col items-center gap-6">
           <div aria-hidden="true" className="pointer-events-none lg:absolute lg:inset-0">
-            <ForgottenItemChip
-              {...RETURNED_ITEM}
-              returned
-              className="lg:absolute lg:right-[5%] lg:bottom-[14%] lg:-rotate-[4deg]"
-            />
+            <div className="si-back lg:absolute lg:right-[5%] lg:bottom-[14%]">
+              <ForgottenItemChip {...RETURNED_ITEM} returned className="lg:-rotate-[4deg]" />
+            </div>
           </div>
-          <h1 className="text-[36px] leading-[1.06] font-[525] tracking-[-0.01em] text-text-heading sm:text-[48px] lg:text-[56px]">
+          <h1 className="si-stack si-copy text-[36px] leading-[1.06] font-[525] tracking-[-0.01em] text-text-heading sm:text-[48px] lg:text-[56px]">
             You saved it. Resonory brings it back.
           </h1>
-          <p className="max-w-[30em] text-[17px] leading-7 text-text-body">
+          <p className="si-stack si-lead max-w-[30em] text-[17px] leading-7 text-text-body">
             Sign in or create your Library. The things you saved online start finding their way back
             to you.
           </p>
@@ -213,7 +212,9 @@ export function SignInScreen() {
             <p role="status" className="sr-only">
               {status === "starting" ? "Opening Google to sign in." : ""}
             </p>
-            <p className="max-w-[34em] text-[13px] leading-5 text-text-muted">{PRIVACY_LINE}</p>
+            <p className="si-fade max-w-[34em] text-[13px] leading-5 text-text-muted">
+              {PRIVACY_LINE}
+            </p>
           </div>
         </div>
       </section>
