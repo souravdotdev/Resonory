@@ -1,4 +1,4 @@
-/* The sign-in screen's one entrance: the back-now Item leads (opacity and a short rise on the spring);
+/* The sign-in screen's one entrance: the back-now Item leads (opacity and grayscale lift on the spring);
    the logo, headline and lead overlap it; unlit Items fade only, on short uneven delays that never hold
    Continue with Google. The button is not animated, so it is in its rest state from the first paint.
    Under reduced motion base.css removes the animation, and every part rests in its final state. */
@@ -6,7 +6,7 @@
 @keyframes si-back {
   from {
     opacity: 0;
-    transform: translateY(16px);
+    filter: grayscale(1);
   }
 }
 
@@ -25,6 +25,7 @@
 
 .si-back {
   animation: si-back 600ms var(--ease-spring) both;
+  filter: grayscale(0.35);
 }
 
 .si-stack {
@@ -36,17 +37,12 @@
   --si-delay: 40ms;
 }
 
-.si-copy {
+.si-headline {
   --si-delay: 68ms;
 }
 
 .si-lead {
   --si-delay: 52ms;
-}
-
-.si-fade {
-  animation: si-fade 300ms var(--ease-spring) both;
-  animation-delay: 76ms;
 }
 
 .si-unlit {

@@ -24,9 +24,7 @@ export function ForgottenItemChip({
       aria-hidden="true"
       className={
         "pointer-events-none relative flex items-center gap-3 rounded-xl border border-hairline bg-surface-card py-2 pr-3.5 pl-2 text-left " +
-        (returned
-          ? "shadow-[0_16px_32px_-18px_rgba(0,0,0,0.9)] grayscale-[0.35]"
-          : "grayscale opacity-70") +
+        (returned ? "shadow-[0_16px_32px_-18px_rgba(0,0,0,0.9)]" : "grayscale opacity-70") +
         (className ? ` ${className}` : "")
       }
     >

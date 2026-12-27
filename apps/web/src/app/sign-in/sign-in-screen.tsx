@@ -192,7 +192,7 @@ export function SignInScreen() {
               <ForgottenItemChip {...RETURNED_ITEM} returned className="lg:-rotate-[4deg]" />
             </div>
           </div>
-          <h1 className="si-stack si-copy text-[36px] leading-[1.06] font-[525] tracking-[-0.01em] text-text-heading sm:text-[48px] lg:text-[56px]">
+          <h1 className="si-stack si-headline text-[36px] leading-[1.06] font-[525] tracking-[-0.01em] text-text-heading sm:text-[48px] lg:text-[56px]">
             You saved it. Resonory brings it back.
           </h1>
           <p className="si-stack si-lead max-w-[30em] text-[17px] leading-7 text-text-body">
@@ -212,9 +212,7 @@ export function SignInScreen() {
             <p role="status" className="sr-only">
               {status === "starting" ? "Opening Google to sign in." : ""}
             </p>
-            <p className="si-fade max-w-[34em] text-[13px] leading-5 text-text-muted">
-              {PRIVACY_LINE}
-            </p>
+            <p className="max-w-[34em] text-[13px] leading-5 text-text-muted">{PRIVACY_LINE}</p>
           </div>
         </div>
       </section>
