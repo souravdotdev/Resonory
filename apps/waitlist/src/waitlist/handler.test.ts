@@ -253,7 +253,7 @@ describe("the welcome email", () => {
 
   it("still answers the same 200, logs the error and records nothing when sending throws", async () => {
     const logged = vi.spyOn(logger, "error").mockImplementation(() => undefined as never);
-    const failure = new Error("AutoSend answered 503 for ada@example.com");
+    const failure = new Error("Resend answered 503 for ada@example.com");
     const emailSender: EmailSender = {
       send: async () => {
         throw failure;

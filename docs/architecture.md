@@ -27,7 +27,7 @@ apps/
               captions) and saves it with POST /items and the User's API key (see docs/extension.md)
   waitlist/ Next.js waitlist home page and POST /api/waitlist, organised by feature (ADR 0005):
               src/waitlist/        request schema, WaitlistStore port, Drizzle adapter, handler factory,
-                                   EmailSender port with its AutoSend and logging adapters, the Welcome
+                                   EmailSender port with its Resend and logging adapters, the Welcome
                                    email builder, the signup form and the signup state its forms share
               src/keep-alive/      GET /api/keep-alive, the scheduled query that keeps Supabase from pausing the database
               src/app/             the routes (page, privacy page, 404), OG/icon images,

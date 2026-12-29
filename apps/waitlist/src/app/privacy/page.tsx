@@ -33,7 +33,7 @@ export default function PrivacyPage() {
             <h1 className="text-[32px]/[38px] font-[525] tracking-[-0.005em] text-balance text-text-heading">
               Privacy
             </h1>
-            <p className="text-[13px]/5 text-text-muted">Last updated October 28, 2026</p>
+            <p className="text-[13px]/5 text-text-muted">Last updated December 29, 2026</p>
           </header>
 
           <section aria-labelledby="stored" className="flex flex-col gap-3">
@@ -70,7 +70,7 @@ export default function PrivacyPage() {
               access opens. Joining the waitlist is free.
             </p>
             <p className={bodyClass}>
-              AutoSend, our email provider, sends both emails, so it handles your address to deliver
+              Resend, our email provider, sends both emails, so it handles your address to deliver
               them.
             </p>
           </section>

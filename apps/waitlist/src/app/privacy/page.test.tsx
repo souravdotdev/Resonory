@@ -20,7 +20,7 @@ describe("privacy page", () => {
     expect(screen.getByRole("main").id).toBe("main");
   });
 
-  it("promises two emails, names AutoSend, and says joining is free", () => {
+  it("promises two emails, names Resend, and says joining is free", () => {
     render(<PrivacyPage />);
 
     expect(
@@ -30,7 +30,7 @@ describe("privacy page", () => {
     ).toBeTruthy();
     expect(
       screen.getByText(
-        "AutoSend, our email provider, sends both emails, so it handles your address to deliver them.",
+        "Resend, our email provider, sends both emails, so it handles your address to deliver them.",
       ),
     ).toBeTruthy();
     expect(screen.getByText(/so we can tell you when early access opens/)).toBeTruthy();
