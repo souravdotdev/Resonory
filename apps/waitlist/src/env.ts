@@ -14,6 +14,8 @@ const schema = z.object({
   AUTOSEND_API_KEY: optionalString,
   // Sent with each email when set, so AutoSend manages unsubscribing.
   AUTOSEND_UNSUBSCRIBE_GROUP_ID: optionalString,
+  // What the daily keep-alive workflow sends. Unset, the endpoint refuses every call.
+  KEEP_ALIVE_SECRET: optionalString,
 });
 
 export type WaitlistEnv = z.infer<typeof schema>;
@@ -31,6 +33,7 @@ export function getEnv(): WaitlistEnv {
     DATABASE_URL: process.env.DATABASE_URL,
     AUTOSEND_API_KEY: process.env.AUTOSEND_API_KEY,
     AUTOSEND_UNSUBSCRIBE_GROUP_ID: process.env.AUTOSEND_UNSUBSCRIBE_GROUP_ID,
+    KEEP_ALIVE_SECRET: process.env.KEEP_ALIVE_SECRET,
   });
   if (!parsed.success) {
     const issues = parsed.error.issues

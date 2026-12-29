@@ -29,6 +29,7 @@ apps/
               src/waitlist/        request schema, WaitlistStore port, Drizzle adapter, handler factory,
                                    EmailSender port with its AutoSend and logging adapters, the Welcome
                                    email builder, the signup form and the signup state its forms share
+              src/keep-alive/      GET /api/keep-alive, the daily query that keeps Supabase from pausing the database
               src/app/             the routes (page, privacy page, 404), OG/icon images,
                                    and the logo-only header and dashed-rule footer every page shares
               src/screen/          the home page: its composition, the hero's forgotten save and the closing call to action

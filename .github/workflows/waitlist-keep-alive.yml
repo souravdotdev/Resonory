@@ -1,0 +1,39 @@
+name: Waitlist keep-alive
+
+# Queries the waitlist's database once a day, so Supabase's free tier doesn't
+# pause it as idle. A failed run means signups are probably failing too.
+# See docs/deploy-waitlist.md.
+on:
+  schedule:
+    # Off the hour, when GitHub's scheduler is less busy.
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  keep-alive:
+    name: Query the waitlist database
+    # Forks have no secret, so they would only fail.
+    if: github.repository == 'souravdotdev/Resonory'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # www, not the apex: the apex redirects, and curl doesn't follow it here.
+      - name: Call the keep-alive endpoint
+        env:
+          KEEP_ALIVE_SECRET: ${{ secrets.WAITLIST_KEEP_ALIVE_SECRET }}
+        run: |
+          if [ -z "$KEEP_ALIVE_SECRET" ]; then
+            echo "::error::The WAITLIST_KEEP_ALIVE_SECRET repository secret is not set"
+            exit 1
+          fi
+          status=$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
+            --max-time 45 --retry 2 --retry-delay 10 \
+            --header "Authorization: Bearer $KEEP_ALIVE_SECRET" \
+            https://www.resonory.com/api/keep-alive)
+          echo "HTTP $status"
+          if [ "$status" != "200" ]; then
+            echo "::error::Keep-alive answered $status. 401: the secrets differ. 500: check that the Supabase project isn't paused."
+            exit 1
+          fi
