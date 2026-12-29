@@ -135,6 +135,7 @@ Like `NEXT_PUBLIC_*`, `WXT_*`-prefixed variables are inlined into the extension 
 | `DATABASE_URL`                  | Postgres connection string, to store Waitlist Entries in                                                | `postgres://postgres:postgres@localhost:5433/resonory` |
 | `AUTOSEND_API_KEY`              | Optional. [AutoSend](https://autosend.com) API key; with it set, a new signup is sent the Welcome email | unset                                                  |
 | `AUTOSEND_UNSUBSCRIBE_GROUP_ID` | Optional. AutoSend unsubscribe group id, sent with each Welcome email so AutoSend manages unsubscribing | unset                                                  |
+| `KEEP_ALIVE_SECRET`             | Optional. Secret the keep-alive workflow sends to `GET /api/keep-alive`; unset, every call is refused   | unset                                                  |
 
 In production this is Supabase's **transaction pooler** connection string (port `6543`), not the direct connection (port `5432`) the API and worker use. The waitlist app runs as short-lived serverless functions on Vercel, so it opens its own connection with prepared statements disabled (the transaction pooler doesn't support them) and a pool of one. Set it in Vercel for Production and Preview; it's server only, so never behind a `NEXT_PUBLIC_` prefix.
 
