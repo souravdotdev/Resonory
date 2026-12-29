@@ -14,7 +14,7 @@ const schema = z.object({
   AUTOSEND_API_KEY: optionalString,
   // Sent with each email when set, so AutoSend manages unsubscribing.
   AUTOSEND_UNSUBSCRIBE_GROUP_ID: optionalString,
-  // What the daily keep-alive workflow sends. Unset, the endpoint refuses every call.
+  // What the keep-alive workflow sends. Unset, the endpoint refuses every call.
   KEEP_ALIVE_SECRET: optionalString,
 });
 

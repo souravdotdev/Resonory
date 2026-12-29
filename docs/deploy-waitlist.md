@@ -71,9 +71,9 @@ Under **Settings > Environment Variables**, add `AUTOSEND_API_KEY` and, if you m
 
 A new sending domain starts at 300 emails a day (see [AutoSend notes](#autosend-notes)). If you expect more signups than that in a day, ask AutoSend support to raise the limit before you share the link, rather than after the extra signups already went without an email.
 
-### 11. Turn on the daily keep-alive
+### 11. Turn on the keep-alive
 
-Supabase pauses a free-tier project after about a week with too little activity, and every signup then fails. The `Waitlist keep-alive` workflow (`.github/workflows/waitlist-keep-alive.yml`) calls `GET /api/keep-alive` once a day, which reads one row from `waitlist_entries`. To set it up:
+Supabase pauses a free-tier project after about a week with too little activity, and every signup then fails. The `Waitlist keep-alive` workflow (`.github/workflows/waitlist-keep-alive.yml`) calls `GET /api/keep-alive` every 6 hours, which reads one row from `waitlist_entries`. To set it up:
 
 1. Generate a secret with `openssl rand -hex 32`.
 2. In Vercel, add it as `KEEP_ALIVE_SECRET` for **Production** only, then redeploy.
@@ -82,7 +82,7 @@ Supabase pauses a free-tier project after about a week with too little activity,
 
 A failed run usually means signups are failing too: `401` means the two secrets differ, `500` that the database didn't answer, so check whether the Supabase project is paused. The workflow can't wake a paused project; restore it from the Supabase dashboard. Check that GitHub's notification settings email you about failed workflows.
 
-Two limits: Supabase doesn't promise that a daily query prevents a pause (only a paid plan does), and GitHub disables scheduled workflows in a public repository after 60 days without repository activity.
+Two limits: Supabase doesn't promise that a few queries a day prevent a pause (only a paid plan does), and GitHub disables scheduled workflows in a public repository after 60 days without repository activity.
 
 ## After the first deploy
 

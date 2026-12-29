@@ -24,7 +24,7 @@ export interface KeepAliveDependencies {
 
 /**
  * Queries the database so Supabase's free tier doesn't pause it as idle, and
- * answers 500 when the query fails so the daily workflow that calls it does too.
+ * answers 500 when the query fails so the workflow that calls it does too.
  */
 export function createKeepAliveHandler({ getSecret, queryDatabase }: KeepAliveDependencies) {
   return async function handleKeepAlive(request: Request): Promise<Response> {

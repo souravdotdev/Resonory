@@ -1,12 +1,12 @@
 name: Waitlist keep-alive
 
-# Queries the waitlist's database once a day, so Supabase's free tier doesn't
+# Queries the waitlist's database every 6 hours, so Supabase's free tier doesn't
 # pause it as idle. A failed run means signups are probably failing too.
 # See docs/deploy-waitlist.md.
 on:
   schedule:
     # Off the hour, when GitHub's scheduler is less busy.
-    - cron: "17 6 * * *"
+    - cron: "17 */6 * * *"
   workflow_dispatch:
 
 permissions: {}
