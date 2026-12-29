@@ -11,9 +11,6 @@ vi.mock("next/navigation", () => ({
   useRouter: () => router,
 }));
 
-// The faux app picture beside the form is decoration; its animation is not what these tests are about.
-vi.mock("./sign-in-demo", () => ({ SignInDemo: () => null }));
-
 // The API client is the boundary: everything the screen asks of the API goes through these two.
 const fetchCurrentUser = vi.fn();
 const startGoogleSignIn = vi.fn();
@@ -64,9 +61,71 @@ describe("SignInScreen", () => {
     renderScreen();
 
     expect(await screen.findByRole("heading", { level: 1 })).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Sign in or create your Library. The things you saved online start finding their way back to you.",
+      ),
+    ).toBeTruthy();
     const action = screen.getByRole("button", { name: "Continue with Google" });
     expect((action as HTMLButtonElement).disabled).toBe(false);
     expect(replace).not.toHaveBeenCalled();
+  });
+
+  it("shows one centred stack, with no looping demo beside it", async () => {
+    fetchCurrentUser.mockResolvedValue(null);
+    renderScreen();
+
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "You saved it. Resonory brings it back.",
+      }),
+    ).toBeTruthy();
+    expect(screen.getAllByRole("main")).toHaveLength(1);
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Continue with Google" })).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Everything in your Library is private to you. Google shares only your name, email and photo.",
+      ),
+    ).toBeTruthy();
+    const main = screen.getByRole("main");
+    expect(main.textContent).not.toContain("Why we forget almost everything we read");
+    expect(main.textContent).not.toContain("How spaced repetition works");
+  });
+
+  it("shows a decorative back-now Item, hidden from assistive technology", async () => {
+    fetchCurrentUser.mockResolvedValue(null);
+    renderScreen();
+
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "You saved it. Resonory brings it back.",
+      }),
+    ).toBeTruthy();
+    const backNow = screen.getByText("Saved 8 months ago · back now");
+    expect(backNow.closest("[aria-hidden='true']")).toBeTruthy();
+    expect(screen.queryByRole("img", { name: /guide to deep/i })).toBeNull();
+  });
+
+  it("shows three decorative never-opened Items, hidden from assistive technology", async () => {
+    fetchCurrentUser.mockResolvedValue(null);
+    renderScreen();
+
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "You saved it. Resonory brings it back.",
+      }),
+    ).toBeTruthy();
+    for (const meta of [
+      "Saved 11 months ago · never opened",
+      "Saved 6 months ago · never opened",
+      "Saved 3 months ago · never opened",
+    ]) {
+      expect(screen.getByText(meta).closest("[aria-hidden='true']")).toBeTruthy();
+    }
   });
 
   it("shows only the loading state, not the screen, while the Session check is pending", () => {

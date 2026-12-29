@@ -11,8 +11,9 @@ import { DASHBOARD_PATH } from "@/lib/routes";
 import { SessionChecking } from "@/components/session-checking";
 import { Spinner } from "@/components/spinner";
 import { LogoMark } from "@/components/logo-mark";
+import { ForgottenItemChip } from "./forgotten-item-chip";
 import { GoogleGlyph } from "./glyphs";
-import { SignInDemo } from "./sign-in-demo";
+import "./sign-in-screen.css";
 
 type Status = "checking" | "ready" | "starting" | "error";
 type ErrorKind = "cancelled" | "failed" | "unreachable";
@@ -33,6 +34,34 @@ function fail(kind: ErrorKind) {
 
 const PRIVACY_LINE =
   "Everything in your Library is private to you. Google shares only your name, email and photo.";
+
+/** Product-true forgotten Items as proof, not this visitor's Library. */
+const UNLIT_ITEMS = [
+  {
+    title: "How to remember what you read",
+    meta: "Saved 11 months ago · never opened",
+    photo: "/photos/save-laptop-notebook.webp",
+    className: "absolute top-[12%] left-[4%] -rotate-6",
+  },
+  {
+    title: "Notes on attention, from a quiet week",
+    meta: "Saved 6 months ago · never opened",
+    photo: "/photos/library-notes.webp",
+    className: "absolute top-[14%] right-[5%] rotate-[5deg]",
+  },
+  {
+    title: "Why folders fail people who save",
+    meta: "Saved 3 months ago · never opened",
+    photo: "/photos/library-lofoten.webp",
+    className: "absolute bottom-[12%] left-[6%] rotate-[3deg]",
+  },
+] as const;
+
+const RETURNED_ITEM = {
+  title: "A guide to deep, focused work",
+  meta: "Saved 8 months ago · back now",
+  photo: "/photos/hero-deep-work.webp",
+} as const;
 
 // Better Auth sends the browser back to `errorCallbackURL?error=<code>`; Google's "the person said no" is
 // `access_denied`, which it passes through (in either case).
@@ -148,20 +177,30 @@ export function SignInScreen() {
         : "Continue with Google";
 
   return (
-    <main className="mx-auto grid min-h-dvh max-w-[1440px] grid-cols-1 content-start gap-12 px-4 pt-6 pb-12 sm:px-6 lg:grid-cols-2 lg:content-stretch lg:items-center lg:gap-16 lg:px-12">
-      <section className="flex flex-col gap-10 lg:gap-12">
-        <LogoMark className="h-[22px] w-fit text-text-heading" />
+    <main className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden px-4 py-12 sm:px-6">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 hidden lg:block">
+        {UNLIT_ITEMS.map((item) => (
+          <ForgottenItemChip key={item.title} {...item} className={`si-unlit ${item.className}`} />
+        ))}
+      </div>
+      <section className="z-10 flex w-full max-w-[480px] flex-col items-center gap-10 text-center lg:gap-12">
+        <LogoMark className="si-stack si-mark h-[22px] w-fit text-text-heading" />
 
-        <div className="flex max-w-[480px] flex-col gap-6">
-          <h1 className="text-[36px] leading-[1.06] font-[525] tracking-[-0.01em] text-text-heading sm:text-[48px] lg:text-[56px]">
+        <div className="flex flex-col items-center gap-6">
+          <div aria-hidden="true" className="pointer-events-none lg:absolute lg:inset-0">
+            <div className="si-back lg:absolute lg:right-[5%] lg:bottom-[14%]">
+              <ForgottenItemChip {...RETURNED_ITEM} returned className="lg:-rotate-[4deg]" />
+            </div>
+          </div>
+          <h1 className="si-stack si-headline text-[36px] leading-[1.06] font-[525] tracking-[-0.01em] text-text-heading sm:text-[48px] lg:text-[56px]">
             You saved it. Resonory brings it back.
           </h1>
-          <p className="max-w-[30em] text-[17px] leading-7 text-text-body">
-            Sign in to your Library and the things you saved online start finding their way back to
-            you.
+          <p className="si-stack si-lead max-w-[30em] text-[17px] leading-7 text-text-body">
+            Sign in or create your Library. The things you saved online start finding their way back
+            to you.
           </p>
 
-          <div className="flex flex-col gap-4">
+          <div className="flex w-full flex-col items-center gap-4">
             <Button
               className="w-full sm:w-fit"
               onClick={status === "error" && failedCheck ? recheck : start}
@@ -177,8 +216,6 @@ export function SignInScreen() {
           </div>
         </div>
       </section>
-
-      <SignInDemo />
     </main>
   );
 }
