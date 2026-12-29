@@ -102,7 +102,7 @@ Two limits: Supabase doesn't promise that a few queries a day prevent a pause (o
   - the email arrives from `hello@resonory.com` with the subject "You're on the Resonory waitlist";
   - it lands in the inbox, not spam (check the spam folder if it isn't there);
   - it reads as specified: "You're on the list" / "Thanks for joining. You save things because they matter; Resonory makes sure they come back when you need them." / "We'll email you once more, when early access opens. Nothing else." / "Sourav Sanjay" / "Founder, Resonory", in the page's dark look with the Resonory logo at the top and no links. The logo is served from `https://resonory.com/brand/email-logo.png`, so deploy the site before the first real send, or the logo shows as its alt text "Resonory";
-  - the row's `welcome_emailed_at` in Supabase is set (it stays null if the send failed or no key is set; check the function logs for "Could not send the welcome email");
+  - the row's `welcome_emailed_at` in Supabase is set (it stays null if the send failed or no key is set; check the function logs for "Could not send the welcome email", with a code such as `RESEND_401` or `RESEND_403` for a refused key or domain, `RESEND_429` for a limit, or `RESEND_NO_ID` for an answer without an email id);
   - Resend's log shows the email as delivered;
   - joining again with the same address sends nothing new;
   - a message sent to `hello@resonory.com` from another account is forwarded to the founder's inbox.
