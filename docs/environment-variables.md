@@ -14,7 +14,7 @@ Every app/package that reads `process.env` validates it through a Zod schema in 
 - `apps/web/src/env.ts` — `NEXT_PUBLIC_API_URL` (defaults to `http://localhost:4000`). Imported as a side effect in `next.config.ts` so an invalid value fails `next dev`/`next build` immediately, before anything else runs.
 - `apps/extension/lib/apiBaseUrl.ts` — `WXT_API_URL` (an http(s) URL, defaults to `http://localhost:4000`, trailing slash dropped). Checked by a `config:resolved` hook in `wxt.config.ts`, so an invalid value fails `pnpm dev`/`pnpm build` immediately.
 
-- `apps/waitlist/src/env.ts` — `DATABASE_URL` must be a valid URL. Unlike the other apps it validates lazily, through `getEnv()`, rather than at import time: `next.config.ts` calls it when `next dev` or `next start` starts, and the app's Postgres connection (`src/db.ts`) calls it on first use. `next build` skips it, so the app builds (in CI too) with no database configured. The app never imports `@resonory/db/client`, so the db package's own `DATABASE_URL` check doesn't apply here. `AUTOSEND_API_KEY` and `AUTOSEND_UNSUBSCRIBE_GROUP_ID` are optional strings in the same schema, and a value set to nothing counts as unset. The Welcome email sender reads them on each send, so a build never needs them either.
+- `apps/waitlist/src/env.ts` — `DATABASE_URL` must be a valid URL. Unlike the other apps it validates lazily, through `getEnv()`, rather than at import time: `next.config.ts` calls it when `next dev` or `next start` starts, and the app's Postgres connection (`src/db.ts`) calls it on first use. `next build` skips it, so the app builds (in CI too) with no database configured. The app never imports `@resonory/db/client`, so the db package's own `DATABASE_URL` check doesn't apply here. `RESEND_API_KEY` is an optional string in the same schema, and a value set to nothing counts as unset. The Welcome email sender reads it on each send, so a build never needs it either.
 
 One Next.js-specific detail: `apps/web/src/env.ts` reads `process.env.NEXT_PUBLIC_API_URL` as a single literal expression rather than spreading the whole `process.env` object into `safeParse`. Next.js statically replaces `process.env.NEXT_PUBLIC_*` expressions with their literal value at build time for anything that ends up in the client bundle — spreading the whole object would defeat that replacement and crash in the browser, where `process` doesn't exist.
 
@@ -130,16 +130,15 @@ Like `NEXT_PUBLIC_*`, `WXT_*`-prefixed variables are inlined into the extension 
 
 ## `apps/waitlist/.env`
 
-| Variable                        | Purpose                                                                                                 | Local dev value                                        |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| `DATABASE_URL`                  | Postgres connection string, to store Waitlist Entries in                                                | `postgres://postgres:postgres@localhost:5433/resonory` |
-| `AUTOSEND_API_KEY`              | Optional. [AutoSend](https://autosend.com) API key; with it set, a new signup is sent the Welcome email | unset                                                  |
-| `AUTOSEND_UNSUBSCRIBE_GROUP_ID` | Optional. AutoSend unsubscribe group id, sent with each Welcome email so AutoSend manages unsubscribing | unset                                                  |
-| `KEEP_ALIVE_SECRET`             | Optional. Secret the keep-alive workflow sends to `GET /api/keep-alive`; unset, every call is refused   | unset                                                  |
+| Variable            | Purpose                                                                                               | Local dev value                                        |
+| ------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| `DATABASE_URL`      | Postgres connection string, to store Waitlist Entries in                                              | `postgres://postgres:postgres@localhost:5433/resonory` |
+| `RESEND_API_KEY`    | Optional. [Resend](https://resend.com) API key; with it set, a new signup is sent the Welcome email   | unset                                                  |
+| `KEEP_ALIVE_SECRET` | Optional. Secret the keep-alive workflow sends to `GET /api/keep-alive`; unset, every call is refused | unset                                                  |
 
 In production this is Supabase's **transaction pooler** connection string (port `6543`), not the direct connection (port `5432`) the API and worker use. The waitlist app runs as short-lived serverless functions on Vercel, so it opens its own connection with prepared statements disabled (the transaction pooler doesn't support them) and a pool of one. Set it in Vercel for Production and Preview; it's server only, so never behind a `NEXT_PUBLIC_` prefix.
 
-Both AutoSend variables are optional, and an empty value counts as unset. **Nothing is sent without `AUTOSEND_API_KEY`**: the app then only logs one line saying the send was skipped, and the Waitlist Entry is not marked as emailed. So local development, tests and previews email no one, and you leave both unset there. Set them in Vercel for **Production only**, never Preview, and never commit them: they are secrets, server only, so never behind a `NEXT_PUBLIC_` prefix. `AUTOSEND_UNSUBSCRIBE_GROUP_ID` is sent only when set. See [Deploying the waitlist page](./deploy-waitlist.md) for where the values come from.
+`RESEND_API_KEY` is optional, and an empty value counts as unset. **Nothing is sent without it**: the app then only logs one line saying the send was skipped, and the Waitlist Entry is not marked as emailed. So local development, tests and previews email no one, and you leave it unset there. Set it in Vercel for **Production only**, never Preview, and never commit it: it's a secret, server only, so never behind a `NEXT_PUBLIC_` prefix. See [Deploying the waitlist page](./deploy-waitlist.md#7-create-an-api-key) for where the value comes from.
 
 ## Duplication: `DATABASE_URL` / `REDIS_URL`
 

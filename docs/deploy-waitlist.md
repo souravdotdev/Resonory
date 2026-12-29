@@ -1,6 +1,6 @@
 # Deploying the waitlist page
 
-`apps/waitlist` is the waitlist page at `resonory.com`: the page and its `POST /api/waitlist` endpoint, deployed together as one Vercel project on the free tier. It is independent of `apps/web`, `apps/api` and `apps/worker`; it only uses `@resonory/db`'s schema and the shared config packages. It also emails each new signup a Welcome email through AutoSend. This is the checklist for setting it up on Vercel by hand.
+`apps/waitlist` is the waitlist page at `resonory.com`: the page and its `POST /api/waitlist` endpoint, deployed together as one Vercel project on the free tier. It is independent of `apps/web`, `apps/api` and `apps/worker`; it only uses `@resonory/db`'s schema and the shared config packages. It also emails each new signup a Welcome email through Resend. This is the checklist for setting it up on Vercel by hand.
 
 ![Waitlist signup](./diagrams/waitlist-signup.excalidraw.svg)
 
@@ -9,8 +9,8 @@
 - A Supabase project, with its connection strings to hand (Project Settings → Database → Connection string). You need two of them:
   - the **transaction pooler** URI, port `6543`, for the app;
   - the **session pooler** URI (port `5432` on the pooler host) or the **direct connection** URI (port `5432`), for running migrations.
-- The `resonory.com` domain, and access to its registrar's DNS settings.
-- An [AutoSend](https://autosend.com) account, for the Welcome email.
+- The `resonory.com` domain, with its DNS on Cloudflare (Email Routing needs it there), and access to those settings.
+- A [Resend](https://resend.com) account, for the Welcome email.
 
 Never run these steps with the main checkout's `.env` files unless you mean to: they point at production.
 
@@ -43,7 +43,7 @@ This runs `drizzle-kit migrate`, which applies every pending migration in `packa
 
 ### 4. Add `resonory.com` and `www.resonory.com`
 
-Under **Settings → Domains**, add `resonory.com` and `www.resonory.com`. Pick one as the primary and let Vercel redirect the other to it. Vercel then shows the DNS records each domain needs (typically an `A` record for the apex and a `CNAME` for `www`); add exactly those at the registrar and wait for Vercel to mark both domains valid. Vercel issues the HTTPS certificates itself.
+Under **Settings → Domains**, add `resonory.com` and `www.resonory.com`. Pick one as the primary and let Vercel redirect the other to it. Vercel then shows the DNS records each domain needs (typically an `A` record for the apex and a `CNAME` for `www`); add exactly those in Cloudflare and wait for Vercel to mark both domains valid. Vercel issues the HTTPS certificates itself.
 
 The page's metadata uses `https://resonory.com` as its base URL, so the Open Graph image and canonical links point there whichever domain is primary.
 
@@ -51,25 +51,32 @@ The page's metadata uses `https://resonory.com` as its base URL, so the Open Gra
 
 Under the project's **Analytics** tab, click **Enable**. The app already renders Vercel's `<Analytics />` component, so data starts arriving after the next deploy. It sets no cookies, so the page needs no cookie banner.
 
-### 6. Verify `resonory.com` in AutoSend
+### 6. Verify `resonory.com` in Resend
 
-In AutoSend, open **Settings > Domains**, add `resonory.com` (no `http://`) and pick a region. AutoSend then shows the DNS records to add at the registrar: an ownership record, the DKIM records, a Mail-From (SPF) record and a DMARC record. Add all of them exactly as shown, then wait until AutoSend marks the domain verified. Propagation is usually 5 to 30 minutes, and rarely up to 48 hours. The Welcome email is sent from `hello@resonory.com`, so nothing sends until this is done (see [AutoSend notes](#autosend-notes)).
+In Resend, add `resonory.com` as a domain. Resend then shows the DNS records to add, DKIM and SPF among them. Add each one in Cloudflare exactly as shown, with any `CNAME` set to **DNS only** (not proxied), then wait until Resend marks the domain verified: usually within 15 minutes, and up to 72 hours. Leave open and click tracking off, which is the default. If the domain has no DMARC record yet, add one as well: a `TXT` record named `_dmarc` with the value `v=DMARC1; p=none;`. The Welcome email is sent from `hello@resonory.com`, so nothing sends until this is done.
 
 ### 7. Create an API key
 
-In AutoSend, create an API key for sending. Copy it straight into Vercel in the next step. Never paste it into a chat, an issue, a file in the repo or a `.env` file that could be committed.
+In Resend, create an API key, limited to sending if that's offered. Copy it straight into Vercel in the next step. Never paste it into a chat, an issue, a file in the repo or a `.env` file that could be committed.
 
-### 8. Optionally create an unsubscribe group
+### 8. Set `RESEND_API_KEY` for Production only
 
-In AutoSend, create an unsubscribe group and copy its id. With it set, each email carries the group, so AutoSend manages unsubscribing. Skip this if you don't want it: the email is sent without a group.
+Under **Settings > Environment Variables**, add `RESEND_API_KEY` with only **Production** ticked. Leave **Preview** and **Development** unticked: an environment with the key set sends real mail, and without it the app only logs a skipped send, so previews email no one. Mark it as sensitive. Redeploy so the running build picks it up: until then, new signups are saved but get no Welcome email. See [Environment Variables](./environment-variables.md#appswaitlistenv).
 
-### 9. Set the AutoSend variables for Production only
+### 9. Forward `hello@resonory.com` with Cloudflare Email Routing
 
-Under **Settings > Environment Variables**, add `AUTOSEND_API_KEY` and, if you made a group, `AUTOSEND_UNSUBSCRIBE_GROUP_ID`, with only **Production** ticked. Leave **Preview** and **Development** unticked: an environment with the key set sends real mail, and without it the app only logs a skipped send, so previews email no one. Mark the key as sensitive. Redeploy so the running build picks the values up. See [Environment Variables](./environment-variables.md#appswaitlistenv).
+People reply to the Welcome email and write to `hello@resonory.com` to leave the list. Resend only sends, so Cloudflare Email Routing forwards that mail to the founder's inbox. The domain's DNS has to be on Cloudflare.
 
-### 10. Before a launch, ask AutoSend to raise the daily limit
+1. In Cloudflare, open **Compute > Email Service > Email Routing**, onboard `resonory.com`, and accept the MX, SPF and DKIM records it adds. Leave Resend's own records alone.
+2. Under **Destination Addresses**, add the inbox to forward to, and confirm it from the email Cloudflare sends there.
+3. Under the domain's **Routing Rules**, create a rule that sends `hello@resonory.com` to that inbox.
+4. Send a message to `hello@resonory.com` from a different account and check that it arrives.
 
-A new sending domain starts at 300 emails a day (see [AutoSend notes](#autosend-notes)). If you expect more signups than that in a day, ask AutoSend support to raise the limit before you share the link, rather than after the extra signups already went without an email.
+Email Routing only receives: a reply goes out from the founder's own address, not from `hello@resonory.com`.
+
+### 10. Before a launch, check Resend's limits
+
+The free plan sends 100 emails a day and 3,000 a month (see [Resend notes](#resend-notes)). Signups over that are saved but get no Welcome email, and the app doesn't send it later. If you expect more, consider a paid plan before you share the link.
 
 ### 11. Turn on the keep-alive
 
@@ -91,14 +98,16 @@ Two limits: Supabase doesn't promise that a few queries a day prevent a pause (o
 - Open `https://resonory.com/does-not-exist` and check it shows the branded 404 with a link back to the main page.
 - Open `https://resonory.com` on a laptop and on a phone and check the forgotten save rises in above the headline and turns to "back now".
 - Join with a real address and check both forms show "You're on the list." and the row appears in Supabase's `waitlist_entries` table.
-- **Send check (do this last, by hand, with your own address).** Needs steps 6 to 9 done and the domain verified. Join at `https://resonory.com` with an address you own and can read, then check:
+- **Send check (do this last, by hand, with your own address).** Needs steps 6 to 9 done and the domain verified in Resend. Join at `https://resonory.com` with an address you own and can read, then check:
   - the email arrives from `hello@resonory.com` with the subject "You're on the Resonory waitlist";
   - it lands in the inbox, not spam (check the spam folder if it isn't there);
-  - it reads as specified: "You're on the List!" / "Thanks for joining Resonory." then, on its own line, "You'll be among the first to use it: we'll email you once more, when early access opens." / "Sourav Sanjay, Founder, Resonory", in the page's dark look with the Resonory logo at the top and no links. The logo is served from `https://resonory.com/brand/email-logo.png`, so deploy the site before the first real send, or the logo shows as its alt text "Resonory";
-  - the row's `welcome_emailed_at` in Supabase is set (it stays null if the send failed or no key is set; check the function logs for "Could not send the welcome email");
-  - joining again with the same address sends nothing new.
+  - it reads as specified: "You're on the list" / "Thanks for joining. You save things because they matter; Resonory makes sure they come back when you need them." / "We'll email you once more, when early access opens. Nothing else." / "Sourav Sanjay" / "Founder, Resonory", in the page's dark look with the Resonory logo at the top and no links. The logo is served from `https://resonory.com/brand/email-logo.png`, so deploy the site before the first real send, or the logo shows as its alt text "Resonory";
+  - the row's `welcome_emailed_at` in Supabase is set (it stays null if the send failed or no key is set; check the function logs for "Could not send the welcome email", with a code such as `RESEND_401` or `RESEND_403` for a refused key or domain, `RESEND_429` for a limit, or `RESEND_NO_ID` for an answer without an email id);
+  - Resend's log shows the email as delivered;
+  - joining again with the same address sends nothing new;
+  - a message sent to `hello@resonory.com` from another account is forwarded to the founder's inbox.
 
-  Record the result on [issue #118](https://github.com/souravdotdev/Resonory/issues/118). Then delete the test row.
+  Record the result on [issue #347](https://github.com/souravdotdev/Resonory/issues/347). Then delete the test row.
 
 ## What ships with the app
 
@@ -106,12 +115,20 @@ Two limits: Supabase doesn't promise that a few queries a day prevent a pause (o
 - **Metadata**: title, description, Open Graph and Twitter tags, `robots.txt` and `sitemap.xml`; the page is indexable.
 - **Icons and share image**: the favicon and home screen icon are the v2 kit's ready-made files (`src/app/favicon.ico`, `src/app/icon.svg`, `src/app/apple-icon.png`, copied from `assets/Resonory-Logo-v2/05-Favicon/`). The Open Graph image (`src/app/opengraph-image.tsx`) is generated at build time from the kit's horizontal lockup (read from `assets/Resonory-Logo-v2/`, so the build needs the whole repo) and a static Resonory Primary TTF in `src/brand/fonts/`. The header and the feature cards draw the v2 symbol inline (`src/brand/logo-mark.tsx`), and the Welcome email shows the v2 horizontal lockup from `public/brand/email-logo.png`.
 
-## AutoSend notes
+## Resend notes
 
-What AutoSend's own docs say about sending the Welcome email (read on 2026-10-28; confirm against the pages before relying on a number):
+What Resend's own docs say about sending the Welcome email (read on 2026-12-29; confirm against the pages before relying on a number):
 
-- **Domain verification** ([Add a sending domain](https://docs.autosend.com/domain.md)). The docs say a sending domain must be verified before you can send through AutoSend. Add it under Settings > Domains (no `http://`), pick a region, then add the DNS records AutoSend shows: an ownership record, DKIM records, a Mail-From (SPF) record and a DMARC record. All DKIM and SPF records must be present. Propagation is typically 5 to 30 minutes, sometimes up to 2 hours, rarely up to 48 hours. The docs don't say what an API send from an unverified domain returns.
-- **Daily limit** ([Daily sending limit](https://docs.autosend.com/wiki/daily-sending-limit.md)). A new sending domain starts at 300 emails a day, shared by transactional and marketing mail. It rises automatically as the domain builds a healthy record (most domains reach full capacity within 2 to 4 weeks), or can be raised early by asking AutoSend support. Once it is hit, sending stops for the rest of the day, so a launch day above 300 signups would leave the extra Welcome emails unsent (their `welcome_emailed_at` stays null, so they can be re-sent later). Ask support to raise it before a launch.
-- **Rate limit** ([Rate Limit](https://docs.autosend.com/api-reference/rate-limit.md)). 2 requests per second per API key by default, raisable on request. Over it the API answers `429` with a `retryAfter` in seconds, and every response carries `X-RateLimit-*` headers. The app sends one email per new signup and does not retry; a `429` is logged like any other failure.
-- **Idempotency** ([Send Email](https://docs.autosend.com/api-reference/mails/send.md) and [Best Practices](https://docs.autosend.com/api-reference/best-practices.md)). Neither page documents an idempotency key or header. Duplicate protection is therefore ours: only a newly created Waitlist Entry is emailed, and `welcome_emailed_at` records the send.
-- **Request and response** (Send Email). `POST https://api.autosend.com/v1/mails/send` takes `from`, `to`, `subject`, `html`, `text` and an optional `unsubscribeGroupId`. A queued email answers `{ "success": true, "data": { "emailId": "...", ... } }`. The page documents no error body.
+- **Domain verification** ([Add a domain](https://resend.com/docs/add-a-domain)). Add the DKIM and SPF records exactly as shown, with `CNAME`s not proxied. It usually takes less than 15 minutes, and up to 72 hours.
+- **Tracking** ([Tracking](https://resend.com/docs/dashboard/domains/tracking)). Open and click tracking is off by default. Keep it off: the Welcome email carries no tracking.
+- **Quotas** ([Account quotas and limits](https://resend.com/docs/knowledge-base/account-quotas-and-limits)). The free plan sends 100 emails per UTC day and 3,000 a month. Over either, the API answers `429` (`daily_quota_exceeded` or `monthly_quota_exceeded`), and nothing is queued or retried.
+- **Rate limit** (same page). 10 requests per second by default. The app sends one email per new signup.
+- **Request and response** ([Send email](https://resend.com/docs/api-reference/emails/send-email)). `POST https://api.resend.com/emails` takes `from`, `to`, `subject`, `html` and `text`. An accepted email answers `{ "id": "..." }`.
+
+The app never sends twice: only a new Waitlist Entry is emailed, with no retry. Any refused send, a `429` included, is logged and leaves the entry's `welcome_emailed_at` null, so those entries can be found and emailed later.
+
+## Moving from AutoSend
+
+Until December 2026 the Welcome email went through AutoSend. For a week after the switch, keep the AutoSend account, its DNS records and `AUTOSEND_API_KEY` in Vercel. If Resend fails in that week, go back to the last Vercel deployment from before the switch: it still has the AutoSend code and key.
+
+After a week without problems, delete `AUTOSEND_API_KEY` from Vercel, then AutoSend's DNS records and the account. Leave Resend's records, Email Routing's and the domain's DMARC record in place.

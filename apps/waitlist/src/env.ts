@@ -9,11 +9,9 @@ const optionalString = z.preprocess(
 const schema = z.object({
   // Supabase's transaction pooler (port 6543) in production.
   DATABASE_URL: z.url(),
-  // AutoSend sends the Welcome email. Without a key the app only logs a
+  // Resend sends the Welcome email. Without a key the app only logs a
   // skipped send, so local development, tests and previews email no one.
-  AUTOSEND_API_KEY: optionalString,
-  // Sent with each email when set, so AutoSend manages unsubscribing.
-  AUTOSEND_UNSUBSCRIBE_GROUP_ID: optionalString,
+  RESEND_API_KEY: optionalString,
   // What the keep-alive workflow sends. Unset, the endpoint refuses every call.
   KEEP_ALIVE_SECRET: optionalString,
 });
@@ -31,8 +29,7 @@ export function getEnv(): WaitlistEnv {
 
   const parsed = schema.safeParse({
     DATABASE_URL: process.env.DATABASE_URL,
-    AUTOSEND_API_KEY: process.env.AUTOSEND_API_KEY,
-    AUTOSEND_UNSUBSCRIBE_GROUP_ID: process.env.AUTOSEND_UNSUBSCRIBE_GROUP_ID,
+    RESEND_API_KEY: process.env.RESEND_API_KEY,
     KEEP_ALIVE_SECRET: process.env.KEEP_ALIVE_SECRET,
   });
   if (!parsed.success) {
