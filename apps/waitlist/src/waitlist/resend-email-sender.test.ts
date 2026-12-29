@@ -1,3 +1,4 @@
+import { describeError } from "@resonory/logger";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createResendEmailSender } from "./resend-email-sender";
 
@@ -69,8 +70,10 @@ describe("createResendEmailSender", () => {
 
     const failure = createResendEmailSender({ apiKey: "test-key" }).send(MESSAGE);
 
-    // The exact message: no key, no address and nothing from the response body.
-    await expect(failure).rejects.toThrow(new Error(`Resend answered ${status}`));
+    // The exact error: no key, no address and nothing from the response body.
+    await expect(failure).rejects.toThrow(
+      Object.assign(new Error(`Resend answered ${status}`), { code: `RESEND_${status}` }),
+    );
   });
 
   it.each([
@@ -88,8 +91,33 @@ describe("createResendEmailSender", () => {
     stubFetch(new Response("ada@example.com"));
 
     await expect(createResendEmailSender({ apiKey: "test-key" }).send(MESSAGE)).rejects.toThrow(
-      new Error("Resend answered 200 without an email id"),
+      Object.assign(new Error("Resend answered 200 without an email id"), { code: "RESEND_NO_ID" }),
     );
+  });
+
+  // The logs keep an error's name and code only, so the code has to say why.
+  it.each([
+    [401, "Error (RESEND_401)"],
+    [403, "Error (RESEND_403)"],
+    [429, "Error (RESEND_429)"],
+  ])("gives a %i a code the logs can show", async (status, logged) => {
+    stubFetch(Response.json({ message: "No mail for ada@example.com" }, { status }));
+
+    const failure: unknown = await createResendEmailSender({ apiKey: "test-key" })
+      .send(MESSAGE)
+      .catch((error: unknown) => error);
+
+    expect(describeError(failure)).toBe(logged);
+  });
+
+  it("gives a 2xx without an email id its own code", async () => {
+    stubFetch(Response.json({}));
+
+    const failure: unknown = await createResendEmailSender({ apiKey: "test-key" })
+      .send(MESSAGE)
+      .catch((error: unknown) => error);
+
+    expect(describeError(failure)).toBe("Error (RESEND_NO_ID)");
   });
 
   it("lets a network failure through", async () => {

@@ -11,6 +11,11 @@ export interface ResendConfig {
   apiKey: string;
 }
 
+/** The waitlist logs an error's code but never its message, so the code says why a send failed. */
+function sendError(message: string, code: string): Error {
+  return Object.assign(new Error(message), { code });
+}
+
 /**
  * Sends through Resend's REST API with plain `fetch`. Throws unless Resend
  * answers 2xx with an email id. An error it raises says the status at most,
@@ -35,14 +40,14 @@ export function createResendEmailSender(config: ResendConfig): EmailSender {
       });
 
       if (!response.ok) {
-        throw new Error(`Resend answered ${response.status}`);
+        throw sendError(`Resend answered ${response.status}`, `RESEND_${response.status}`);
       }
 
       // Unreadable counts as no id. The error is dropped: a JSON parse error quotes the body.
       const body: unknown = await response.json().catch(() => undefined);
       const answer = SendResponseSchema.safeParse(body);
       if (!answer.success) {
-        throw new Error(`Resend answered ${response.status} without an email id`);
+        throw sendError(`Resend answered ${response.status} without an email id`, "RESEND_NO_ID");
       }
       return "sent";
     },
