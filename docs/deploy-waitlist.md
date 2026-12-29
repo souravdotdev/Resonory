@@ -53,7 +53,7 @@ Under the project's **Analytics** tab, click **Enable**. The app already renders
 
 ### 6. Verify `resonory.com` in Resend
 
-In Resend, add `resonory.com` as a domain. Resend then shows the DNS records to add, DKIM and SPF among them. Add each one in Cloudflare exactly as shown, with any `CNAME` set to **DNS only** (not proxied), then wait until Resend marks the domain verified: usually within 15 minutes, and up to 72 hours. Leave open and click tracking off, which is the default. The Welcome email is sent from `hello@resonory.com`, so nothing sends until this is done.
+In Resend, add `resonory.com` as a domain. Resend then shows the DNS records to add, DKIM and SPF among them. Add each one in Cloudflare exactly as shown, with any `CNAME` set to **DNS only** (not proxied), then wait until Resend marks the domain verified: usually within 15 minutes, and up to 72 hours. Leave open and click tracking off, which is the default. If the domain has no DMARC record yet, add one as well: a `TXT` record named `_dmarc` with the value `v=DMARC1; p=none;`. The Welcome email is sent from `hello@resonory.com`, so nothing sends until this is done.
 
 ### 7. Create an API key
 
