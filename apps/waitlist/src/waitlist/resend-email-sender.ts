@@ -38,7 +38,7 @@ export function createResendEmailSender(config: ResendConfig): EmailSender {
         throw new Error(`Resend answered ${response.status}`);
       }
 
-      // A JSON parse error quotes the body, so it is dropped rather than thrown.
+      // Unreadable counts as no id. The error is dropped: a JSON parse error quotes the body.
       const body: unknown = await response.json().catch(() => undefined);
       const answer = SendResponseSchema.safeParse(body);
       if (!answer.success) {
