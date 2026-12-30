@@ -2411,17 +2411,17 @@ describe("POST /items/search", () => {
     expect(embed).toHaveBeenCalledExactlyOnceWith(QUERY);
   });
 
-  it("leaves out Items scoring under 0.5", async () => {
+  it("leaves out Items scoring under 0.425", async () => {
     const { embedder } = embedderAnswering([1, 0]);
     const { search } = await searchApp({
       embedder,
       embeddings: embeddingsInMemory([
-        embeddingOf("at-0.51", [0.51, Math.sqrt(1 - 0.51 ** 2)]),
-        embeddingOf("at-0.49", [0.49, Math.sqrt(1 - 0.49 ** 2)]),
+        embeddingOf("at-0.43", [0.43, Math.sqrt(1 - 0.43 ** 2)]),
+        embeddingOf("at-0.42", [0.42, Math.sqrt(1 - 0.42 ** 2)]),
       ]),
     });
 
-    expect((await search()).json()).toEqual({ itemIds: ["at-0.51"] });
+    expect((await search()).json()).toEqual({ itemIds: ["at-0.43"] });
   });
 
   it("answers with 20 Items at most", async () => {

@@ -273,7 +273,7 @@ POST /items/search
 { "itemIds": ["3b241101-e2bb-4255-8caf-4136c566a962", "7f1c2b9e-1a2b-4c3d-8e9f-0a1b2c3d4e5f"] }
 ```
 
-- An Item's score is that of its closest Embedding, as cosine similarity, so each Item appears once however many Embeddings it has. Only Items scoring at least 0.5 (`MIN_SEARCH_SCORE`) are returned, 20 at most (`MAX_SEARCH_RESULTS`); both are in `domain/rules/searchByMeaning.ts`. The minimum is to be tuned on real Items before release.
+- An Item's score is that of its closest Embedding, as cosine similarity, so each Item appears once however many Embeddings it has. Only Items scoring at least 0.425 (`MIN_SEARCH_SCORE`) are returned, 20 at most (`MAX_SEARCH_RESULTS`); both are in `domain/rules/searchByMeaning.ts`. The minimum comes from made-up searches on the real model, where 0.5 missed 7 of 17 right Items and 0.425 missed 1; it is to be tuned on real Items (issue #335).
 - An Item with no Embedding yet is never found this way.
 - Ids only: the Library already holds every Item's card.
 - No embedding provider configured (`EMBEDDING_*` unset) → `200` with no ids: search by meaning is off, and word search in the browser is unaffected.
