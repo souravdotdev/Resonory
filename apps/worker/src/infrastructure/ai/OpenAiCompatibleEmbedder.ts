@@ -3,6 +3,14 @@ import { EMBEDDING_DIMENSIONS, EMBEDDING_MODEL } from "@resonory/db/schema";
 import type { IEmbedder } from "@/domain/providers/IEmbedder";
 
 /**
+ * How long each call may take, start to finish. It holds one of the worker's job
+ * slots, so a hung model is cut off fast and BullMQ's retries (30 s, then 60 s
+ * later) cover the rest. A long Item takes a few calls, each with its own 10 s;
+ * the job renews its lock meanwhile.
+ */
+const CALL_TIMEOUT_MS = 10_000;
+
+/**
  * The part of the `openai` client this adapter uses. The container passes a
  * real `OpenAI` client pointed at the configured base URL, which checks it fits.
  */
@@ -10,6 +18,7 @@ export interface EmbeddingsClient {
   embeddings: {
     create(
       body: EmbeddingCreateParams,
+      options: { signal: AbortSignal },
     ): Promise<{ data: { index: number; embedding: number[] }[] }>;
   };
 }
@@ -30,7 +39,10 @@ const MAX_TEXTS_PER_CALL = 25;
  * carries a text or a vector.
  */
 export class OpenAiCompatibleEmbedder implements IEmbedder {
-  constructor(private readonly client: EmbeddingsClient) {}
+  constructor(
+    private readonly client: EmbeddingsClient,
+    private readonly timeoutMs = CALL_TIMEOUT_MS,
+  ) {}
 
   async embed(texts: string[]): Promise<number[][]> {
     const vectors: number[][] = [];
@@ -42,12 +54,17 @@ export class OpenAiCompatibleEmbedder implements IEmbedder {
 
   /** One call, its vectors in the order of its texts. */
   private async call(texts: string[]): Promise<number[][]> {
-    const { data } = await this.client.embeddings.create({
-      model: EMBEDDING_MODEL,
-      input: texts,
-      // Unset, the client asks for base64, which not every compatible endpoint answers.
-      encoding_format: "float",
-    });
+    const { data } = await this.client.embeddings.create(
+      {
+        model: EMBEDDING_MODEL,
+        input: texts,
+        // Unset, the client asks for base64, which not every compatible endpoint answers.
+        encoding_format: "float",
+      },
+      // One signal over the whole call: the client's own timeout doesn't cover
+      // reading an error's body, so a provider stalling there would hold the job.
+      { signal: AbortSignal.timeout(this.timeoutMs) },
+    );
     if (data.length !== texts.length) {
       throw new Error(
         `The embedding model answered ${data.length} vectors for ${texts.length} texts`,

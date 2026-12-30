@@ -42,7 +42,7 @@ export function createEmbeddingContainer(): Container {
  * when `EMBEDDING_API_KEY` and `EMBEDDING_BASE_URL` are set; otherwise none, so
  * the worker still runs, without embedding. One without the other throws
  * (`embeddingEnv`). Retries are BullMQ's (the Embed Item job's backoff), not the
- * client's.
+ * client's, and the adapter times each call.
  */
 export function embedder(logger: Pick<Logger, "info">): IEmbedder | null {
   const env = embeddingEnv(process.env);
@@ -54,10 +54,6 @@ export function embedder(logger: Pick<Logger, "info">): IEmbedder | null {
     apiKey: env.apiKey,
     baseURL: env.baseUrl,
     maxRetries: 0,
-    // Each call holds one of this worker's job slots, so a hung model is cut off
-    // fast and BullMQ's retries (30 s, then 60 s later) cover the rest. A long Item
-    // takes a few calls, each with its own 10 s; the job renews its lock meanwhile.
-    timeout: 10_000,
   });
   return new OpenAiCompatibleEmbedder(client);
 }

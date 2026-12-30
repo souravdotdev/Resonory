@@ -1,4 +1,7 @@
-import { describe, expect, it, vi } from "vitest";
+import { createServer, type RequestListener, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
+import OpenAI from "openai";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   type EmbeddingsClient,
   OpenAiCompatibleEmbedder,
@@ -9,7 +12,7 @@ const vectorOf = (value: number, length = 1024) => Array.from({ length }, () => 
 
 // A client answering every request with these vectors, each at its place in the list unless told otherwise.
 function clientAnswering(...data: { embedding: number[]; index: number }[]) {
-  const create = vi.fn(async (_body: unknown) => ({ data }));
+  const create = vi.fn(async (_body: unknown, _options: unknown) => ({ data }));
   return { client: { embeddings: { create } } satisfies EmbeddingsClient, create };
 }
 
@@ -22,11 +25,14 @@ describe("OpenAiCompatibleEmbedder", () => {
 
     const vectors = await new OpenAiCompatibleEmbedder(client).embed(["agile", "cooking"]);
 
-    expect(create).toHaveBeenCalledExactlyOnceWith({
-      model: "@cf/baai/bge-m3",
-      input: ["agile", "cooking"],
-      encoding_format: "float",
-    });
+    expect(create).toHaveBeenCalledExactlyOnceWith(
+      {
+        model: "@cf/baai/bge-m3",
+        input: ["agile", "cooking"],
+        encoding_format: "float",
+      },
+      { signal: expect.any(AbortSignal) },
+    );
     expect(vectors).toEqual([vectorOf(1), vectorOf(2)]);
   });
 
@@ -124,5 +130,72 @@ describe("OpenAiCompatibleEmbedder", () => {
     await expect(
       new OpenAiCompatibleEmbedder({ embeddings: { create } }).embed(["agile"]),
     ).rejects.toThrow("429 Too many requests");
+  });
+});
+
+describe("OpenAiCompatibleEmbedder over the real client", () => {
+  let server: Server | undefined;
+
+  afterEach(async () => {
+    vi.restoreAllMocks();
+    server?.closeAllConnections();
+    await new Promise((resolve) => (server ? server.close(resolve) : resolve(undefined)));
+    server = undefined;
+  });
+
+  // The real `openai` client, asking a local server that answers with `listener`.
+  async function embedderOver(listener: RequestListener, timeoutMs?: number) {
+    const requests: string[] = [];
+    server = createServer((request, response) => {
+      requests.push(request.url ?? "");
+      listener(request, response);
+    });
+    await new Promise<void>((resolve) => server!.listen(0, "127.0.0.1", resolve));
+    const { port } = server.address() as AddressInfo;
+    const client = new OpenAI({
+      apiKey: "cf-test",
+      baseURL: `http://127.0.0.1:${port}/ai/v1`,
+      maxRetries: 0,
+    });
+    return { embedder: new OpenAiCompatibleEmbedder(client, timeoutMs), requests };
+  }
+
+  it.each<[string, RequestListener]>([
+    ["never answers", () => {}],
+    [
+      "stalls part-way through its answer",
+      (_request, response) => {
+        response.writeHead(200, { "content-type": "application/json" });
+        response.write('{"data":[');
+      },
+    ],
+    [
+      "stalls part-way through an error",
+      (_request, response) => {
+        response.writeHead(500, { "content-type": "application/json" });
+        response.write('{"error":');
+      },
+    ],
+  ])(
+    "gives up at the timeout on a provider that %s",
+    { timeout: 2_000 },
+    async (_case, listener) => {
+      const { embedder, requests } = await embedderOver(listener, 100);
+
+      await expect(embedder.embed(["agile"])).rejects.toThrow();
+
+      expect(requests).toHaveLength(1);
+    },
+  );
+
+  it("allows each call 10 seconds of its own unless told otherwise", async () => {
+    const timeout = vi.spyOn(AbortSignal, "timeout");
+    const create = vi.fn(async ({ input }: { input: unknown }) => ({
+      data: (input as string[]).map((_text, index) => ({ index, embedding: vectorOf(1) })),
+    }));
+
+    await new OpenAiCompatibleEmbedder({ embeddings: { create } }).embed(Array(26).fill("agile"));
+
+    expect(timeout.mock.calls).toEqual([[10_000], [10_000]]);
   });
 });
