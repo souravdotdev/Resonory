@@ -28,8 +28,8 @@ Each file stands on its own — start with whichever is relevant, or read [Archi
 - [Context map](./diagrams/context-map.excalidraw.svg): the Auth, Items and Waitlist contexts and how they relate
 - [Database ER](./diagrams/database-er.excalidraw.svg): every table with its keys, unique constraints and domain columns, the four enums, and how the tables link
 - [Item lifecycle](./diagrams/item-lifecycle.excalidraw.svg): how the processing worker moves an Item between Processing, Ready and Failed, including retries, the stuck-Item sweep and late jobs
-- [Worker job routing](./diagrams/worker-job-routing.excalidraw.svg): how the processing worker routes Item processing queue jobs by name, its retry defaults, the failed set and slimming, and the Item tagging queue's own retries
-- [Save-an-Item sequence](./diagrams/save-item-sequence.excalidraw.svg): both callers, the browser extension with an API key and the web app with a Session, through `POST /items`, Processing and AI tagging
+- [Worker job routing](./diagrams/worker-job-routing.excalidraw.svg): how the processing worker routes Item processing queue jobs by name, its retry defaults, the failed set and slimming, the Item tagging and Item embedding queues' own retries, and the Embeddings backfill
+- [Save-an-Item sequence](./diagrams/save-item-sequence.excalidraw.svg): both callers, the browser extension with an API key and the web app with a Session, through `POST /items` and Processing to AI tagging and embedding, which are queued independently
 - [Extension capture](./diagrams/extension-capture.excalidraw.svg): what a toolbar-icon click does, from the missing-API-key popup through the size-cap fallback and YouTube captions to the badge
 - [Item type detection](./diagrams/item-type-detection.excalidraw.svg): the order the processing worker tries signals in to type an Item, and which fetch failures retry
 - [Thumbnail pipeline](./diagrams/thumbnail-pipeline.excalidraw.svg): how a Thumbnail is picked, downloaded, resized and stored once per Item, in its User's folder, and how the API signs Thumbnails as 1-hour links: the Library's in one call for `GET /items`, one Item's for `GET /items/:itemId`
@@ -37,7 +37,7 @@ Each file stands on its own — start with whichever is relevant, or read [Archi
 - [Sign-in sequence](./diagrams/sign-in-sequence.excalidraw.svg): Google sign-in through Better Auth on the API, the sign-in decision, the shared Session cookie and how protected routes answer 401 or 403
 - [Waitlist signup](./diagrams/waitlist-signup.excalidraw.svg): how the waitlist route stores a Waitlist Entry and sends the Welcome email after the response
 
-Embedding (issues #330 and #331) isn't drawn yet: System context lacks Cloudflare Workers AI, which the embedding worker and the API both call, Database ER lacks `item_embeddings`, and Worker job routing and the Save-an-Item sequence lack the Item embedding queue and its worker. Until they're redrawn, [Queue → Embedding](./queue.md#embedding) and [Database → Embeddings](./database.md#embeddings) describe them.
+Embedding and search by meaning have no diagram of their own: System context, Database ER, Worker job routing and the Save-an-Item sequence show where they fit. [Queue → Embedding](./queue.md#embedding) describes what is embedded, and [`POST /items/search`](./api.md#post-itemssearch) how a search finds Items.
 
 Every diagram in `docs/diagrams/` follows these conventions:
 
