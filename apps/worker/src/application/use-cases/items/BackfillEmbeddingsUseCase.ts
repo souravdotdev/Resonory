@@ -8,6 +8,11 @@ import type { IEmbeddingRepository } from "@/domain/repositories/IEmbeddingRepos
 /** How many Items are read at a time: only their ids, never their words. */
 export const ITEMS_PER_BATCH = 500;
 
+export interface BackfillEmbeddingsInput {
+  /** The most Items to queue in this run; without one, all of them. */
+  limit?: number;
+}
+
 /**
  * Queues the embedding of every Item that should have Embeddings and doesn't:
  * those saved before there were any, those whose job ran out of attempts, and
@@ -17,7 +22,9 @@ export const ITEMS_PER_BATCH = 500;
  * found, and one whose job isn't finished is counted apart, never piling up jobs
  * (at most one more, after a job that's running now).
  * Without a provider configured it reads and queues nothing, since every job
- * would do nothing. The first error stops it, as the next Item would meet it too.
+ * would do nothing. A `limit` keeps one run from using up the provider's daily
+ * allowance, which search by meaning shares; a later run goes on with the rest,
+ * and an Item that already had a job uses up none of it. The first error stops it, as the next Item would meet it too.
  */
 @injectable()
 export class BackfillEmbeddingsUseCase {
@@ -30,7 +37,7 @@ export class BackfillEmbeddingsUseCase {
     private readonly embedder: IEmbedder | null = null,
   ) {}
 
-  async execute(): Promise<BackfillEmbeddingsResult> {
+  async execute({ limit }: BackfillEmbeddingsInput = {}): Promise<BackfillEmbeddingsResult> {
     if (!this.embedder) return { outcome: "unconfigured" };
 
     const counts = { queued: 0, alreadyQueued: 0 };
@@ -42,6 +49,7 @@ export class BackfillEmbeddingsUseCase {
         for (const item of batch) {
           const added = await this.queue.enqueueEmbedItem(item);
           counts[added ? "queued" : "alreadyQueued"] += 1;
+          if (counts.queued === limit) return { outcome: "limited", ...counts };
         }
         after = batch.at(-1)!.itemId;
       }

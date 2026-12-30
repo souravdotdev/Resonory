@@ -243,7 +243,7 @@ apps/worker/src/
                         its `failed` handler (the final failure only logs)
     itemEmbeddingWorker.ts   createItemEmbeddingWorker (the BullMQ Worker on the Item embedding queue) and
                         its `failed` handler (the final failure only logs)
-    backfillEmbeddings.ts    backfillEmbeddings, what the backfill command runs and logs
+    backfillEmbeddings.ts    backfillEmbeddings, what the backfill command runs and logs, and its options
     workerOptions.ts         workerOptions, the BullMQ `Worker` options every factory builds from `WorkerLimits`
     onJobFailed.ts           handleFailedJob, the `failed` handler skeleton every worker shares (logging, final-failure detection)
     processors/         processItem.processor.ts, processItemFailed.processor.ts,

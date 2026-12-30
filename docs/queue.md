@@ -221,9 +221,20 @@ It only queues: the embedding worker makes the Embeddings, so that has to be run
 **When to run it:**
 
 - **Once, after search by meaning is first deployed.** Items saved before it have no Embeddings. Run the migration, then deploy the embedding worker with its settings, then run this. The worker has to be the version that embeds passages: an Item embedded without them already counts as done.
-- **After the provider's daily allowance ran out, or an outage.** Embed Item jobs give up after three attempts, within about two minutes. On Cloudflare's free plan calls fail until 00:00 UTC once the day's allowance is used, so run this after that. The allowance is about 9.3 million tokens, roughly 5,800 typical articles: with more than a day's worth saved, run it again each day until it queues nothing.
+- **After the provider's daily allowance ran out, or an outage.** Embed Item jobs give up after three attempts, within about two minutes. On Cloudflare's free plan calls fail until 00:00 UTC once the day's allowance is used, so run this after that. The allowance is about 9.3 million tokens, roughly 5,800 typical articles: with more than a day's worth saved, run it with a limit (below), once a day, until it queues nothing.
 - **After Redis lost its data, or an Item's embedding couldn't be queued** (`event: "embed_item_enqueue_failed"` in the processing worker's log).
 - **After changing the model**, once the workers run with the new one.
+
+**Holding it back: `--limit`.** Search by meaning uses the same Cloudflare account and the same daily allowance. A backfill that uses it all up leaves the User with word search only until 00:00 UTC, and stops newly saved Items from being embedded. `--limit` is the most Items one run queues:
+
+```bash
+pnpm --filter worker start:backfill-embeddings --limit 2500
+```
+
+- An Item that already had an unfinished job uses up none of the limit. Without `--limit` it queues every Item.
+- About half a day's allowance is a safe start, which leaves the rest for searches and new saves: 2,500 Items if most are typical articles, 300 if most run to 10,000 words, 150 if most are at the 100,000-character limit (estimates for English text). Cloudflare's dashboard shows what a run really used.
+- Run it once a day, after 00:00 UTC. A second run the same day adds its Items on top.
+- On a paid plan there is no such stop, so no limit is needed.
 
 **Which Items.** Every User's Ready Items with a title, a description or Text that isn't blank, and no Embedding from the current model (`IEmbeddingRepository.findUnembedded`). Processing and Failed Items are skipped. What counts as blank is the same as in `embeddingInputs`, so an Item the worker would find empty is never queued. `BackfillEmbeddingsUseCase` reads 500 Items at a time (`ITEMS_PER_BATCH`), in id order from the last one it saw, and reads only ids: the words are never loaded.
 
@@ -231,8 +242,8 @@ It only queues: the embedding worker makes the Embeddings, so that has to be run
 
 **What it says.** It logs two counts and no ids or words: `queued`, and `alreadyQueued` for the Items that still had an unfinished job, whether or not one more follows it. Then it exits:
 
-- `0` when it looked at every Item, or when embedding isn't configured: it says so, and reads and queues nothing.
-- `1` when Postgres or Redis failed. It stops at the first error and logs its name with the counts so far. Run it again for the rest. It has a Redis connection of its own that gives up after a few tries (`infrastructure/queue/failFastRedis.ts`), since the workers' one waits for ever. With only one of the `EMBEDDING_*` settings it refuses to start, and exits `1` too.
+- `0` when it looked at every Item, when it reached its `--limit` (it says so, and there may be more), or when embedding isn't configured: it says so, and reads and queues nothing.
+- `1` when Postgres or Redis failed. It stops at the first error and logs its name with the counts so far. Run it again for the rest. It has a Redis connection of its own that gives up after a few tries (`infrastructure/queue/failFastRedis.ts`), since the workers' one waits for ever. With only one of the `EMBEDDING_*` settings it refuses to start, and exits `1` too, as it does for an option it doesn't know or a `--limit` that isn't a positive whole number.
 
 **Redoing development Items embedded before passages existed.** An Item embedded between #330 and #333 has an Embedding of its title and description but none of its Text, and the backfill takes it for done. Only development databases can hold any. Delete those Items' Embeddings, then run the backfill. This touches nothing but `item_embeddings`, and leaves Items that have their passages alone:
 

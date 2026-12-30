@@ -37,8 +37,8 @@ function setup(unembedded: ItemRef[], { unfinished = [] as ItemRef[] } = {}) {
       return true;
     }),
   } satisfies IQueueProvider;
-  const backfill = (embedder: IEmbedder | null = EMBEDDER) =>
-    new BackfillEmbeddingsUseCase(embeddings, queue, embedder).execute();
+  const backfill = (embedder: IEmbedder | null = EMBEDDER, limit?: number) =>
+    new BackfillEmbeddingsUseCase(embeddings, queue, embedder).execute({ limit });
   return { embeddings, queue, jobs, backfill };
 }
 
@@ -79,6 +79,21 @@ describe("BackfillEmbeddingsUseCase", () => {
     expect(await backfill()).toEqual({ outcome: "finished", queued: 2, alreadyQueued: 1 });
     expect(await backfill()).toEqual({ outcome: "finished", queued: 0, alreadyQueued: 3 });
     expect(jobs.size).toBe(3);
+  });
+
+  it("stops once it has queued as many Items as its limit, and a later run goes on", async () => {
+    const { queue, jobs, backfill } = setup(refs(5), { unfinished: [refOf(1)] });
+
+    // An Item that already had a job uses up none of the limit.
+    expect(await backfill(EMBEDDER, 2)).toEqual({
+      outcome: "limited",
+      queued: 2,
+      alreadyQueued: 1,
+    });
+    expect(queue.enqueueEmbedItem.mock.calls).toEqual([[refOf(1)], [refOf(2)], [refOf(3)]]);
+
+    expect(await backfill(EMBEDDER, 10)).toMatchObject({ outcome: "finished", queued: 2 });
+    expect(jobs.size).toBe(5);
   });
 
   it("reads and queues nothing when embedding isn't configured", async () => {
