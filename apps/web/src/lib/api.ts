@@ -12,10 +12,13 @@ import {
   ItemTagsResponseSchema,
   ListItemsResponseSchema,
   ListTagsResponseSchema,
+  SearchItemsResponseSchema,
   type ItemDetail,
   type ItemTagsResponse,
   type ListItemsResponse,
   type ListTagsResponse,
+  type SearchItemsInput,
+  type SearchItemsResponse,
 } from "@resonory/shared/schemas/items";
 import { z } from "zod";
 import { env } from "../env";
@@ -59,6 +62,28 @@ export async function fetchItems(): Promise<ListItemsResponse> {
 
   if (!res.ok) throw await toApiError(res, "Failed to load items");
   return ListItemsResponseSchema.parse(await res.json());
+}
+
+/**
+ * The ids of the User's Items closest in meaning to a search, closest first: `POST /items/search`. The search
+ * goes in the body, so what a User looks for stays out of addresses. `signal` cancels the request, which then
+ * throws. Throws if the response breaks the contract; an `unauthorized` error means the Session has ended.
+ */
+export async function searchItems(
+  query: string,
+  signal: AbortSignal,
+): Promise<SearchItemsResponse> {
+  const res = await fetch(`${API_URL}/items/search`, {
+    method: "POST",
+    // The API knows the User from the Session cookie (ADR 0003).
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ query } satisfies SearchItemsInput),
+    signal,
+  });
+
+  if (!res.ok) throw await toApiError(res, "Failed to search the Library by meaning");
+  return SearchItemsResponseSchema.parse(await res.json());
 }
 
 /** One of the User's Items with its Text, which no card carries. Throws if the response breaks the contract. */
