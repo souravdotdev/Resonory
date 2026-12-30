@@ -8,9 +8,9 @@ export const ITEM_MENU_ATTRIBUTE = "data-item-menu";
 export const ITEM_LINK_ATTRIBUTE = "data-item-link";
 
 /**
- * The Item whose card follows `itemId` in the Library's order (newest first), else the one before it; null
+ * The Item whose card follows `itemId` in the order the grid shows them, else the one before it; null
  * when no other card is shown. The order is the list's, not the page's: with several columns the card below
- * is not the next Item. `items` is the whole Library and `shown` what the search and Tag filter leave of it,
+ * is not the next Item. `items` is the whole Library in that order and `shown` what the search and Tag filter leave of it,
  * so an Item they hide (deleted from its view) has a neighbour too: the nearest one that is shown.
  */
 export function neighbourIn(items: ItemCard[], shown: ItemCard[], itemId: string): string | null {

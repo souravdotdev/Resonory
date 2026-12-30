@@ -17,6 +17,9 @@ export function clearLabel(searching: boolean, filtered: boolean): string {
  * search and a filter are both on, and a quiet "Show all" / "Clear search" / "Clear" when anything is on.
  * `trailing` is whatever sits at the row's right (the narrow screens' Tags button).
  *
+ * While `pending` (search by meaning may still find some) with none to count yet, the count is left empty:
+ * "0 Items" would be announced a moment before Items appear.
+ *
  * With no results the row stays, so the count and `trailing` stay on screen, but the title, "in <filter>"
  * and the clear control give way to `NoMatches`, which holds the heading and the one way back.
  */
@@ -24,12 +27,14 @@ export function LibraryHeading({
   query,
   filter,
   count,
+  pending,
   onClear,
   trailing,
 }: {
   query: string;
   filter: string | null;
   count: number;
+  pending: boolean;
   onClear: () => void;
   trailing?: React.ReactNode;
 }) {
@@ -46,8 +51,8 @@ export function LibraryHeading({
           {title}
         </h1>
       )}
-      <p role="status" aria-live="polite" className="text-[13px] leading-5 text-text-muted">
-        {itemCount(count)}
+      <p role="status" aria-live="polite" className="min-h-5 text-[13px] leading-5 text-text-muted">
+        {pending && !hasResults ? "" : itemCount(count)}
       </p>
       {hasResults && searching && filter !== null && (
         <p className="text-[14px] leading-5 text-text-secondary">in {filter}</p>
@@ -66,15 +71,18 @@ export function LibraryHeading({
 
 /**
  * The centred empty state for a view nothing matches: what didn't match, and the way back ("Clear search"
- * while searching, otherwise "Show all").
+ * while searching, otherwise "Show all"). While `pending`, search by meaning may still find some, so it only
+ * says "Searching…", quietly, where "Nothing here." would be. One `h1` for both, so focus on it stays.
  */
 export function NoMatches({
   query,
   filter,
+  pending,
   onClear,
 }: {
   query: string;
   filter: string | null;
+  pending: boolean;
   onClear: () => void;
 }) {
   const searching = query !== "";
@@ -85,14 +93,22 @@ export function NoMatches({
     <section className="m-auto flex w-full max-w-[400px] flex-col items-center gap-3 py-16 text-center">
       <h1
         tabIndex={-1}
-        className="text-[32px] leading-[38px] font-[525] text-text-heading outline-none"
+        className={
+          pending
+            ? "text-[15px] leading-6 text-text-secondary outline-none"
+            : "text-[32px] leading-[38px] font-[525] text-text-heading outline-none"
+        }
       >
-        Nothing here.
+        {pending ? "Searching…" : "Nothing here."}
       </h1>
-      <p className="text-[15px] leading-6 text-text-secondary">{sentence}</p>
-      <Button variant="quiet" className="mt-3" onClick={onClear}>
-        {clearLabel(searching, false)}
-      </Button>
+      {!pending && (
+        <>
+          <p className="text-[15px] leading-6 text-text-secondary">{sentence}</p>
+          <Button variant="quiet" className="mt-3" onClick={onClear}>
+            {clearLabel(searching, false)}
+          </Button>
+        </>
+      )}
     </section>
   );
 }

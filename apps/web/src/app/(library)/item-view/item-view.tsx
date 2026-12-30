@@ -38,7 +38,7 @@ export function ItemView({
   onDeleted,
 }: {
   item: ItemCard;
-  /** The whole Library, in its order. */
+  /** The whole Library, in the order the grid shows it. */
   items: ItemCard[];
   /** What the search and Tag filter leave of it. */
   shown: ItemCard[];

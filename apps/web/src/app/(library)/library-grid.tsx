@@ -31,7 +31,7 @@ function useWidth(ref: React.RefObject<HTMLElement | null>): number | null {
 }
 
 /**
- * The Items, newest first, as a masonry: as many columns as fit, each Item in the shortest column. Nothing
+ * The Items, in the order given, as a masonry: as many columns as fit, each Item in the shortest column. Nothing
  * is drawn until the width is known, so the cards' rise never runs on a one-column guess that then reflows.
  */
 export function LibraryGrid({
@@ -45,10 +45,12 @@ export function LibraryGrid({
   const width = useWidth(ref);
   // The rise is for the first draw. When a card goes (a delete) or changes (its Item's view loaded it again)
   // the cards are dealt again and some change column, which remounts them: they must stay where they are, not
-  // rise in a second time. A search or a filter draws a new grid.
+  // rise in a second time. Items added after them (found by meaning) change nothing about the first ones, which
+  // finish their rise; the added ones are simply there. A search or a filter draws a new grid.
   const [firstItems] = useState(items);
   const rising =
-    items.length === firstItems.length && items.every((item, index) => item === firstItems[index]);
+    items.length >= firstItems.length && firstItems.every((item, index) => item === items[index]);
+  const riseCount = rising ? Math.min(RISE_COUNT, firstItems.length) : 0;
   const columns = columnCountFor(width ?? 0);
   const stacks = useMemo(
     () => (width === null ? [] : placeInColumns(items, columns, columnWidthFor(width, columns))),
@@ -66,7 +68,7 @@ export function LibraryGrid({
               <ItemCardView
                 key={item.id}
                 item={item}
-                rise={rising && index < RISE_COUNT ? index : undefined}
+                rise={index < riseCount ? index : undefined}
                 onDeleted={onDeleted}
               />
             );

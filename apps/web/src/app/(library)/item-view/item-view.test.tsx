@@ -22,6 +22,8 @@ const fetchItems = vi.fn();
 vi.mock("@/lib/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api")>()),
   fetchItems: () => fetchItems(),
+  // Search by meaning has tests of its own (search-by-meaning.test.tsx); here it finds nothing.
+  searchItems: () => Promise.resolve({ itemIds: [] }),
   // The Text has tests of its own (item-text.test.tsx); here it never arrives.
   fetchItem: () => new Promise(() => {}),
 }));

@@ -21,7 +21,7 @@ const ANNOUNCE_AFTER_MOVE_MS = 100;
 
 /**
  * A Library that has Items: the search in the header, the Tag rail, the heading row and the masonry (or
- * "Nothing here." when the search and filter leave none). The heading row stays either way, so the count
+ * "Searching…", then "Nothing here.", when the search and filter leave none). The heading row stays either way, so the count
  * is announced when it falls to 0 and the narrow screens' Tags button stays reachable. The Item view opens
  * over it for `openItem` and moves through the Items the search and filter show, going on to the next by itself
  * when the Tag they are filtered by is taken off; an Item deleted there leaves the same way as one deleted from
@@ -70,19 +70,29 @@ export function LibraryContent({
   };
 
   // The card goes at once (not batched), so focus can move to what is left before the User tabs anywhere. The
-  // neighbour is picked from the list, in Library order, not from the page, where the columns interleave. A
+  // neighbour is picked from the list, in the grid's order, not from the page, where the columns interleave. A
   // view opened while the delete was still running keeps the focus it has.
   function handleDeleted(itemId: string) {
-    const neighbour = neighbourIn(items, view.shown, itemId);
+    const neighbour = neighbourIn(view.ordered, view.shown, itemId);
     flushSync(() => onDeleted(itemId));
     if (!isDialogOpen()) focusAfterRemoval(neighbour);
   }
 
   // A Tag change is answered some time after the press, so what the Library shows is read when it is.
   const openItemId = openItem?.id;
-  const latest = useRef({ items, shown: view.shown, filter: view.filter, openItemId });
+  const latest = useRef({
+    ordered: view.ordered,
+    shown: view.shown,
+    filter: view.filter,
+    openItemId,
+  });
   useLayoutEffect(() => {
-    latest.current = { items, shown: view.shown, filter: view.filter, openItemId };
+    latest.current = {
+      ordered: view.ordered,
+      shown: view.shown,
+      filter: view.filter,
+      openItemId,
+    };
   });
 
   // What has become of a Tag change, for screen readers. It is kept here, as the view may move on or close with
@@ -101,12 +111,12 @@ export function LibraryContent({
   // view goes on to its neighbour, or closes when none is left.
   async function takeOff(itemId: string, tag: ItemCardTag) {
     const done = await tagChanges.takeOff(itemId, tag);
-    const { items, shown, filter, openItemId } = latest.current;
+    const { ordered, shown, filter, openItemId } = latest.current;
     // Once the User has left the Item, its Tags are no longer what they are being told about.
     if (!done || openItemId !== itemId) return done;
     const taken = `${tag.name} taken off`;
     if (filter.kind === "tag" && filter.name === tag.name) {
-      moveOnFrom(itemId, neighbourIn(items, shown, itemId));
+      moveOnFrom(itemId, neighbourIn(ordered, shown, itemId));
       window.setTimeout(() => announce(taken), ANNOUNCE_AFTER_MOVE_MS);
     } else {
       announce(taken);
@@ -130,6 +140,7 @@ export function LibraryContent({
             query={view.searching ? query : ""}
             filter={view.filterName}
             count={view.shown.length}
+            pending={view.pending}
             trailing={<TagsButton open={panelOpen} onToggle={() => setPanelOpen(!panelOpen)} />}
             onClear={view.clearAll}
           />
@@ -138,6 +149,7 @@ export function LibraryContent({
             <NoMatches
               query={query}
               filter={view.filterName}
+              pending={view.pending}
               onClear={view.searching ? view.clearSearch : view.showAll}
             />
           ) : (
@@ -149,7 +161,7 @@ export function LibraryContent({
       {openItem && (
         <ItemView
           item={openItem}
-          items={items}
+          items={view.ordered}
           shown={view.shown}
           tagChanges={{ ...tagChanges, add, takeOff }}
           announcerId={announcerId}
