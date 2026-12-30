@@ -1,6 +1,6 @@
 # Exhausted jobs stay in BullMQ's failed set, with no dead letter queue
 
-A Process Item or Tag Item job that runs out of attempts stays in BullMQ's failed set (kept to the last 5000, `removeOnFail`), and what a User sees is the Item's own state: a Process Item job's last failure marks its Item Failed, and a Tag Item job's final failure only logs, leaving the Item Ready without AI Tags. Resonory does not move exhausted jobs to a separate dead letter queue or table. The failed set already holds each job with its data and its failure reason, and the Item's status already says what happened, so a second place to look would add a thing to run and monitor without a way to use it yet.
+A Process Item, Tag Item or Embed Item job that runs out of attempts stays in BullMQ's failed set (kept to the last 5000, `removeOnFail`), and what a User sees is the Item's own state: a Process Item job's last failure marks its Item Failed, and a Tag Item or Embed Item job's final failure only logs, leaving the Item Ready without AI Tags or new Embeddings. Resonory does not move exhausted jobs to a separate dead letter queue or table. The failed set already holds each job with its data and its failure reason, and the Item's status already says what happened, so a second place to look would add a thing to run and monitor without a way to use it yet.
 
 ## Considered Options
 
