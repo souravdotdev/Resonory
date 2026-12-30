@@ -13,7 +13,7 @@ Every request and response between `apps/web` and `apps/api` is defined once, as
 - `@resonory/shared/schemas/common`: shared shapes, such as the error envelope (`ErrorResponseSchema`).
 - `@resonory/shared/schemas/auth`: the signed-in User (`MeResponseSchema`).
 - `@resonory/shared/schemas/items`: Item shapes, such as the create-Item input (`CreateItemSchema`), the Item card (`ItemCardSchema`), the Library's response (`ListItemsResponseSchema`), the one-Item params and response (`GetItemParamsSchema`, `ItemDetailSchema`: the card plus `text`), the delete-Item params (`DeleteItemParamsSchema`) and the Tag requests and responses (`ItemTagParamsSchema`, `TagItemSchema`, `UntagItemParamsSchema`, `ItemTagsResponseSchema`, `ListTagsResponseSchema`).
-- `@resonory/shared/schemas/queue`: not HTTP, but the API ↔ worker contract: the Item processing and Item tagging queue names, the job names and their payloads (see [Queue](./queue.md)).
+- `@resonory/shared/schemas/queue`: not HTTP, but the API ↔ worker contract: the Item processing, Item tagging and Item embedding queue names, the job names and their payloads (see [Queue](./queue.md)).
 
 Naming: zod schemas end in `Schema` and their inferred TypeScript types drop the suffix (for example `CreateItemSchema` / `CreateItemInput`, `ItemCardSchema` / `ItemCard`). A plain `Item` is always the domain entity in `apps/api/src/domain/entities`, never a wire shape.
 

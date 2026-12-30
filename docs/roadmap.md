@@ -19,7 +19,8 @@ Target: about 8–10 weeks from December 2026.
 | Connect the extension without creating an API key by hand  | Not built                                   |
 | Chrome Web Store listing                                   | Not built                                   |
 | Item view                                                  | Built                                       |
-| Embeddings and search by meaning                           | Not built                                   |
+| Embeddings of Items' titles and descriptions               | Built ([Queue](./queue.md#embedding))       |
+| Embeddings of Items' Text, and search by meaning           | Not built                                   |
 | Related Items, on the Item view and right after saving     | Not built                                   |
 | Billing and a capped free tier (cap and price undecided)   | Not built                                   |
 | User deletion with its permanent purge                     | Not built                                   |

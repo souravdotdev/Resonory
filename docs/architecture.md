@@ -17,12 +17,12 @@ apps/
               src/interface/       Fastify routes, controllers and middleware
               src/infrastructure/  adapters: Better Auth, Drizzle repositories, row mappers
               src/di/              tokens.ts and container.ts (the InversifyJS container)
-  worker/   Background-job processes (one per queue: Item processing, Item tagging), the same layers as the API
+  worker/   Background-job processes (one per queue: Item processing, Item tagging, Item embedding), the same layers as the API
               src/domain/          the Item entity, the Item repository port, the URL rules
-              src/application/     ProcessItemUseCase, FailItemUseCase, SweepStuckItemsUseCase, TagItemUseCase
-              src/interface/       itemProcessingWorker.ts, itemTaggingWorker.ts (a BullMQ Worker and its failed handler each), processors/
+              src/application/     ProcessItemUseCase, FailItemUseCase, SweepStuckItemsUseCase, TagItemUseCase, EmbedItemUseCase
+              src/interface/       itemProcessingWorker.ts, itemTaggingWorker.ts, itemEmbeddingWorker.ts (a BullMQ Worker and its failed handler each), processors/
               src/infrastructure/  adapters: the Drizzle database and Item repository
-              src/di/              tokens.ts (WORKER_TOKENS), commonBindings.ts, processingContainer.ts, taggingContainer.ts
+              src/di/              tokens.ts (WORKER_TOKENS), commonBindings.ts, processingContainer.ts, taggingContainer.ts, embeddingContainer.ts
   extension/ WXT Chrome MV3 extension: a toolbar click captures the page (and a YouTube video's
               captions) and saves it with POST /items and the User's API key (see docs/extension.md)
   waitlist/ Next.js waitlist home page and POST /api/waitlist, organised by feature (ADR 0005):
@@ -81,13 +81,13 @@ That's fine for anything bundler-based — but plain `node` cannot execute raw T
 
 **Backend API** (`apps/api`): Fastify, `@fastify/cors`, `@fastify/helmet`, `@fastify/rate-limit`, Zod (validation via `fastify-type-provider-zod`), Better Auth, `tsx` (dev runtime), `tsup` (build)
 
-**Worker** (`apps/worker`): BullMQ (two workers, consuming the Item processing and Item tagging queues), InversifyJS + `reflect-metadata`, `tsx` (dev runtime), `tsup` (build)
+**Worker** (`apps/worker`): BullMQ (three workers, consuming the Item processing, Item tagging and Item embedding queues), InversifyJS + `reflect-metadata`, `tsx` (dev runtime), `tsup` (build)
 
 **Browser extension** (`apps/extension`): [WXT](https://wxt.dev) (Chrome Manifest V3, file-based entrypoints, hot-reloading dev server)
 
-**Dependency injection** (`apps/api`, `apps/worker`): InversifyJS + `reflect-metadata`, one container in the API (`src/di/container.ts`) and one per worker process in the worker (`src/di/processingContainer.ts`, `src/di/taggingContainer.ts`) — see [Clean Architecture](./clean-architecture.md)
+**Dependency injection** (`apps/api`, `apps/worker`): InversifyJS + `reflect-metadata`, one container in the API (`src/di/container.ts`) and one per worker process in the worker (`src/di/processingContainer.ts`, `src/di/taggingContainer.ts`, `src/di/embeddingContainer.ts`) — see [Clean Architecture](./clean-architecture.md)
 
-**Database** (schema and migrations in `packages/db`, queries in `apps/api`'s infrastructure layer): Drizzle ORM, drizzle-kit (migrations/studio CLI), `postgres` (postgres.js driver), PostgreSQL 17 (Docker)
+**Database** (schema and migrations in `packages/db`, queries in `apps/api`'s infrastructure layer): Drizzle ORM, drizzle-kit (migrations/studio CLI), `postgres` (postgres.js driver), PostgreSQL 17 with pgvector (Docker)
 
 **Redis** (connection in `packages/db`): ioredis, Redis 7 (Docker, `maxmemory-policy noeviction`, see [Queue](./queue.md#redis-must-never-evict-keys)); today it backs the API's rate-limit store
 

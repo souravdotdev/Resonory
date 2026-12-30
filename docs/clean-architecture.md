@@ -147,25 +147,28 @@ Don't create empty layer folders ahead of time. A folder appears with its first 
 
 ## The worker
 
-`apps/worker` has the API's tooling: its own `WORKER_TOKENS` (`src/di/tokens.ts`) and one container per worker (`createProcessingContainer()` in `src/di/processingContainer.ts`, `createTaggingContainer()` in `src/di/taggingContainer.ts`, over the shared `src/di/commonBindings.ts`), `reflect-metadata` loaded first in each entry point (`itemProcessing.ts`, `itemTagging.ts`), `experimentalDecorators` and the `@/` alias in its `tsconfig.json` (mirrored in `vitest.config.ts`), tests in `tests/unit/` (and Postgres-backed ones in `tests/integration/`), and the same lint guard in its `eslint.config.js` (Drizzle, BullMQ, Postgres, Redis, htmlparser2, linkedom, Readability, sharp, the AWS SDK (`@aws-sdk/*`), `openai` and `@resonory/db` are refused in `src/domain/` and `src/application/`). It fills in the same four layers; only the front door differs: a job arrives instead of an HTTP request, and a processor replaces the controller.
+`apps/worker` has the API's tooling: its own `WORKER_TOKENS` (`src/di/tokens.ts`) and one container per worker (`createProcessingContainer()` in `src/di/processingContainer.ts`, `createTaggingContainer()` in `src/di/taggingContainer.ts`, `createEmbeddingContainer()` in `src/di/embeddingContainer.ts`, over the shared `src/di/commonBindings.ts`), `reflect-metadata` loaded first in each entry point (`itemProcessing.ts`, `itemTagging.ts`, `itemEmbedding.ts`), `experimentalDecorators` and the `@/` alias in its `tsconfig.json` (mirrored in `vitest.config.ts`), tests in `tests/unit/` (and Postgres-backed ones in `tests/integration/`), and the same lint guard in its `eslint.config.js` (Drizzle, BullMQ, Postgres, Redis, htmlparser2, linkedom, Readability, sharp, the AWS SDK (`@aws-sdk/*`), `openai` and `@resonory/db` are refused in `src/domain/` and `src/application/`). It fills in the same four layers; only the front door differs: a job arrives instead of an HTTP request, and a processor replaces the controller.
 
 ```
 apps/worker/src/
   itemProcessing.ts     the processing worker's entry point: reflect-metadata first; createProcessingContainer(), then startWorker with createItemProcessingWorker
   itemTagging.ts        the tagging worker's entry point: reflect-metadata first; createTaggingContainer(), then startWorker with createItemTaggingWorker
-  startWorker.ts        the boot and shutdown both entry points share: ping Redis, start the worker, close worker, extras, Redis on SIGINT/SIGTERM
+  itemEmbedding.ts      the embedding worker's entry point: reflect-metadata first; createEmbeddingContainer(), then startWorker with createItemEmbeddingWorker
+  startWorker.ts        the boot and shutdown every entry point shares: ping Redis, start the worker, close worker, extras, Redis on SIGINT/SIGTERM
   di/                   tokens.ts (WORKER_TOKENS), commonBindings.ts (logger, Redis, repositories),
-                        processingContainer.ts, taggingContainer.ts
+                        processingContainer.ts, taggingContainer.ts, embeddingContainer.ts
   domain/
     entities/           Item.ts (the fields Processing needs; ItemRef; ItemMetadata; ItemPreview, the
                         type, metadata and Thumbnail key from an Item's own save; ReadyItem, what
                         Processing learned: the ItemPreview plus Text; TaggableItem, the excerpt AI
-                        tagging sends, and TAGGING_TEXT_LENGTH, how much Text it holds; Item types
-                        and statuses),
+                        tagging sends, and TAGGING_TEXT_LENGTH, how much Text it holds; EmbeddableItem,
+                        the words that are embedded; Item types and statuses),
+                        Embedding.ts (EmbeddingInput, a text and its position; Embedding, its vector),
                         PageHead.ts (a page head's extracted tags)
-    repositories/       IItemRepository.ts (findById, findTaggable, markReady (false when the Item
-                        is gone), markFailed),
-                        ITagRepository.ts (listNames, listRejectedNames, applyAsAi)
+    repositories/       IItemRepository.ts (findById, findTaggable, findEmbeddable, markReady (false when
+                        the Item is gone), markFailed),
+                        ITagRepository.ts (listNames, listRejectedNames, applyAsAi),
+                        IEmbeddingRepository.ts (replaceForItem: false when the Item is gone)
     providers/          IUrlFetcher.ts (fetchPage → FetchedPage: html | file | unsuccessful),
                         IJsonFetcher.ts (fetchJson), IOEmbedProvider.ts (fetchOEmbed),
                         IImageFetcher.ts (fetchImage), IThumbnailResizer.ts (toCardThumbnail),
@@ -174,7 +177,8 @@ apps/worker/src/
                         already-rendered content (issue #143/#145) skips the fetch but not this step),
                         ITextExtractor.ts (extractText: an already-captured page's HTML → its
                         main-content text, or null), ITagSuggester.ts (suggestTags: the model's raw
-                        Tag names for an Item), IQueueProvider.ts (enqueueTagItem)
+                        Tag names for an Item), IEmbedder.ts (embed: one vector per text), IQueueProvider.ts
+                        (enqueueTagItem, enqueueEmbedItem)
     rules/              thumbnailCandidates.ts (which images, in which order), thumbnailImage.ts
                         (the one list of accepted image formats), magicBytes.ts (file signatures, shared
                         with itemTypeFromMagicBytes.ts), thumbnailKey.ts,
@@ -186,10 +190,12 @@ apps/worker/src/
                         oEmbed.ts (which endpoint to ask, oEmbed types), pageMetadata.ts,
                         parsedUrl.ts, collapseWhitespace.ts, itemText.ts (an Item's Text: normalised,
                         capped), failedItemType.ts (the Item type a Failed Item keeps: its own, or a Link), tagName.ts and tagLimits.ts (copies of the API's), aiTagNames.ts
-                        (cleans the model's answer) (pure functions)
+                        (cleans the model's answer), embeddingInputs.ts (what to embed for an Item, by position)
+                        (pure functions)
   application/
-    use-cases/items/    ProcessItemUseCase, FailItemUseCase, SweepStuckItemsUseCase, TagItemUseCase
-    dto/items/          ProcessItemResult.ts, FailItemResult.ts, SweepStuckItemsResult.ts, TagItemResult.ts
+    use-cases/items/    ProcessItemUseCase, FailItemUseCase, SweepStuckItemsUseCase, TagItemUseCase, EmbedItemUseCase
+    dto/items/          ProcessItemResult.ts, FailItemResult.ts, SweepStuckItemsResult.ts, TagItemResult.ts,
+                        EmbedItemResult.ts
   infrastructure/
     database/           Database.ts, db.ts
     http/               SafeUrlFetcher.ts, publicAddress.ts (the guarded fetch), readBody.ts (bounded body
@@ -205,8 +211,10 @@ apps/worker/src/
     storage/            S3ThumbnailStore.ts, s3StorageEnv.ts (the optional S3_* settings, all or
                         none; unset, no store is bound)
     repositories/       DrizzleItemRepository.ts, DrizzleTagRepository.ts (applyAsAi: Item lock, then
-                        User lock, one transaction), ownedBy.ts (the Item-scoped `where` both share)
-    queue/              BullMqQueueProvider.ts, itemTaggingQueue.ts (the Item tagging queue, produced onto)
+                        User lock, one transaction), DrizzleEmbeddingRepository.ts (replaceForItem: Item lock,
+                        one transaction), ownedBy.ts (the Item-scoped `where` they share)
+    queue/              BullMqQueueProvider.ts, itemTaggingQueue.ts and itemEmbeddingQueue.ts (the queues
+                        produced onto),
                         workerLimitsEnv.ts (WorkerLimits, and workerLimitsEnv: each queue's
                         <PREFIX>_CONCURRENCY / _RATE_LIMIT_* / _LOCK_DURATION_MS; describeWorkerLimits,
                         the boot log field), itemProcessingQueue.ts (the Item processing queue, held to
@@ -215,17 +223,22 @@ apps/worker/src/
                         and scheduleStuckItemSweep), envSettings.ts (the positive-integer parsing both env
                         readers share)
     ai/                 OpenAiCompatibleTagSuggester.ts (the `openai` client, JSON mode), aiTaggingEnv.ts
-                        (the optional AI_TAGGING_* trio; no key, no suggester is bound)
+                        (the optional AI_TAGGING_* trio; no key, no suggester is bound),
+                        OpenAiCompatibleEmbedder.ts (the `openai` client, plain floats), embeddingEnv.ts
+                        (the optional EMBEDDING_* pair, both or neither; unset, no embedder is bound)
   interface/
     itemProcessingWorker.ts  createItemProcessingWorker (the BullMQ Worker on the Item processing queue) and
                         its `failed` handler (the final failure marks the Item Failed)
     itemTaggingWorker.ts     createItemTaggingWorker (the BullMQ Worker on the Item tagging queue) and
                         its `failed` handler (the final failure only logs)
-    workerOptions.ts         workerOptions, the BullMQ `Worker` options both factories build from `WorkerLimits`
-    onJobFailed.ts           handleFailedJob, the `failed` handler skeleton both workers share (logging, final-failure detection)
+    itemEmbeddingWorker.ts   createItemEmbeddingWorker (the BullMQ Worker on the Item embedding queue) and
+                        its `failed` handler (the final failure only logs)
+    workerOptions.ts         workerOptions, the BullMQ `Worker` options every factory builds from `WorkerLimits`
+    onJobFailed.ts           handleFailedJob, the `failed` handler skeleton every worker shares (logging, final-failure detection)
     processors/         processItem.processor.ts, processItemFailed.processor.ts,
                         sweepStuckItems.processor.ts (the repeating sweep job),
-                        tagItem.processor.ts, tagItemFailed.processor.ts (only logs: the Item stays Ready)
+                        tagItem.processor.ts, tagItemFailed.processor.ts (only logs: the Item stays Ready),
+                        embedItem.processor.ts, embedItemFailed.processor.ts (only logs, too)
 ```
 
 | Part           | In the API                    | In the worker                                                   |
@@ -236,11 +249,11 @@ apps/worker/src/
 | Tokens         | `TOKENS` in `apps/api/src/di` | the worker's own `WORKER_TOKENS` and container                  |
 | Queue names    | n/a                           | constants from a shared queue entry point, no typed-out strings |
 
-- **The API enqueues through a port.** `SaveItemUseCase` depends on `IQueueProvider` in the domain, and `BullMqQueueProvider` in infrastructure implements it. The port takes its own `ProcessItemRequest`; the adapter maps it to the shared job payload. The use case never imports `bullmq`; the lint guard blocks it. The worker enqueues the same way: `ProcessItemUseCase` queues AI tagging through its own `IQueueProvider` (`enqueueTagItem`), implemented by its own `BullMqQueueProvider`.
-- **One worker per queue.** `interface/itemProcessingWorker.ts` creates the BullMQ `Worker` for the Item processing queue and `interface/itemTaggingWorker.ts` the one for the Item tagging queue; each is started by its own entry point as its own process, with its own composition root. The Item tagging queue carries one job name, so its worker has no job-name switch. The Item processing queue also carries the repeating stuck-Item sweep job (`sweep-stuck-items`), so its worker switches on the job name (Process Item, sweep) and throws `UnrecoverableError` for a name it doesn't know. Each file also holds its worker's `failed` handler, which logs each failed attempt and, once BullMQ has no attempt left (`job.finishedOn` is set: the last retry, or a stall), runs that queue's final-failure step: `processItemFailed` for Processing (a use case like any processor, marking the Item Failed; the handler runs it for a Process Item job only, by the job's name, so a failed sweep job or an unknown job only logs), `tagItemFailed` for tagging (it only logs). A failure in one worker touches nothing the other owns (see [Items ADR 0005](./contexts/items/adr/0005-processing-and-ai-tagging-have-their-own-queues-and-worker-processes.md)).
-- **Each worker's limits come from its own environment prefix.** `infrastructure/queue/workerLimitsEnv.ts` reads `ITEM_PROCESSING_*` and `ITEM_TAGGING_*` once in the entry point, and the `interface/` factories take the plain `WorkerLimits` shape (a type-only import from `infrastructure/queue/workerLimitsEnv`). That import direction is allowed: `interface/` and `infrastructure/` are the same outer tier, and only the type crosses, so a factory never reads `process.env`.
+- **The API enqueues through a port.** `SaveItemUseCase` depends on `IQueueProvider` in the domain, and `BullMqQueueProvider` in infrastructure implements it. The port takes its own `ProcessItemRequest`; the adapter maps it to the shared job payload. The use case never imports `bullmq`; the lint guard blocks it. The worker enqueues the same way: `ProcessItemUseCase` queues AI tagging and embedding through its own `IQueueProvider` (`enqueueTagItem`, `enqueueEmbedItem`), implemented by its own `BullMqQueueProvider`.
+- **One worker per queue.** `interface/itemProcessingWorker.ts` creates the BullMQ `Worker` for the Item processing queue, `interface/itemTaggingWorker.ts` the one for the Item tagging queue and `interface/itemEmbeddingWorker.ts` the one for the Item embedding queue; each is started by its own entry point as its own process, with its own composition root. The Item tagging and Item embedding queues carry one job name each, so their workers have no job-name switch. The Item processing queue also carries the repeating stuck-Item sweep job (`sweep-stuck-items`), so its worker switches on the job name (Process Item, sweep) and throws `UnrecoverableError` for a name it doesn't know. Each file also holds its worker's `failed` handler, which logs each failed attempt and, once BullMQ has no attempt left (`job.finishedOn` is set: the last retry, or a stall), runs that queue's final-failure step: `processItemFailed` for Processing (a use case like any processor, marking the Item Failed; the handler runs it for a Process Item job only, by the job's name, so a failed sweep job or an unknown job only logs), `tagItemFailed` for tagging and `embedItemFailed` for embedding (they only log). A failure in one worker touches nothing another owns (see [Items ADR 0005](./contexts/items/adr/0005-processing-and-ai-tagging-have-their-own-queues-and-worker-processes.md)).
+- **Each worker's limits come from its own environment prefix.** `infrastructure/queue/workerLimitsEnv.ts` reads `ITEM_PROCESSING_*`, `ITEM_TAGGING_*` and `ITEM_EMBEDDING_*` once in the entry point, and the `interface/` factories take the plain `WorkerLimits` shape (a type-only import from `infrastructure/queue/workerLimitsEnv`). That import direction is allowed: `interface/` and `infrastructure/` are the same outer tier, and only the type crosses, so a factory never reads `process.env`.
 - **A processor is a thin controller.** It lives in `interface/processors/`. It parses `job.data` with the payload's zod schema (an invalid payload throws `UnrecoverableError`), maps it to the use case's input, and calls `container.get<XUseCase>(WORKER_TOKENS.XUseCase).execute(input)`. Errors from the use case pass through, so BullMQ retries.
-- **The worker has its own `di/tokens.ts` and one container per worker process.** The processing container (`di/processingContainer.ts`) builds the page fetcher, parsers, Process Item and Fail Item use cases and a producer onto the Item tagging queue, with no AI client; the tagging container (`di/taggingContainer.ts`) builds the database access, the Tag Item use case and the tag suggester, with no fetcher. What they share (logger, Redis, repositories) lives in `di/commonBindings.ts`, so each worker boots with only the dependencies it uses.
-- **Two test seams, as in the API.** The processor seam drives a worker factory (`createItemProcessingWorker`, `createItemTaggingWorker`) with fake jobs and a test container whose use case is a stand-in; use cases are tested with `new XUseCase(fake)`.
+- **The worker has its own `di/tokens.ts` and one container per worker process.** The processing container (`di/processingContainer.ts`) builds the page fetcher, parsers, Process Item and Fail Item use cases and a producer onto the Item tagging and Item embedding queues, with no AI client; the tagging container (`di/taggingContainer.ts`) builds the database access, the Tag Item use case and the tag suggester, and the embedding container (`di/embeddingContainer.ts`) the database access, the Embed Item use case and the embedder, with no fetcher. What they share (logger, Redis, repositories) lives in `di/commonBindings.ts`, so each worker boots with only the dependencies it uses.
+- **Two test seams, as in the API.** The processor seam drives a worker factory (`createItemProcessingWorker`, `createItemTaggingWorker`, `createItemEmbeddingWorker`) with fake jobs and a test container whose use case is a stand-in; use cases are tested with `new XUseCase(fake)`.
 
-Payload schemas and queue names go in `@resonory/shared/schemas/queue` (today `ITEM_PROCESSING_QUEUE`, `PROCESS_ITEM_JOB`, `ProcessItemJobSchema`, `ITEM_TAGGING_QUEUE`, `TAG_ITEM_JOB`, `TagItemJobSchema`, each queue's name beside the job it carries). See [Queue](./queue.md).
+Payload schemas and queue names go in `@resonory/shared/schemas/queue` (today `ITEM_PROCESSING_QUEUE`, `PROCESS_ITEM_JOB`, `ProcessItemJobSchema`, `ITEM_TAGGING_QUEUE`, `TAG_ITEM_JOB`, `TagItemJobSchema`, `ITEM_EMBEDDING_QUEUE`, `EMBED_ITEM_JOB`, `EmbedItemJobSchema`, each queue's name beside the job it carries). See [Queue](./queue.md).

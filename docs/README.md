@@ -9,7 +9,7 @@ Reference docs for the `resonory` monorepo, covering what's been set up and why.
 - [Database](./database.md) — schema, data model, and the Drizzle migration workflow
 - [API](./api.md) — HTTP endpoint reference for `apps/api`
 - [Tags](./tags.md) — how Users tag their Items: the model, every rule and why, concurrency, what's not built yet, and open questions
-- [Queue & Background Jobs](./queue.md) — BullMQ-backed Item processing and AI tagging, on two queues with a worker each: type detection, oEmbed, Thumbnails
+- [Queue & Background Jobs](./queue.md) — BullMQ-backed Item processing, AI tagging and embedding, on three queues with a worker each: type detection, oEmbed, Thumbnails
 - [Content capture](./content-capture.md) — server-fetched vs. browser-extension-captured content: the old path, the new path, and where they diverge/reconverge
 - [Browser extension](./extension.md) — how `apps/extension` captures and saves a page, its permissions, and configuring the API address (`WXT_API_URL`)
 - [Logging](./logging.md) — the shared Pino logger, its redaction and verbosity rules, and each app's correlation convention
@@ -36,6 +36,8 @@ Each file stands on its own — start with whichever is relevant, or read [Archi
 - [AI tagging](./diagrams/ai-tagging.excalidraw.svg): what the model sees, how its answer is cleaned and applied, the Tag limits, and why Tags may not appear
 - [Sign-in sequence](./diagrams/sign-in-sequence.excalidraw.svg): Google sign-in through Better Auth on the API, the sign-in decision, the shared Session cookie and how protected routes answer 401 or 403
 - [Waitlist signup](./diagrams/waitlist-signup.excalidraw.svg): how the waitlist route stores a Waitlist Entry and sends the Welcome email after the response
+
+Embedding (issue #330) isn't drawn yet: System context lacks Cloudflare Workers AI, Database ER lacks `item_embeddings`, and Worker job routing and the Save-an-Item sequence lack the Item embedding queue and its worker. Until they're redrawn, [Queue → Embedding](./queue.md#embedding) and [Database → Embeddings](./database.md#embeddings) describe them.
 
 Every diagram in `docs/diagrams/` follows these conventions:
 
