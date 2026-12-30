@@ -80,7 +80,26 @@ export function matchesQuery(item: ItemCard, query: string): boolean {
   return words.every((word) => text.includes(word) || matchesAddress(word, sourceUrl, fullAddress));
 }
 
-/** The Items a query matches, in their order. The one list the Library shows and (later) the Tag rail counts from. */
+/** The Items whose words a query matches (word search), in their order. */
 export function itemsMatching(items: ItemCard[], query: string): ItemCard[] {
   return queryWords(query).length === 0 ? items : items.filter((item) => matchesQuery(item, query));
+}
+
+/** The most Items search by meaning adds to the word matches, so distant ones never fill the grid. */
+const MAX_ADDED_BY_MEANING = 20;
+
+/**
+ * The Items search by meaning adds to the word matches, closest first: those with the ids it found that
+ * aren't word matches already, up to `MAX_ADDED_BY_MEANING`. An id the Library doesn't hold (an Item deleted
+ * since, or saved elsewhere) is skipped, and neither kind counts towards the most.
+ */
+export function itemsAddedByMeaning(
+  items: ItemCard[],
+  wordMatches: ItemCard[],
+  foundIds: string[],
+): ItemCard[] {
+  if (foundIds.length === 0) return [];
+  const left = new Map(items.map((item) => [item.id, item]));
+  for (const { id } of wordMatches) left.delete(id);
+  return foundIds.flatMap((id) => left.get(id) ?? []).slice(0, MAX_ADDED_BY_MEANING);
 }

@@ -41,6 +41,13 @@ export async function processItem(container: Container, data: unknown): Promise<
         "couldn't queue AI tagging; the Item is Ready without AI Tags",
       );
     }
+    if ("embedQueueError" in result) {
+      // `event` is a stable key to count how often an Item is left without Embeddings this way.
+      logger.warn(
+        { event: "embed_item_enqueue_failed", err: describeError(result.embedQueueError) },
+        "couldn't queue the Item's embedding; the Item is Ready without Embeddings",
+      );
+    }
     logger.info(
       {
         type: result.type,

@@ -41,6 +41,8 @@ const fetchItems = vi.fn();
 vi.mock("@/lib/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api")>()),
   fetchItems: () => fetchItems(),
+  // Search by meaning has tests of its own (search-by-meaning.test.tsx); here it finds nothing.
+  searchItems: () => Promise.resolve({ itemIds: [] }),
 }));
 
 const { ApiError } = await import("@/lib/api");
@@ -868,7 +870,7 @@ describe("LibraryItems", () => {
         await show(forgetting, bread);
         await search("zebra");
 
-        expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Nothing here.");
+        expect(await screen.findByRole("heading", { name: "Nothing here." })).toBeTruthy();
         expect(screen.getByText("No Items match “zebra”.")).toBeTruthy();
         expect(screen.queryByRole("article")).toBeNull();
         // The search stays, so the User can keep typing.
@@ -888,13 +890,15 @@ describe("LibraryItems", () => {
 
         await search("zebra");
 
+        await waitFor(() => expect(status.textContent).toBe("0 Items"));
         expect(screen.getByRole("status")).toBe(status);
-        expect(status.textContent).toBe("0 Items");
       });
 
       it("keeps the Tags button reachable, with one Clear search on screen", async () => {
         await show(forgetting, bread);
         await search("zebra");
+
+        await screen.findByRole("heading", { name: "Nothing here." });
 
         await userEvent.click(screen.getByRole("button", { name: "Tags" }));
 
@@ -1119,7 +1123,7 @@ describe("LibraryItems", () => {
       await userEvent.click(row(/^design/));
       await search("alpha");
 
-      expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Nothing here.");
+      expect(await screen.findByRole("heading", { name: "Nothing here." })).toBeTruthy();
       expect(screen.getByText("No Items match “alpha” in design.")).toBeTruthy();
 
       await userEvent.click(screen.getByRole("button", { name: "Clear search" }));

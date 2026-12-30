@@ -9,7 +9,7 @@ Reference docs for the `resonory` monorepo, covering what's been set up and why.
 - [Database](./database.md) — schema, data model, and the Drizzle migration workflow
 - [API](./api.md) — HTTP endpoint reference for `apps/api`
 - [Tags](./tags.md) — how Users tag their Items: the model, every rule and why, concurrency, what's not built yet, and open questions
-- [Queue & Background Jobs](./queue.md) — BullMQ-backed Item processing and AI tagging, on two queues with a worker each: type detection, oEmbed, Thumbnails
+- [Queue & Background Jobs](./queue.md) — BullMQ-backed Item processing, AI tagging and embedding, on three queues with a worker each, and the Embeddings backfill: type detection, oEmbed, Thumbnails
 - [Content capture](./content-capture.md) — server-fetched vs. browser-extension-captured content: the old path, the new path, and where they diverge/reconverge
 - [Browser extension](./extension.md) — how `apps/extension` captures and saves a page, its permissions, and configuring the API address (`WXT_API_URL`)
 - [Logging](./logging.md) — the shared Pino logger, its redaction and verbosity rules, and each app's correlation convention
@@ -28,14 +28,16 @@ Each file stands on its own — start with whichever is relevant, or read [Archi
 - [Context map](./diagrams/context-map.excalidraw.svg): the Auth, Items and Waitlist contexts and how they relate
 - [Database ER](./diagrams/database-er.excalidraw.svg): every table with its keys, unique constraints and domain columns, the four enums, and how the tables link
 - [Item lifecycle](./diagrams/item-lifecycle.excalidraw.svg): how the processing worker moves an Item between Processing, Ready and Failed, including retries, the stuck-Item sweep and late jobs
-- [Worker job routing](./diagrams/worker-job-routing.excalidraw.svg): how the processing worker routes Item processing queue jobs by name, its retry defaults, the failed set and slimming, and the Item tagging queue's own retries
-- [Save-an-Item sequence](./diagrams/save-item-sequence.excalidraw.svg): both callers, the browser extension with an API key and the web app with a Session, through `POST /items`, Processing and AI tagging
+- [Worker job routing](./diagrams/worker-job-routing.excalidraw.svg): how the processing worker routes Item processing queue jobs by name, its retry defaults, the failed set and slimming, the Item tagging and Item embedding queues' own retries, and the Embeddings backfill
+- [Save-an-Item sequence](./diagrams/save-item-sequence.excalidraw.svg): both callers, the browser extension with an API key and the web app with a Session, through `POST /items` and Processing to AI tagging and embedding, which are queued independently
 - [Extension capture](./diagrams/extension-capture.excalidraw.svg): what a toolbar-icon click does, from the missing-API-key popup through the size-cap fallback and YouTube captions to the badge
 - [Item type detection](./diagrams/item-type-detection.excalidraw.svg): the order the processing worker tries signals in to type an Item, and which fetch failures retry
 - [Thumbnail pipeline](./diagrams/thumbnail-pipeline.excalidraw.svg): how a Thumbnail is picked, downloaded, resized and stored once per Item, in its User's folder, and how the API signs Thumbnails as 1-hour links: the Library's in one call for `GET /items`, one Item's for `GET /items/:itemId`
 - [AI tagging](./diagrams/ai-tagging.excalidraw.svg): what the model sees, how its answer is cleaned and applied, the Tag limits, and why Tags may not appear
 - [Sign-in sequence](./diagrams/sign-in-sequence.excalidraw.svg): Google sign-in through Better Auth on the API, the sign-in decision, the shared Session cookie and how protected routes answer 401 or 403
 - [Waitlist signup](./diagrams/waitlist-signup.excalidraw.svg): how the waitlist route stores a Waitlist Entry and sends the Welcome email after the response
+
+Embedding and search by meaning have no diagram of their own: System context, Database ER, Worker job routing and the Save-an-Item sequence show where they fit. [Queue → Embedding](./queue.md#embedding) describes what is embedded, and [`POST /items/search`](./api.md#post-itemssearch) how a search finds Items.
 
 Every diagram in `docs/diagrams/` follows these conventions:
 

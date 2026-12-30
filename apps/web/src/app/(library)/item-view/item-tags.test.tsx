@@ -34,6 +34,8 @@ const untagItem = vi.fn<(itemId: string, tagId: string) => Promise<ItemTagsRespo
 vi.mock("@/lib/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api")>()),
   fetchItems: () => fetchItems(),
+  // Search by meaning has tests of its own (search-by-meaning.test.tsx); here it finds nothing.
+  searchItems: () => Promise.resolve({ itemIds: [] }),
   fetchItem: (itemId: string) => fetchItem(itemId),
   untagItem: (itemId: string, tagId: string) => untagItem(itemId, tagId),
 }));

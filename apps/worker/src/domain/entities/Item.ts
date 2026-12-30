@@ -69,6 +69,21 @@ export interface TaggableItem {
   text: string | null;
 }
 
+/** How much of an Item's Text is embedded: its start, as far as keyword indexing reads (Items ADR 0009). */
+export const EMBEDDING_TEXT_LENGTH = 100_000;
+
+/**
+ * The words of an Item that are embedded, and so sent to the provider (Items
+ * ADR 0009): its title, its description and the start of its Text
+ * (`EMBEDDING_TEXT_LENGTH` characters). Never its Source URL or Tags. Without
+ * Text, `text` is null.
+ */
+export interface EmbeddableItem {
+  title: string | null;
+  description: string | null;
+  text: string | null;
+}
+
 /** What the page says it is called and is about; written to the Item when it becomes Ready. */
 export interface ItemMetadata {
   title: string | null;

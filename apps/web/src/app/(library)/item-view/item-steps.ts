@@ -8,8 +8,8 @@ export interface ItemSteps {
 }
 
 /**
- * The nearest shown Items either side of `itemId` in the Library's order, null when none is shown on that
- * side. `items` is the whole Library and `shown` what the search and Tag filter leave of it, so an Item they
+ * The nearest shown Items either side of `itemId` in the order of `items`, null when none is shown on that
+ * side. `items` is the whole Library, in the order the grid shows it, and `shown` what the search and Tag filter leave of it, so an Item they
  * hide (Forward reopened it, say) keeps its place.
  */
 export function stepsFrom(items: ItemCard[], shown: ItemCard[], itemId: string): ItemSteps {

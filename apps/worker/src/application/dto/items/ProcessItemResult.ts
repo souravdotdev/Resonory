@@ -12,7 +12,8 @@ import type { ReadyItem } from "@/domain/entities/Item";
  * same, and the processor logs the failure (the use case itself never logs).
  * It carries `textMs`, how long the extractor ran, only when it ran, and
  * `tagQueueError` only when its AI tagging couldn't be queued: it's Ready,
- * without AI Tags, all the same.
+ * without AI Tags, all the same. `embedQueueError` is the same for its embedding:
+ * it's Ready, without Embeddings.
  */
 export type ProcessItemResult =
   | ({
@@ -20,6 +21,7 @@ export type ProcessItemResult =
       textError?: unknown;
       textMs?: number;
       tagQueueError?: unknown;
+      embedQueueError?: unknown;
     } & ReadyItem)
   | { outcome: "already_ready" }
   | { outcome: "missing"; orphanedThumbnail?: { key: string; error: unknown } };

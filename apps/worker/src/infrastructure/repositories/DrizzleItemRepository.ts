@@ -3,6 +3,8 @@ import { inject, injectable } from "inversify";
 import { items } from "@resonory/db/schema";
 import { WORKER_TOKENS } from "@/di/tokens";
 import {
+  type EmbeddableItem,
+  EMBEDDING_TEXT_LENGTH,
   type Item,
   type ItemRef,
   type ItemStatus,
@@ -53,6 +55,20 @@ export class DrizzleItemRepository implements IItemRepository {
         type: items.type,
         // Cut in Postgres (in characters), so a long Text never leaves the database whole.
         text: sql<string | null>`left(${items.extractedText}, ${TAGGING_TEXT_LENGTH})`,
+      })
+      .from(items)
+      .where(ownedBy(ref))
+      .limit(1);
+    return row ?? null;
+  }
+
+  async findEmbeddable(ref: ItemRef): Promise<EmbeddableItem | null> {
+    const [row] = await this.db
+      .select({
+        title: items.title,
+        description: items.description,
+        // Cut in Postgres (in characters), so a longer Text never leaves the database whole.
+        text: sql<string | null>`left(${items.extractedText}, ${EMBEDDING_TEXT_LENGTH})`,
       })
       .from(items)
       .where(ownedBy(ref))

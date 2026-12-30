@@ -89,6 +89,62 @@ describe("the worker's DrizzleItemRepository against Postgres", () => {
       expect(await repository.findTaggable({ itemId: randomUUID(), userId })).toBeNull();
     });
   });
+
+  describe("findEmbeddable", () => {
+    it("reads the Item's title, description and Text, and nothing else", async () => {
+      const userId = await aUser();
+      const itemId = await anItem(userId, {
+        title: "How Postgres row locks work",
+        description: "A tour of FOR UPDATE.",
+        extractedText: "Row-level locks come in four strengths.",
+      });
+
+      expect(await repository.findEmbeddable({ itemId, userId })).toEqual({
+        title: "How Postgres row locks work",
+        description: "A tour of FOR UPDATE.",
+        text: "Row-level locks come in four strengths.",
+      });
+    });
+
+    it("reads an Item without title, description or Text as nulls", async () => {
+      const userId = await aUser();
+      const itemId = await anItem(userId, { type: "image" });
+
+      expect(await repository.findEmbeddable({ itemId, userId })).toEqual({
+        title: null,
+        description: null,
+        text: null,
+      });
+    });
+
+    // Postgres counts whole characters where JavaScript counts an emoji as two.
+    it.each([
+      ["letters", "é"],
+      ["emoji", "😀"],
+    ])("reads only the first 100,000 characters of a longer Text, in %s", async (_case, char) => {
+      const userId = await aUser();
+      const start = char.repeat(100_000);
+      const exact = await anItem(userId, { extractedText: start });
+      const longer = await anItem(userId, { extractedText: `${start}${char}and the rest` });
+
+      // Compared outside `expect`, which would print 100,000 characters on a failure.
+      const texts = await Promise.all(
+        [exact, longer].map(
+          async (itemId) => (await repository.findEmbeddable({ itemId, userId }))?.text,
+        ),
+      );
+      expect(texts.map((text) => text === start)).toEqual([true, true]);
+    });
+
+    it("finds nothing for another User's Item, or one that doesn't exist", async () => {
+      const userId = await aUser();
+      const itemId = await anItem(userId);
+
+      expect(await repository.findEmbeddable({ itemId, userId: await aUser() })).toBeNull();
+      expect(await repository.findEmbeddable({ itemId: randomUUID(), userId })).toBeNull();
+    });
+  });
+
   describe("findProcessingBefore", () => {
     const MINUTE = 60_000;
     const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * MINUTE);

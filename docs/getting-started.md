@@ -25,12 +25,26 @@ docker compose up -d
 
 This starts:
 
-- **Postgres 17** on `localhost:5433` (db `resonory`, user/pass `postgres`/`postgres`)
+- **Postgres 17 with pgvector** (the `pgvector/pgvector:pg17` image, which CI uses too) on `localhost:5433` (db `resonory`, user/pass `postgres`/`postgres`)
 - **Redis 7** on `localhost:6380`, pinned to `maxmemory-policy noeviction` (Redis's default, made explicit): BullMQ needs its keys never evicted, or queued Processing jobs can silently disappear
 - **SeaweedFS** with its S3 API on `localhost:8334`. Its dev-only credentials (access key `resonory-dev`, secret `resonory-dev-secret`) are checked in at `infra/seaweedfs/s3.json`; they're not secrets and work only against this local server. To look through the stored Thumbnails, open SeaweedFS's file browser at [localhost:8889/buckets/thumbnails/](http://localhost:8889/buckets/thumbnails/). It doesn't ask for the S3 keys, so it's bound to `127.0.0.1` and only reachable from your machine
 - **`seaweedfs-init`**, a one-shot service that creates the private `thumbnails` bucket once SeaweedFS is healthy, then exits. It leaves an existing bucket alone, so running `docker compose up -d` again is always safe
 
 Postgres, Redis and SeaweedFS each keep their data in a volume, so it survives restarts. Stop them with `docker compose down`; add `-v` to also drop the volumes, which resets the database, the queue and every stored Thumbnail together.
+
+### Moving to the pgvector image (once)
+
+Local Postgres ran on `postgres:17-alpine` before it moved to `pgvector/pgvector:pg17`. Both are Postgres 17, so your local database starts under the new image with its data intact: don't reset it. The new image is built on Debian instead of Alpine, though, and the two sort text differently, so the indexes on text columns are in the wrong order until you rebuild them. If your local database was created before the move:
+
+1. Stop the API, the workers and anything else using the database
+2. `docker compose up -d` — start your existing volume under the new image
+3. `docker compose exec postgres psql -U postgres -d resonory -c "REINDEX DATABASE resonory"` — rebuild every index; no rows change. If Postgres is still starting, run it again after a few seconds
+
+Don't skip step 3: Postgres shows no warning here. Until the indexes are rebuilt, a lookup by email or Tag name can miss a row that exists, and a unique constraint can let a duplicate in. (Alpine records no collation version, so Postgres has nothing to compare. For the same reason `ALTER DATABASE resonory REFRESH COLLATION VERSION`, the usual way to clear a collation version warning, fails with `invalid collation version change`. You don't need it.)
+
+If you go back to the old image, for example on a branch from before the move, the order changes back: run step 3 again after each switch.
+
+A database first created with the new image needs none of this. If a later image update makes Postgres warn of a `collation version mismatch` in it, run step 3, then `docker compose exec postgres psql -U postgres -d resonory -c "ALTER DATABASE resonory REFRESH COLLATION VERSION"` to clear the warning.
 
 ### Upgrading from Postgres 16 (once)
 
@@ -88,9 +102,9 @@ Those Items stay Ready, with no Thumbnail. Leftover per-URL preview entries in R
 pnpm dev
 ```
 
-Runs `dev` in every app in parallel via Turborepo (`apps/web` on Next.js's default port, 3000; `apps/waitlist` on 3001; `apps/extension`'s WXT dev server on 3002; `apps/api` on `PORT` from its env, 4000 by default; `apps/worker` with no HTTP server, loading `apps/worker/.env` and running both workers: the processing worker on the Item processing queue and the tagging worker on the Item tagging queue). Turborepo's terminal UI (`"ui": "tui"` in `turbo.json`) shows them all side by side. The web app's sign-in screen is at `http://localhost:3000/sign-in`.
+Runs `dev` in every app in parallel via Turborepo (`apps/web` on Next.js's default port, 3000; `apps/waitlist` on 3001; `apps/extension`'s WXT dev server on 3002; `apps/api` on `PORT` from its env, 4000 by default; `apps/worker` with no HTTP server, loading `apps/worker/.env` and running its three workers: processing, tagging and embedding, each on its own queue). Turborepo's terminal UI (`"ui": "tui"` in `turbo.json`) shows them all side by side. The web app's sign-in screen is at `http://localhost:3000/sign-in`.
 
-To run just one app: `pnpm --filter web dev` (or `api`, `worker`). `pnpm --filter worker dev` starts both workers; to run only one, use `pnpm --filter worker dev:processing` or `pnpm --filter worker dev:tagging` (Items still become Ready without the tagging worker, and get no AI Tags until it runs). For production, `pnpm --filter worker build`, then `start` (both) or `start:processing` and `start:tagging` as separate processes (see [Queue → Running the workers](./queue.md#running-the-workers)).
+To run just one app: `pnpm --filter web dev` (or `api`, `worker`). `pnpm --filter worker dev` starts all three workers; to run only one, use `pnpm --filter worker dev:processing`, `dev:tagging` or `dev:embedding` (Items still become Ready without the other two, and get no AI Tags or Embeddings until those run). For production, `pnpm --filter worker build`, then `start:processing`, `start:tagging` and `start:embedding` as separate processes (see [Queue → Running the workers](./queue.md#running-the-workers)). Items saved before embedding was set up get their Embeddings from `pnpm --filter worker dev:backfill-embeddings` (see [Queue → Backfilling Embeddings](./queue.md#backfilling-embeddings)).
 
 ## Other common commands
 
@@ -110,7 +124,7 @@ All of these (except `format`/`format:check`, which run Prettier directly rather
 
 These same checks (plus commit-message linting) also run automatically in CI on every push and PR — see [Code Quality](./code-quality.md#continuous-integration).
 
-`apps/api`'s `start` script (`node dist/index.js`) and `apps/worker`'s `start:processing` and `start:tagging` scripts (`node dist/itemProcessing.js` and `node dist/itemTagging.js`) now actually work — `pnpm build` bundles them with `tsup` rather than emitting raw `tsc` output, specifically to solve two compounding problems plain `tsc` couldn't: Node's ESM resolver needs explicit `.js` extensions on relative imports (which the source doesn't have), and every `@resonory/*` workspace package is plain TypeScript that was never compiled — plain `node` can't execute it at all, only bundler-based tools (`tsx` in dev, `tsup` in production) can. See [Architecture](./architecture.md#monorepo-layout) for the full explanation.
+`apps/api`'s `start` script (`node dist/index.js`) and `apps/worker`'s `start:processing`, `start:tagging` and `start:embedding` scripts (`node dist/itemProcessing.js`, `node dist/itemTagging.js` and `node dist/itemEmbedding.js`) now actually work — `pnpm build` bundles them with `tsup` rather than emitting raw `tsc` output, specifically to solve two compounding problems plain `tsc` couldn't: Node's ESM resolver needs explicit `.js` extensions on relative imports (which the source doesn't have), and every `@resonory/*` workspace package is plain TypeScript that was never compiled — plain `node` can't execute it at all, only bundler-based tools (`tsx` in dev, `tsup` in production) can. See [Architecture](./architecture.md#monorepo-layout) for the full explanation.
 
 ## Smoke-testing the API
 

@@ -18,7 +18,7 @@ import type { IImageFetcher } from "@/domain/providers/IImageFetcher";
 import type { IThumbnailResizer } from "@/domain/providers/IThumbnailResizer";
 import type { IThumbnailStore } from "@/domain/providers/IThumbnailStore";
 import type { IPageHeadParser } from "@/domain/providers/IPageHeadParser";
-import type { IQueueProvider, TagItemRequest } from "@/domain/providers/IQueueProvider";
+import type { FollowUpRequest, IQueueProvider } from "@/domain/providers/IQueueProvider";
 import type { ITextExtractor } from "@/domain/providers/ITextExtractor";
 import type { IItemRepository } from "@/domain/repositories/IItemRepository";
 import { HtmlPageParser } from "@/infrastructure/http/HtmlPageParser";
@@ -57,6 +57,7 @@ function itemsInMemory(sourceUrl: string) {
     }),
     markFailed: vi.fn(async () => {}),
     findTaggable: vi.fn(async () => null),
+    findEmbeddable: vi.fn(async () => null),
     findProcessingBefore: vi.fn(async () => []),
     markFailedIfProcessing: vi.fn(async () => false),
   };
@@ -218,9 +219,12 @@ interface ThumbnailPorts {
   store?: IThumbnailStore | null;
 }
 
-// A queue recording each Tag Item job it's handed.
+// A queue provider recording each Tag Item and Embed Item job it's handed.
 function queueRecording() {
-  return { enqueueTagItem: vi.fn(async (_request: TagItemRequest) => {}) } satisfies IQueueProvider;
+  return {
+    enqueueTagItem: vi.fn(async (_request: FollowUpRequest) => {}),
+    enqueueEmbedItem: vi.fn(async (_request: FollowUpRequest) => true),
+  } satisfies IQueueProvider;
 }
 
 // By default without a Thumbnail store, as the worker runs without the S3 bucket.
@@ -806,6 +810,7 @@ describe("ProcessItemUseCase, an Item deleted mid-Processing", () => {
     expect(store.put).toHaveBeenCalledWith(ITEM_KEY, CARD_THUMBNAIL);
     expect(objects).toEqual(new Map());
     expect(queue.enqueueTagItem).not.toHaveBeenCalled();
+    expect(queue.enqueueEmbedItem).not.toHaveBeenCalled();
   });
 
   it("still ends as missing when the delete fails, handing the error and key back to log", async () => {
@@ -868,6 +873,7 @@ describe("ProcessItemUseCase, Items that are already Ready", () => {
     expect(fetcher.fetchPage).not.toHaveBeenCalled();
     expect(repository.markReady).not.toHaveBeenCalled();
     expect(queue.enqueueTagItem).not.toHaveBeenCalled();
+    expect(queue.enqueueEmbedItem).not.toHaveBeenCalled();
   });
 
   it("still runs a Failed Item to Ready", async () => {
@@ -890,6 +896,7 @@ describe("ProcessItemUseCase, Items that are already Ready", () => {
     expect(result).toMatchObject({ outcome: "ready" });
     expect(item.status).toBe("ready");
     expect(queue.enqueueTagItem).toHaveBeenCalledOnce();
+    expect(queue.enqueueEmbedItem).toHaveBeenCalledOnce();
   });
 
   it("still runs a Processing Item to Ready", async () => {
@@ -1967,7 +1974,7 @@ describe("ProcessItemUseCase, an X post's Text", () => {
   });
 });
 
-describe("ProcessItemUseCase, AI tagging", () => {
+describe("ProcessItemUseCase, AI tagging and embedding", () => {
   const POST_URL = "https://youtu.be/dQw4w9WgXcQ";
 
   // Processes REF (with captured content when given) against this queue.
@@ -1985,7 +1992,7 @@ describe("ProcessItemUseCase, AI tagging", () => {
     return { item, repository, result: useCase.execute({ ...REF, ...job }) };
   };
 
-  it("queues the Item's AI tagging once it's Ready, with only its ids", async () => {
+  it("queues the Item's AI tagging and embedding once it's Ready, with only its ids", async () => {
     const queue = queueRecording();
 
     const { result } = processWith(queue, fetcherAnswering(htmlPage()), {
@@ -1995,13 +2002,18 @@ describe("ProcessItemUseCase, AI tagging", () => {
 
     await expect(result).resolves.toMatchObject({ outcome: "ready" });
     expect(queue.enqueueTagItem).toHaveBeenCalledExactlyOnceWith(REF);
+    expect(queue.enqueueEmbedItem).toHaveBeenCalledExactlyOnceWith(REF);
   });
 
-  it("queues it only after the Item is marked Ready", async () => {
+  it("queues them only after the Item is marked Ready", async () => {
     const order: string[] = [];
     const queue = {
       enqueueTagItem: vi.fn(async () => {
-        order.push("queued");
+        order.push("tagging queued");
+      }),
+      enqueueEmbedItem: vi.fn(async () => {
+        order.push("embedding queued");
+        return true;
       }),
     } satisfies IQueueProvider;
     const { repository } = itemsInMemory(POST_URL);
@@ -2023,15 +2035,16 @@ describe("ProcessItemUseCase, AI tagging", () => {
 
     await useCase.execute(REF);
 
-    expect(order).toEqual(["ready", "queued"]);
+    expect(order).toEqual(["ready", "tagging queued", "embedding queued"]);
   });
 
-  it("queues it for a typed Item whose fetch failed, which is still Ready", async () => {
+  it("queues them for a typed Item whose fetch failed, which is still Ready", async () => {
     const queue = queueRecording();
 
     await processWith(queue, fetcherFailing(new Error("offline"))).result;
 
     expect(queue.enqueueTagItem).toHaveBeenCalledExactlyOnceWith(REF);
+    expect(queue.enqueueEmbedItem).toHaveBeenCalledExactlyOnceWith(REF);
   });
 
   it("queues nothing for an Item that isn't Ready", async () => {
@@ -2051,19 +2064,34 @@ describe("ProcessItemUseCase, AI tagging", () => {
     await useCase.execute({ itemId: ITEM_ID, userId: OTHER_USER_ID });
 
     expect(queue.enqueueTagItem).not.toHaveBeenCalled();
+    expect(queue.enqueueEmbedItem).not.toHaveBeenCalled();
   });
 
-  it("keeps the Item Ready when its tagging can't be queued, handing the error back", async () => {
+  it("keeps the Item Ready, and still queues its embedding, when its tagging can't be queued", async () => {
     const queueError = new Error("Redis answered ECONNREFUSED");
-    const queue = {
-      enqueueTagItem: vi.fn(async (): Promise<void> => {
-        throw queueError;
-      }),
-    } satisfies IQueueProvider;
+    const queue = queueRecording();
+    queue.enqueueTagItem.mockRejectedValue(queueError);
 
     const { item, result } = processWith(queue, fetcherAnswering(htmlPage()));
 
-    await expect(result).resolves.toMatchObject({ outcome: "ready", tagQueueError: queueError });
+    const ready = await result;
+    expect(ready).toMatchObject({ outcome: "ready", tagQueueError: queueError });
+    expect(ready).not.toHaveProperty("embedQueueError");
+    expect(queue.enqueueEmbedItem).toHaveBeenCalledExactlyOnceWith(REF);
+    expect(item).toMatchObject({ status: "ready" });
+  });
+
+  it("keeps the Item Ready, and still queues its tagging, when its embedding can't be queued", async () => {
+    const queueError = new Error("Redis answered ECONNREFUSED");
+    const queue = queueRecording();
+    queue.enqueueEmbedItem.mockRejectedValue(queueError);
+
+    const { item, result } = processWith(queue, fetcherAnswering(htmlPage()));
+
+    const ready = await result;
+    expect(ready).toMatchObject({ outcome: "ready", embedQueueError: queueError });
+    expect(ready).not.toHaveProperty("tagQueueError");
+    expect(queue.enqueueTagItem).toHaveBeenCalledExactlyOnceWith(REF);
     expect(item).toMatchObject({ status: "ready" });
   });
 });

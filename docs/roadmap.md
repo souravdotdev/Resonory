@@ -6,23 +6,26 @@ Versions match the [product plan](../product-plan.md). Resonory is a "save anyth
 
 Target: about 8–10 weeks from December 2026.
 
-| Feature                                                    | State                                       |
-| ---------------------------------------------------------- | ------------------------------------------- |
-| Google sign-in                                             | Built                                       |
-| Chrome extension: one-click save of the current page       | Built                                       |
-| Processing: Item type, title, description, Thumbnail, Text | Built                                       |
-| AI tagging                                                 | Built ([Tags](./tags.md#ai-tagging))        |
-| Library grid with word search and Tag filter               | Built                                       |
-| Add Tags to an Item and take them off in the web app       | Built (in the Item view)                    |
-| Delete an Item in the web app                              | Built (from its card and in the Item view)  |
-| Create and revoke an API key in the web app (Settings)     | Built (one key, 1-year expiry, create-only) |
-| Connect the extension without creating an API key by hand  | Not built                                   |
-| Chrome Web Store listing                                   | Not built                                   |
-| Item view                                                  | Built                                       |
-| Embeddings and search by meaning                           | Not built                                   |
-| Related Items, on the Item view and right after saving     | Not built                                   |
-| Billing and a capped free tier (cap and price undecided)   | Not built                                   |
-| User deletion with its permanent purge                     | Not built                                   |
+| Feature                                                    | State                                              |
+| ---------------------------------------------------------- | -------------------------------------------------- |
+| Google sign-in                                             | Built                                              |
+| Chrome extension: one-click save of the current page       | Built                                              |
+| Processing: Item type, title, description, Thumbnail, Text | Built                                              |
+| AI tagging                                                 | Built ([Tags](./tags.md#ai-tagging))               |
+| Library grid with word search and Tag filter               | Built                                              |
+| Add Tags to an Item and take them off in the web app       | Built (in the Item view)                           |
+| Delete an Item in the web app                              | Built (from its card and in the Item view)         |
+| Create and revoke an API key in the web app (Settings)     | Built (one key, 1-year expiry, create-only)        |
+| Connect the extension without creating an API key by hand  | Not built                                          |
+| Chrome Web Store listing                                   | Not built                                          |
+| Item view                                                  | Built                                              |
+| Embeddings of Items' titles, descriptions and Text         | Built ([Queue](./queue.md#embedding))              |
+| Backfill of Embeddings for Items saved earlier             | Built ([Queue](./queue.md#backfilling-embeddings)) |
+| Search by meaning over the API                             | Built ([API](./api.md#post-itemssearch))           |
+| Search by meaning in the web Library                       | Built                                              |
+| Related Items, on the Item view and right after saving     | Not built                                          |
+| Billing and a capped free tier (cap and price undecided)   | Not built                                          |
+| User deletion with its permanent purge                     | Not built                                          |
 
 ## V1.1 — It finds you (about 4 weeks after V1.0)
 

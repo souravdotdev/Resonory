@@ -30,6 +30,10 @@ _Avoid_: Archive, trash, remove
 The picture Resonory keeps for an Item, copied from what its page or provider offers as its preview; for an Image, the image itself. It comes from that User's own save, never from another User's save of the same page. Some Items have none.
 _Avoid_: Cover, preview image, OG image
 
+**Search by meaning**:
+Finding the Items in a User's Library that are about what they typed, whatever words they use, closest first. It compares the Embeddings of the User's Items with one made of the search, and leaves out Items that aren't close enough. The Library's other search, for the words themselves, is word search.
+_Avoid_: Semantic search, vector search, AI search, smart search
+
 ### Tags
 
 **Tag**:
@@ -112,15 +116,27 @@ _Avoid_: Success, done, processed
 An Item whose processing gave up. The User can retry it.
 _Avoid_: Error, broken
 
+**Embedding**:
+What some of an Item's words mean, kept as numbers so that Items about the same thing can be told apart from the rest. An Item has one for its title and description together and one for each Passage of its Text, made after it's Ready. It isn't part of Processing: an Item is Ready whether or not embedding works.
+_Avoid_: Vector, semantic index, fingerprint
+
+**Passage**:
+A stretch of an Item's Text, a few paragraphs long, embedded on its own so that a detail deep in a long Item can be found. Each one repeats a little of the one before, so nothing is lost where they meet.
+_Avoid_: Chunk, segment, excerpt, snippet
+
 ### Queues
 
 **Item processing queue**:
-Where saved Items wait for Processing, kept apart from AI tagging.
+Where saved Items wait for Processing, kept apart from AI tagging and embedding.
 _Avoid_: Items queue, the queue, ingestion queue
 
 **Item tagging queue**:
 Where Ready Items wait for AI tagging. A backlog or failure here never holds up Processing or changes an Item's state.
 _Avoid_: Items queue, the queue, AI queue
+
+**Item embedding queue**:
+Where Ready Items wait for their Embeddings to be made. A backlog or failure here never holds up Processing or AI tagging, or changes an Item's state.
+_Avoid_: Items queue, the queue, AI queue, vector queue
 
 ### Resurfacing
 

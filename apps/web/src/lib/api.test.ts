@@ -6,6 +6,7 @@ import {
   fetchItem,
   fetchItems,
   fetchTags,
+  searchItems,
   signOut,
   startGoogleSignIn,
   tagItem,
@@ -114,6 +115,39 @@ describe("fetchItems", () => {
     respond(401, { error: { code: "unauthorized", message: "Sign in to see your Items" } });
 
     await expect(fetchItems()).rejects.toThrow("Sign in to see your Items");
+  });
+});
+
+describe("searchItems", () => {
+  it("returns the ids found, sending the search in the body with the Session cookie", async () => {
+    respond(200, { itemIds: ["item-2", "item-1"] });
+    const { signal } = new AbortController();
+
+    expect(await searchItems("agile teams", signal)).toEqual({ itemIds: ["item-2", "item-1"] });
+
+    const [url, init] = fetchMock.mock.calls[0]!;
+    // Never in the address, which access logs keep.
+    expect(String(url)).toMatch(/\/items\/search$/);
+    expect(init?.method).toBe("POST");
+    expect(init?.credentials).toBe("include");
+    expect(new Headers(init?.headers).get("content-type")).toBe("application/json");
+    expect(JSON.parse(String(init?.body))).toEqual({ query: "agile teams" });
+    expect(init?.signal).toBe(signal);
+  });
+
+  it("throws when the answer breaks the contract", async () => {
+    respond(200, { items: [] });
+
+    await expect(searchItems("agile", new AbortController().signal)).rejects.toThrow();
+  });
+
+  it("throws the error envelope's code when the request fails", async () => {
+    respond(401, { error: { code: "unauthorized", message: "Sign in" } });
+
+    await expect(searchItems("agile", new AbortController().signal)).rejects.toMatchObject({
+      code: "unauthorized",
+      status: 401,
+    });
   });
 });
 

@@ -16,7 +16,8 @@ jobs:
     # Only the integration tests use it: each creates and drops its own database here.
     services:
       postgres:
-        image: postgres:17-alpine
+        # The same image as docker-compose.yml.
+        image: pgvector/pgvector:pg17
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres

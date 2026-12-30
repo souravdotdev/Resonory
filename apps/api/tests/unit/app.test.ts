@@ -2,6 +2,7 @@ import "reflect-metadata";
 import { Writable } from "node:stream";
 import { describe, expect, it, vi } from "vitest";
 import { Container } from "inversify";
+import OpenAI from "openai";
 import { z } from "zod";
 import { createLogger } from "@resonory/logger";
 import {
@@ -19,6 +20,7 @@ import {
   MAX_CAPTIONS_LENGTH,
   MAX_HTML_LENGTH,
   MAX_TAG_INPUT_LENGTH,
+  SearchItemsResponseSchema,
 } from "@resonory/shared/schemas/items";
 import { buildApp } from "@/app";
 import { CreateApiKeyUseCase } from "@/application/use-cases/auth/CreateApiKeyUseCase";
@@ -31,6 +33,7 @@ import { DeleteItemUseCase } from "@/application/use-cases/items/DeleteItemUseCa
 import { GetItemUseCase } from "@/application/use-cases/items/GetItemUseCase";
 import { ListItemsUseCase } from "@/application/use-cases/items/ListItemsUseCase";
 import { SaveItemUseCase } from "@/application/use-cases/items/SaveItemUseCase";
+import { SearchItemsUseCase } from "@/application/use-cases/items/SearchItemsUseCase";
 import { TagItemUseCase } from "@/application/use-cases/tags/TagItemUseCase";
 import { ListTagsUseCase } from "@/application/use-cases/tags/ListTagsUseCase";
 import { UntagItemUseCase } from "@/application/use-cases/tags/UntagItemUseCase";
@@ -38,6 +41,7 @@ import type { Item } from "@/domain/entities/Item";
 import type { User } from "@/domain/entities/User";
 import { CREATE_ITEMS } from "@/domain/rules/apiKeyScope";
 import {
+  EmbedderError,
   ForbiddenError,
   InvalidTagNameError,
   NotFoundError,
@@ -46,14 +50,17 @@ import {
   UserPermanentlyDeletedError,
 } from "@/domain/errors";
 import type { IApiKeyProvider } from "@/domain/providers/IApiKeyProvider";
+import type { IEmbedder } from "@/domain/providers/IEmbedder";
 import type { IQueueProvider } from "@/domain/providers/IQueueProvider";
 import type { ISessionProvider, SessionResolution } from "@/domain/providers/ISessionProvider";
 import type { IThumbnailStore } from "@/domain/providers/IThumbnailStore";
 import type { IThumbnailUrlProvider } from "@/domain/providers/IThumbnailUrlProvider";
+import type { IEmbeddingRepository } from "@/domain/repositories/IEmbeddingRepository";
 import type { IItemRepository, NewItem } from "@/domain/repositories/IItemRepository";
 import type { ITagRepository } from "@/domain/repositories/ITagRepository";
 import { TOKENS } from "@/di/tokens";
 import type { Env } from "@/env";
+import { OpenAiCompatibleEmbedder } from "@/infrastructure/ai/OpenAiCompatibleEmbedder";
 import { IN_MEMORY_RATE_LIMITS, type RateLimitRedis } from "@/rate-limit-store";
 import { ApiKeysController } from "@/interface/controllers/ApiKeysController";
 import { ItemsController } from "@/interface/controllers/ItemsController";
@@ -76,6 +83,8 @@ const env: Env = {
   EXTENSION_ORIGIN: "chrome-extension://abcdefghijklmnopabcdefghijklmnop",
   // No Thumbnail storage.
   s3Storage: null,
+  // No embedding provider.
+  embedding: null,
 };
 
 // An active User with a Google avatar; each test overrides only what it's about.
@@ -202,6 +211,30 @@ function thumbnailStoreRecording({ failure }: { failure?: Error } = {}) {
   return { store, deleted };
 }
 
+// An in-memory Embedding repository over these Embeddings, closest first by cosine similarity.
+function embeddingsInMemory(
+  stored: { itemId: string; userId: string; vector: number[] }[] = [],
+): IEmbeddingRepository {
+  const length = (vector: number[]) => Math.hypot(...vector);
+  const similarity = (a: number[], b: number[]) =>
+    a.reduce((sum, value, index) => sum + value * b[index]!, 0) / (length(a) * length(b));
+  return {
+    findClosestItemIds: async ({ userId, vector, minScore, limit }) => {
+      const scores = new Map<string, number>();
+      for (const embedding of stored) {
+        if (embedding.userId !== userId) continue;
+        const score = similarity(embedding.vector, vector);
+        scores.set(embedding.itemId, Math.max(score, scores.get(embedding.itemId) ?? -1));
+      }
+      return [...scores]
+        .filter(([, score]) => score >= minScore)
+        .sort(([, a], [, b]) => b - a)
+        .slice(0, limit)
+        .map(([itemId]) => itemId);
+    },
+  };
+}
+
 interface TestDoubles {
   items?: IItemRepository;
   queue?: IQueueProvider;
@@ -211,6 +244,9 @@ interface TestDoubles {
   thumbnails?: IThumbnailUrlProvider;
   // Left out, no Thumbnail store is bound, as when Thumbnail storage isn't configured.
   thumbnailStore?: IThumbnailStore;
+  embeddings?: IEmbeddingRepository;
+  // Left out, no embedder is bound, as when the embedding settings are unset.
+  embedder?: IEmbedder;
 }
 
 // A test container: the real app, use cases and controllers, with fakes for
@@ -225,6 +261,8 @@ function testContainer(
     apiKeys = apiKeysInMemory().provider,
     thumbnails,
     thumbnailStore,
+    embeddings = embeddingsInMemory(),
+    embedder,
   }: TestDoubles = {},
 ) {
   const container = new Container();
@@ -243,6 +281,8 @@ function testContainer(
   container.bind(TOKENS.ListItemsUseCase).to(ListItemsUseCase);
   container.bind(TOKENS.GetItemUseCase).to(GetItemUseCase);
   container.bind(TOKENS.DeleteItemUseCase).to(DeleteItemUseCase);
+  container.bind<IEmbeddingRepository>(TOKENS.EmbeddingRepository).toConstantValue(embeddings);
+  container.bind(TOKENS.SearchItemsUseCase).to(SearchItemsUseCase);
   container.bind(TOKENS.ItemsController).to(ItemsController);
   container.bind<ITagRepository>(TOKENS.TagRepository).toConstantValue(tags);
   container.bind(TOKENS.TagItemUseCase).to(TagItemUseCase);
@@ -261,6 +301,7 @@ function testContainer(
   if (thumbnailStore) {
     container.bind<IThumbnailStore>(TOKENS.ThumbnailStore).toConstantValue(thumbnailStore);
   }
+  if (embedder) container.bind<IEmbedder>(TOKENS.Embedder).toConstantValue(embedder);
   return container;
 }
 
@@ -2316,6 +2357,218 @@ async function appWithProtectedRoute(sessions: ISessionProvider) {
   }));
   return app;
 }
+
+describe("POST /items/search", () => {
+  const QUERY = "how to leave my job quietly";
+
+  // An embedder answering every search with this vector.
+  const embedderAnswering = (vector: number[]) => {
+    const embed = vi.fn(async (_text: string) => vector);
+    return { embedder: { embed } satisfies IEmbedder, embed };
+  };
+
+  // Against the search's vector [1, 0], an Item's score is its first number over its length.
+  const embeddingOf = (itemId: string, vector: number[], userId = "user-1") => ({
+    itemId,
+    userId,
+    vector,
+  });
+
+  async function searchApp(
+    doubles: TestDoubles = {},
+    { sessions = sessionsReturning(user()), log = memoryStream() } = {},
+  ) {
+    const app = await buildApp(testContainer(sessions, doubles), {
+      loggerInstance: createLogger({ name: "api" }, log.stream),
+    });
+    const search = (
+      payload: object = { query: QUERY },
+      headers: Record<string, string> = withSessionCookie,
+    ) => app.inject({ method: "POST", url: "/items/search", headers, payload });
+    return { app, search, logged: () => JSON.stringify(log.lines()) };
+  }
+
+  it("answers 200 with the ids of the User's Items closest in meaning, closest first", async () => {
+    const { embedder, embed } = embedderAnswering([1, 0]);
+    const { search } = await searchApp({
+      embedder,
+      embeddings: embeddingsInMemory([
+        embeddingOf("near", [3, 4]),
+        embeddingOf("far", [0, 1]),
+        embeddingOf("same", [1, 0]),
+        embeddingOf("same", [4, 3]),
+        embeddingOf("another-users", [1, 0], "user-2"),
+        embeddingOf("close", [4, 3]),
+      ]),
+    });
+
+    const res = await search({ query: `  ${QUERY} ` });
+
+    expect(res.statusCode).toBe(200);
+    expect(SearchItemsResponseSchema.strict().parse(res.json())).toEqual({
+      itemIds: ["same", "close", "near"],
+    });
+    expect(embed).toHaveBeenCalledExactlyOnceWith(QUERY);
+  });
+
+  it("leaves out Items scoring under 0.425", async () => {
+    const { embedder } = embedderAnswering([1, 0]);
+    const { search } = await searchApp({
+      embedder,
+      embeddings: embeddingsInMemory([
+        embeddingOf("at-0.43", [0.43, Math.sqrt(1 - 0.43 ** 2)]),
+        embeddingOf("at-0.42", [0.42, Math.sqrt(1 - 0.42 ** 2)]),
+      ]),
+    });
+
+    expect((await search()).json()).toEqual({ itemIds: ["at-0.43"] });
+  });
+
+  it("answers with 100 Items at most", async () => {
+    const { embedder } = embedderAnswering([1, 0]);
+    const { search } = await searchApp({
+      embedder,
+      embeddings: embeddingsInMemory(
+        Array.from({ length: 105 }, (_, n) => embeddingOf(`item-${n}`, [1000, n])),
+      ),
+    });
+
+    expect((await search()).json()).toEqual({
+      itemIds: Array.from({ length: 100 }, (_, n) => `item-${n}`),
+    });
+  });
+
+  it("answers 200 with no ids when no embedding provider is configured", async () => {
+    const { search } = await searchApp({
+      embeddings: embeddingsInMemory([embeddingOf("same", [1, 0])]),
+    });
+
+    const res = await search();
+
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({ itemIds: [] });
+  });
+
+  it.each([
+    ["no query", {}],
+    ["a blank query", { query: "   " }],
+    ["a query over 200 characters", { query: "a".repeat(201) }],
+    ["a query that isn't text", { query: ["agile"] }],
+  ])("is 400 validation_failed for %s, and embeds nothing", async (_case, payload) => {
+    const { embedder, embed } = embedderAnswering([1, 0]);
+    const { search } = await searchApp({ embedder });
+
+    const res = await search(payload);
+
+    expect(res.statusCode).toBe(400);
+    expect(ErrorResponseSchema.parse(res.json()).error.code).toBe("validation_failed");
+    expect(embed).not.toHaveBeenCalled();
+  });
+
+  it("is 401 unauthorized without a valid Session, and embeds nothing", async () => {
+    const { embedder, embed } = embedderAnswering([1, 0]);
+    const { search } = await searchApp({ embedder }, { sessions: sessionsReturning(null) });
+
+    const res = await search();
+
+    expect(res.statusCode).toBe(401);
+    expect(ErrorResponseSchema.parse(res.json()).error.code).toBe("unauthorized");
+    expect(embed).not.toHaveBeenCalled();
+  });
+
+  it("is 403 forbidden for a request authenticated by an API key, and embeds nothing", async () => {
+    const { embedder, embed } = embedderAnswering([1, 0]);
+    const { search } = await searchApp({ embedder });
+
+    const res = await search({ query: QUERY }, { "x-api-key": "resk_valid" });
+
+    expect(res.statusCode).toBe(403);
+    expect(ErrorResponseSchema.parse(res.json()).error.code).toBe("forbidden");
+    expect(embed).not.toHaveBeenCalled();
+  });
+
+  it("limits searches to 60 a minute: the 61st is 429 rate_limited, other routes still answer", async () => {
+    const { app, search } = await searchApp();
+
+    for (let n = 0; n < 60; n++) expect((await search()).statusCode).toBe(200);
+    const res = await search();
+
+    expect(res.statusCode).toBe(429);
+    expect(ErrorResponseSchema.parse(res.json()).error.code).toBe("rate_limited");
+    const library = await app.inject({ method: "GET", url: "/items", headers: withSessionCookie });
+    expect(library.statusCode).toBe(200);
+  });
+
+  it("is a generic 500 internal when the provider fails, logged as the failure it was", async () => {
+    const embedder: IEmbedder = {
+      embed: async () => {
+        throw new EmbedderError("The embedding model took longer than 3000 ms");
+      },
+    };
+    const { search, logged } = await searchApp({ embedder });
+
+    const res = await search();
+
+    expect(res.statusCode).toBe(500);
+    expect(ErrorResponseSchema.parse(res.json()).error).toEqual({
+      code: "internal",
+      message: "Something went wrong on our side",
+    });
+    expect(logged()).toContain("The embedding model took longer than 3000 ms");
+  });
+
+  describe("keeps the search out of the logs", () => {
+    it("when it's answered", async () => {
+      const { embedder } = embedderAnswering([1, 0]);
+      const { search, logged } = await searchApp({ embedder });
+
+      expect((await search()).statusCode).toBe(200);
+
+      expect(logged()).toContain("request completed");
+      expect(logged()).not.toContain(QUERY);
+    });
+
+    it("when it's refused as invalid or as malformed JSON", async () => {
+      const { app, search, logged } = await searchApp();
+
+      expect((await search({ query: QUERY.repeat(20) })).statusCode).toBe(400);
+      const malformed = await app.inject({
+        method: "POST",
+        url: "/items/search",
+        headers: { ...withSessionCookie, "content-type": "application/json" },
+        payload: `{ "query": "${QUERY}"`,
+      });
+
+      expect(malformed.statusCode).toBe(400);
+      expect(logged()).toContain("request completed");
+      expect(logged()).not.toContain(QUERY);
+    });
+
+    // The real adapter and client, over a provider that repeats the search in its answer.
+    it("when the provider fails and repeats it back", async () => {
+      const client = new OpenAI({
+        apiKey: "cf-test",
+        baseURL: "https://provider.example.com/ai/v1",
+        maxRetries: 0,
+        fetch: async () =>
+          Response.json(
+            { error: { message: `Can't embed "${QUERY}"`, code: QUERY, param: QUERY } },
+            { status: 400, headers: { "x-input": QUERY } },
+          ),
+      });
+      const { search, logged } = await searchApp({
+        embedder: new OpenAiCompatibleEmbedder(client),
+      });
+
+      const res = await search();
+
+      expect(res.statusCode).toBe(500);
+      expect(res.body).not.toContain(QUERY);
+      expect(logged()).toContain("The embedding model answered 400");
+      expect(logged()).not.toContain(QUERY);
+    });
+  });
+});
 
 describe("the auth middleware", () => {
   it("refuses a request with no valid Session with 401 unauthorized", async () => {

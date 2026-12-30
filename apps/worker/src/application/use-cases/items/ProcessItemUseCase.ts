@@ -74,7 +74,7 @@ import { thumbnailKeyOf } from "@/domain/rules/thumbnailKey";
  * Missing Text never fails Processing.
  *
  * An Item that is already Ready is left alone: nothing is fetched or written
- * and no Tag Item job is queued. A Processing or Failed Item runs as usual,
+ * and no follow-up job is queued. A Processing or Failed Item runs as usual,
  * so a Failed Item that a late job finishes becomes Ready.
  *
  * An Item that's gone (Item deletion) is found so at the start, or by its
@@ -82,12 +82,13 @@ import { thumbnailKeyOf } from "@/domain/rules/thumbnailKey";
  * own Thumbnail key is deleted (this run's upload, or an earlier attempt's),
  * nothing is queued, and Processing ends as missing, which isn't retried.
  *
- * Once the Item is Ready, its AI tagging is queued as a job of its own
- * (`tag-item`), on every path that reaches Ready, so a slow or failing model
- * never holds Ready up. A Failed Item retried to Ready is queued again. If the
- * job can't be queued, the Item stays Ready, without AI Tags, and the error is
- * handed back for the processor to log: Processing never fails, nor is retried,
- * over it.
+ * Once the Item is Ready, its AI tagging (`tag-item`) and its embedding
+ * (`embed-item`) are queued as jobs of their own, on every path that reaches
+ * Ready, so a slow or failing model never holds Ready up. A Failed Item retried
+ * to Ready is queued again. The two are queued independently: one that can't be
+ * queued doesn't stop the other, the Item stays Ready without its AI Tags or
+ * Embeddings, and the error is handed back for the processor to log. Processing
+ * never fails, nor is retried, over either.
  */
 @injectable()
 export class ProcessItemUseCase {
@@ -245,7 +246,7 @@ export class ProcessItemUseCase {
 
   /**
    * Marks the Item Ready with its preview plus its own Text, in one
-   * update, then queues its AI tagging.
+   * update, then queues its AI tagging and its embedding.
    */
   private async ready(
     ref: ItemRef,
@@ -254,8 +255,8 @@ export class ProcessItemUseCase {
   ): Promise<ProcessItemResult> {
     const ready: ReadyItem = { ...preview, text };
     if (!(await this.items.markReady(ref, ready))) return this.endAsDeleted(ref);
-    const tagging = await this.queueTagging(ref);
-    return { outcome: "ready", ...ready, ...extraction, ...tagging };
+    const followUps = await this.queueFollowUps(ref);
+    return { outcome: "ready", ...ready, ...extraction, ...followUps };
   }
 
   /**
@@ -284,14 +285,22 @@ export class ProcessItemUseCase {
     }
   }
 
-  /** Queues the Item's AI tagging, with only its ids; a failure is handed back, never thrown. */
-  private async queueTagging({ itemId, userId }: ItemRef): Promise<{ tagQueueError?: unknown }> {
-    try {
-      await this.queue.enqueueTagItem({ itemId, userId });
-      return {};
-    } catch (error) {
-      return { tagQueueError: error };
-    }
+  /**
+   * Queues the Item's AI tagging and its embedding, each with only its ids and
+   * whatever becomes of the other. A failure is handed back, never thrown.
+   */
+  private async queueFollowUps({
+    itemId,
+    userId,
+  }: ItemRef): Promise<{ tagQueueError?: unknown; embedQueueError?: unknown }> {
+    const [tagging, embedding] = await Promise.allSettled([
+      this.queue.enqueueTagItem({ itemId, userId }),
+      this.queue.enqueueEmbedItem({ itemId, userId }),
+    ]);
+    return {
+      ...(tagging.status === "rejected" && { tagQueueError: tagging.reason }),
+      ...(embedding.status === "rejected" && { embedQueueError: embedding.reason }),
+    };
   }
 }
 

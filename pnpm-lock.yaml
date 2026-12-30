@@ -83,6 +83,9 @@ importers:
       ioredis:
         specifier: ^6.0.0
         version: 6.0.0
+      openai:
+        specifier: ^7.57.0
+        version: 7.57.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(undici@8.12.3)(zod@4.6.5)
       postgres:
         specifier: ^3.4.9
         version: 3.4.9

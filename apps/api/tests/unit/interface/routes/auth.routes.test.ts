@@ -19,6 +19,8 @@ const env: Env = {
   EXTENSION_ORIGIN: "chrome-extension://abcdefghijklmnopabcdefghijklmnop",
   // No Thumbnail storage.
   s3Storage: null,
+  // No embedding provider.
+  embedding: null,
 };
 
 // A stand-in for Better Auth: records the web Request it's given and answers

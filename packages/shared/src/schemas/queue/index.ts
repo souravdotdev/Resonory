@@ -10,3 +10,9 @@ export {
   TagItemJobSchema,
   type TagItemJob,
 } from "./tag-item-job";
+export {
+  EMBED_ITEM_JOB,
+  EmbedItemJobSchema,
+  ITEM_EMBEDDING_QUEUE,
+  type EmbedItemJob,
+} from "./embed-item-job";

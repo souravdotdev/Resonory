@@ -14,6 +14,8 @@ const deleteItem = vi.fn<(itemId: string) => Promise<void>>();
 vi.mock("@/lib/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api")>()),
   fetchItems: () => fetchItems(),
+  // Search by meaning has tests of its own (search-by-meaning.test.tsx); here it finds nothing.
+  searchItems: () => Promise.resolve({ itemIds: [] }),
   // The Text has tests of its own (item-text.test.tsx); here it never arrives.
   fetchItem: () => new Promise(() => {}),
   deleteItem: (itemId: string) => deleteItem(itemId),
@@ -327,7 +329,8 @@ describe("deleting an Item from its view", () => {
       await confirm(person);
 
       await waitFor(() => expect(view()).toBeNull());
-      expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Nothing here." }));
+      const heading = await screen.findByRole("heading", { name: "Nothing here." });
+      expect(document.activeElement).toBe(heading);
     });
   });
 });

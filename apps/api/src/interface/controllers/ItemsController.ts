@@ -4,21 +4,25 @@ import type {
   CreateItemInput,
   DeleteItemParams,
   GetItemParams,
+  SearchItemsInput,
 } from "@resonory/shared/schemas/items";
 import type { ItemCardOutput } from "@/application/dto/items/ItemCardOutput";
 import type { ItemDetailOutput } from "@/application/dto/items/ItemDetailOutput";
+import type { SearchItemsOutput } from "@/application/dto/items/SearchItemsOutput";
 import type { DeleteItemUseCase } from "@/application/use-cases/items/DeleteItemUseCase";
 import type { GetItemUseCase } from "@/application/use-cases/items/GetItemUseCase";
 import type { ListItemsOutput } from "@/application/dto/items/ListItemsOutput";
 import type { ListItemsUseCase } from "@/application/use-cases/items/ListItemsUseCase";
 import type { SaveItemUseCase } from "@/application/use-cases/items/SaveItemUseCase";
+import type { SearchItemsUseCase } from "@/application/use-cases/items/SearchItemsUseCase";
 import { TOKENS } from "@/di/tokens";
 import { signedInUser } from "@/interface/middleware/auth.middleware";
 
 /**
  * HTTP work only for the Item routes: `create` saves a link (the User and validated body
  * in, the new Item card out), `list` returns the User's Library (the User in, every
- * Item card out), `get` reads one of the User's Items (the User and validated Item id in, its
+ * Item card out), `search` finds Items by meaning (the User and validated query in, Item ids
+ * out), `get` reads one of the User's Items (the User and validated Item id in, its
  * card and Text out), and `delete` deletes one of the User's Items (the User and validated
  * Item id in, an empty 204 out).
  *
@@ -36,10 +40,19 @@ export class ItemsController {
     @inject(TOKENS.ListItemsUseCase) private readonly listItemsUseCase: ListItemsUseCase,
     @inject(TOKENS.GetItemUseCase) private readonly getItemUseCase: GetItemUseCase,
     @inject(TOKENS.DeleteItemUseCase) private readonly deleteItemUseCase: DeleteItemUseCase,
+    @inject(TOKENS.SearchItemsUseCase) private readonly searchItemsUseCase: SearchItemsUseCase,
   ) {}
 
   list = async (request: FastifyRequest): Promise<ListItemsOutput> =>
     this.listItemsUseCase.execute({ userId: signedInUser(request).id });
+
+  search = async (
+    request: FastifyRequest<{ Body: SearchItemsInput }>,
+  ): Promise<SearchItemsOutput> =>
+    this.searchItemsUseCase.execute({
+      userId: signedInUser(request).id,
+      query: request.body.query,
+    });
 
   get = async (request: FastifyRequest<{ Params: GetItemParams }>): Promise<ItemDetailOutput> =>
     this.getItemUseCase.execute({
