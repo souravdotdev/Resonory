@@ -72,6 +72,17 @@ Conventions for new tables: `uuid` primary keys with `defaultRandom()`, snake_ca
 
 The API's `DrizzleEmbeddingRepository.findClosestItemIds` reads them for [search by meaning](./api.md#post-itemssearch), in one query: the User's Embeddings from the current model, grouped by Item with the smallest cosine distance (`<=>`) of each, keeping those within the minimum score, closest first, then by Item id.
 
+It compares every one of the User's Embeddings, so its time grows with their Library. Measured on 2026-12-30 through the repository, on a laptop's Docker Postgres holding 175,000 Embeddings of made-up vectors, seven searches each after a first one:
+
+| The User's Library            | Embeddings | First search | Median | Slowest |
+| ----------------------------- | ---------- | ------------ | ------ | ------- |
+| 500 Items, 10 Embeddings each | 5,000      | 135 ms       | 11 ms  | 38 ms   |
+| 2,000 Items, 10 each          | 20,000     | 147 ms       | 44 ms  | 58 ms   |
+| 5,000 Items, 10 each          | 50,000     | 197 ms       | 127 ms | 160 ms  |
+| 2,000 long Items, 50 each     | 100,000    | 323 ms       | 222 ms | 327 ms  |
+
+Four searches at once over 50,000 Embeddings took about 250 ms each. A production database with less memory or a slower disk will be slower, above all for a first search. If a real Library gets slow, the next step is halving what is read (pgvector's `halfvec`), which stays nearly exact, before an approximate index.
+
 Items saved before this table existed have no rows until the backfill is run, once, after the migration and the embedding worker are deployed ([Queue → Backfilling Embeddings](./queue.md#backfilling-embeddings)).
 
 ### Item deletion
