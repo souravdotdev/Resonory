@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from "react";
 import { Button } from "@resonory/ui/button";
 
 /** "1 Item" / "5 Items". */
@@ -72,7 +73,11 @@ export function LibraryHeading({
 /**
  * The centred empty state for a view nothing matches: what didn't match, and the way back ("Clear search"
  * while searching, otherwise "Show all"). While `pending`, search by meaning may still find some, so it only
- * says "Searching…", quietly, where "Nothing here." would be. One `h1` for both, so focus on it stays.
+ * says "Searching…", quietly, where "Nothing here." would be.
+ *
+ * Focus can be on the `h1` (`focusAfterRemoval`, or an Item view closed with its card hidden). It's one `h1`
+ * for both texts, so focus stays when nothing is found. When Items arrive it goes, and `LibraryHeading` draws
+ * its own, which takes the focus over.
  */
 export function NoMatches({
   query,
@@ -85,6 +90,20 @@ export function NoMatches({
   pending: boolean;
   onClear: () => void;
 }) {
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  useLayoutEffect(() => {
+    const heading = headingRef.current;
+    return () => {
+      // Still on the page here, so this tells whether the User has moved focus on.
+      if (document.activeElement !== heading) return;
+      // Once the new heading is drawn, and unless something else has taken focus by then.
+      queueMicrotask(() => {
+        if (document.activeElement !== document.body) return;
+        document.querySelector<HTMLElement>("h1")?.focus();
+      });
+    };
+  }, []);
+
   const searching = query !== "";
   const sentence = searching
     ? `No Items match “${query}”${filter === null ? "" : ` in ${filter}`}.`
@@ -92,6 +111,7 @@ export function NoMatches({
   return (
     <section className="m-auto flex w-full max-w-[400px] flex-col items-center gap-3 py-16 text-center">
       <h1
+        ref={headingRef}
         tabIndex={-1}
         className={
           pending

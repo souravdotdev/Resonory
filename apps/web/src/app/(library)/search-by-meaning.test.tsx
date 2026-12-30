@@ -332,6 +332,50 @@ describe("searching the Library by meaning", () => {
 
       expect(titles()).toEqual(["The agile manifesto", "Better retrospectives"]);
     });
+
+    describe("when the only card shown is deleted while the answer is on its way", () => {
+      /** Leaves "Searching…" on the page, with focus on it, and returns the answer to come. */
+      async function deleteTheOnlyMatch() {
+        const late = answerLater<unknown>();
+        searchItems.mockReturnValue(late.promise);
+        await showLibrary();
+        type("sourdough");
+        await pause();
+        await deleteFromCard("Sourdough basics");
+        expect(heading()).toBe("Searching…");
+        expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1 }));
+        return late;
+      }
+
+      it("keeps focus on the heading when Items arrive", async () => {
+        const late = await deleteTheOnlyMatch();
+
+        await late.answer(found(retro));
+
+        expect(titles()).toEqual(["Better retrospectives"]);
+        expect(heading()).toBe("Results for “sourdough”");
+        expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1 }));
+      });
+
+      it("keeps focus on the heading when nothing is found", async () => {
+        const late = await deleteTheOnlyMatch();
+
+        await late.answer(found());
+
+        expect(heading()).toBe("Nothing here.");
+        expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1 }));
+      });
+
+      it("leaves focus where the User has moved it meanwhile", async () => {
+        const late = await deleteTheOnlyMatch();
+        act(() => field().focus());
+
+        await late.answer(found(retro));
+
+        expect(titles()).toEqual(["Better retrospectives"]);
+        expect(document.activeElement).toBe(field());
+      });
+    });
   });
 
   describe("the grid", () => {
