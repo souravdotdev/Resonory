@@ -30,6 +30,10 @@ _Avoid_: Archive, trash, remove
 The picture Resonory keeps for an Item, copied from what its page or provider offers as its preview; for an Image, the image itself. It comes from that User's own save, never from another User's save of the same page. Some Items have none.
 _Avoid_: Cover, preview image, OG image
 
+**Search by meaning**:
+Finding the Items in a User's Library that are about what they typed, whatever words they use, closest first. It compares the Embeddings of the User's Items with one made of the search, and leaves out Items that aren't close enough. The Library's other search, for the words themselves, is word search.
+_Avoid_: Semantic search, vector search, AI search, smart search
+
 ### Tags
 
 **Tag**:
