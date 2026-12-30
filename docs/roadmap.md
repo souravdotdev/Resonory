@@ -21,7 +21,7 @@ Target: about 8–10 weeks from December 2026.
 | Item view                                                  | Built                                       |
 | Embeddings of Items' titles, descriptions and Text         | Built ([Queue](./queue.md#embedding))       |
 | Search by meaning over the API                             | Built ([API](./api.md#post-itemssearch))    |
-| Search by meaning in the web Library                       | Not built                                   |
+| Search by meaning in the web Library                       | Built                                       |
 | Related Items, on the Item view and right after saving     | Not built                                   |
 | Billing and a capped free tier (cap and price undecided)   | Not built                                   |
 | User deletion with its permanent purge                     | Not built                                   |
