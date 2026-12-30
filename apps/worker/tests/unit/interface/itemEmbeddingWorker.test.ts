@@ -36,7 +36,7 @@ type FailedListener = (job: FailedJob | undefined, error: Error) => void;
 
 // The embedding worker as the factory builds it, over an Embed Item use case stand-in.
 function embeddingWorker(
-  result: EmbedItemResult = { outcome: "embedded", embeddings: 1 },
+  result: EmbedItemResult = { outcome: "embedded", embeddings: 1, passages: 0 },
   limits: WorkerLimits = NO_LIMITS,
 ) {
   const useCase = { execute: vi.fn(async () => result) };

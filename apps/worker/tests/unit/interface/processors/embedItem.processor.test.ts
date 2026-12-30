@@ -31,10 +31,11 @@ describe("an Embed Item job", () => {
     expect(useCase.execute).toHaveBeenCalledExactlyOnceWith({ itemId: ITEM_ID, userId: USER_ID });
   });
 
-  it("logs how many Embeddings the Item has", async () => {
+  it("logs how many Embeddings the Item has, and how many are passages", async () => {
     const { container, logger } = testContainer(async () => ({
       outcome: "embedded",
-      embeddings: 1,
+      embeddings: 4,
+      passages: 3,
     }));
 
     await embedItem(container, { itemId: ITEM_ID, userId: USER_ID });
@@ -43,7 +44,7 @@ describe("an Embed Item job", () => {
       {
         level: "info",
         bindings: { itemId: ITEM_ID },
-        fields: { embeddings: 1 },
+        fields: { embeddings: 4, passages: 3 },
         msg: "Item is embedded",
       },
     ]);
