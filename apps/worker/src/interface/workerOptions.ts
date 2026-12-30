@@ -2,7 +2,7 @@ import type { ConnectionOptions, WorkerOptions } from "bullmq";
 import type { WorkerLimits } from "@/infrastructure/queue/workerLimitsEnv";
 
 /**
- * The options both queue workers' BullMQ `Worker` is built with: the Redis
+ * The options every queue worker's BullMQ `Worker` is built with: the Redis
  * connection and the concurrency, plus the limiter and lock duration only when
  * set (BullMQ's defaults otherwise).
  */

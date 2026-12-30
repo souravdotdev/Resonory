@@ -1,7 +1,7 @@
 import { defineConfig } from "tsup";
 
 export default defineConfig({
-  entry: ["src/itemProcessing.ts", "src/itemTagging.ts"],
+  entry: ["src/itemProcessing.ts", "src/itemTagging.ts", "src/itemEmbedding.ts"],
   format: ["esm"],
   target: "node20",
   platform: "node",

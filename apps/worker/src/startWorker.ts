@@ -14,7 +14,7 @@ interface StartWorkerOptions {
 }
 
 /**
- * The boot and shutdown sequence both worker entry points share. It pings Redis,
+ * The boot and shutdown sequence every worker entry point shares. It pings Redis,
  * starts the worker and logs it is connected. On SIGINT or SIGTERM it closes
  * the worker (letting the current job finish), then anything in `alsoClose`,
  * then Redis, and exits.

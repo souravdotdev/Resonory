@@ -28,7 +28,7 @@ interface FinalFailure<Job extends FailedJob> {
 }
 
 /**
- * The `failed` handler both workers share. Every failed attempt is logged with
+ * The `failed` handler every worker shares. Every failed attempt is logged with
  * its reason. Once no attempt is left, however the job failed (its last retry,
  * an unrecoverable error, or a stall), the queue's own final-failure step runs.
  * A step that throws is logged, never rethrown: it runs from an event listener.

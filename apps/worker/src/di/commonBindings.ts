@@ -12,7 +12,7 @@ import { DrizzleItemRepository } from "@/infrastructure/repositories/DrizzleItem
 import { DrizzleTagRepository } from "@/infrastructure/repositories/DrizzleTagRepository";
 
 /**
- * The bindings both workers' containers share: the logger, the Redis connection,
+ * The bindings every worker's container shares: the logger, the Redis connection,
  * the database and its repositories. Each worker's own container adds what only
  * it uses. Returns the logger, built first so the caller can hand it to its own
  * factories.
