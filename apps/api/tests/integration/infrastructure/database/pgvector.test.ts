@@ -14,7 +14,6 @@ afterAll(async () => {
 
 it("stores vectors and orders them by cosine distance", async () => {
   const { db } = testDatabase;
-  await db.execute(sql`CREATE EXTENSION IF NOT EXISTS vector`);
   await db.execute(sql`CREATE TABLE points (name text, embedding vector(3))`);
   await db.execute(sql`
     INSERT INTO points VALUES
