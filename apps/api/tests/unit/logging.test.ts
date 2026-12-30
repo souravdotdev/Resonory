@@ -19,6 +19,8 @@ const env: Env = {
   EXTENSION_ORIGIN: "chrome-extension://abcdefghijklmnopabcdefghijklmnop",
   // No Thumbnail storage.
   s3Storage: null,
+  // No embedding provider.
+  embedding: null,
 };
 
 // A minimal container: just what buildApp needs to come up (no auth/items

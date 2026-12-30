@@ -76,6 +76,8 @@ const env: Env = {
   EXTENSION_ORIGIN: "chrome-extension://abcdefghijklmnopabcdefghijklmnop",
   // No Thumbnail storage.
   s3Storage: null,
+  // No embedding provider.
+  embedding: null,
 };
 
 // An active User with a Google avatar; each test overrides only what it's about.
