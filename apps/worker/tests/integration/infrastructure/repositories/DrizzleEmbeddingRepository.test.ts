@@ -9,6 +9,8 @@ import {
   items,
   users,
 } from "@resonory/db/schema";
+import type { ItemRef } from "@/domain/entities/Item";
+import { embeddingInputs } from "@/domain/rules/embeddingInputs";
 import type { Database } from "@/infrastructure/database/Database";
 import { DrizzleEmbeddingRepository } from "@/infrastructure/repositories/DrizzleEmbeddingRepository";
 import { createTestDatabase, postgresErrorOf, type TestDatabase } from "../../support/testDatabase";
@@ -184,6 +186,114 @@ describe("DrizzleEmbeddingRepository.replaceForItem", () => {
     const left = await embeddingsOf(ref.itemId);
     expect(left).toHaveLength(left[0]!.first === 1 ? 3 : 2);
     expect(new Set(left.map(({ first }) => first)).size).toBe(1);
+  });
+});
+
+describe("DrizzleEmbeddingRepository.findUnembedded", () => {
+  // Everything it picks, `limit` at a time, in the order it comes. The database is shared with
+  // the other tests' Items, so each test looks only for its own.
+  async function pickedInBatchesOf(limit: number): Promise<ItemRef[]> {
+    const picked: ItemRef[] = [];
+    for (;;) {
+      const batch = await repository.findUnembedded({ after: picked.at(-1)?.itemId, limit });
+      expect(batch.length).toBeLessThanOrEqual(limit);
+      if (batch.length === 0) return picked;
+      picked.push(...batch);
+    }
+  }
+
+  async function itemWith(fields: Partial<typeof items.$inferInsert>): Promise<ItemRef> {
+    const ref = await anItem(fields.userId ?? (await aUser()));
+    await db.update(items).set(fields).where(eq(items.id, ref.itemId));
+    return ref;
+  }
+
+  // Which of these Items it picks.
+  async function pickedOf(refs: ItemRef[]): Promise<ItemRef[]> {
+    const picked = new Set((await pickedInBatchesOf(100)).map(({ itemId }) => itemId));
+    return refs.filter(({ itemId }) => picked.has(itemId));
+  }
+
+  it("picks every User's Ready Items that have a title, a description or Text, with their owner", async () => {
+    const refs = [
+      await itemWith({ title: "Agile" }),
+      await itemWith({ description: "Two-week plans." }),
+      await itemWith({ extractedText: "A sprint ends with a retrospective." }),
+    ];
+
+    const picked = await pickedInBatchesOf(100);
+
+    expect(picked).toEqual(expect.arrayContaining(refs));
+  });
+
+  it("skips Processing and Failed Items", async () => {
+    const refs = [
+      await itemWith({ title: "Agile", status: "processing" }),
+      await itemWith({ title: "Agile", status: "failed" }),
+    ];
+
+    expect(await pickedOf(refs)).toEqual([]);
+  });
+
+  it("skips an Item embedded with the current model, and picks one embedded only with another", async () => {
+    const current = await itemWith({ title: "Agile" });
+    await repository.replaceForItem(current, [{ position: 0, vector: vectorOf(1) }]);
+    const passagesOnly = await itemWith({ extractedText: "A sprint." });
+    await repository.replaceForItem(passagesOnly, [{ position: 1, vector: vectorOf(1) }]);
+    const old = await itemWith({ title: "Agile" });
+    await db.insert(itemEmbeddings).values({
+      ...old,
+      position: 0,
+      model: "an-older-model",
+      embedding: vectorOf(1),
+    });
+
+    expect(await pickedOf([current, passagesOnly, old])).toEqual([old]);
+  });
+
+  // JavaScript's whitespace, then characters that look blank but that it counts as words.
+  it.each([
+    ["no words", null],
+    ["empty words", ""],
+    ["spaces and line breaks", " \t\n\v\f\r "],
+    ["Unicode spaces", "\u00a0\u1680\u2000\u2005\u200a\u2028\u2029\u202f\u205f\u3000\ufeff"],
+    ["a zero-width space", "\u200b"],
+    ["a next-line character", "\u0085"],
+    ["a backslash", "\\"],
+    ["a word between spaces", "\u00a0 agile \u3000"],
+  ])("agrees with embeddingInputs on whether %s can be embedded", async (_case, words) => {
+    const refs: ItemRef[] = [];
+    const embeddable: ItemRef[] = [];
+    for (const field of ["title", "description", "extractedText"] as const) {
+      const ref = await itemWith({ [field]: words });
+      refs.push(ref);
+      const item = { title: null, description: null, text: null };
+      const inputs = embeddingInputs({
+        ...item,
+        [field === "extractedText" ? "text" : field]: words,
+      });
+      if (inputs.length > 0) embeddable.push(ref);
+    }
+
+    expect(await pickedOf(refs)).toEqual(embeddable);
+  });
+
+  it("skips an Item whose Text has words only past the part that is embedded", async () => {
+    const beyond = await itemWith({ extractedText: `${" ".repeat(100_000)}agile` });
+    const within = await itemWith({ extractedText: `${" ".repeat(99_999)}agile` });
+
+    expect(await pickedOf([beyond, within])).toEqual([within]);
+  });
+
+  it("gives each Item once, whatever the size of the batches", async () => {
+    const userId = await aUser();
+    const refs: ItemRef[] = [];
+    for (let n = 0; n < 7; n += 1) refs.push(await itemWith({ userId, title: `Item ${n}` }));
+
+    const picked = await pickedInBatchesOf(2);
+
+    expect(picked).toEqual(expect.arrayContaining(refs));
+    expect(new Set(picked.map(({ itemId }) => itemId)).size).toBe(picked.length);
   });
 });
 

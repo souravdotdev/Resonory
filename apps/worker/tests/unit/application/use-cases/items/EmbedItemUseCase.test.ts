@@ -38,6 +38,7 @@ function libraryHolding(item: EmbeddableItem | null = ARTICLE, stored: Embedding
       state.stored = replacements;
       return true;
     }),
+    findUnembedded: vi.fn(async () => []),
   } satisfies IEmbeddingRepository;
   const deleteItem = () => Object.assign(state, { item: null, stored: [] });
   return { items, embeddings, state, deleteItem };
