@@ -1,7 +1,9 @@
 import { createServer, type RequestListener, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
+import { inspect } from "node:util";
 import OpenAI from "openai";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { describeError } from "@resonory/logger";
 import {
   type EmbeddingsClient,
   OpenAiCompatibleEmbedder,
@@ -77,11 +79,11 @@ describe("OpenAiCompatibleEmbedder", () => {
   it("makes one call at a time, and no more once one fails", async () => {
     const create = vi
       .fn<EmbeddingsClient["embeddings"]["create"]>()
-      .mockRejectedValue(new Error("429 Too many requests"));
+      .mockRejectedValue(new Error("connect ECONNREFUSED"));
 
     await expect(
       new OpenAiCompatibleEmbedder({ embeddings: { create } }).embed(numbers(58)),
-    ).rejects.toThrow("429 Too many requests");
+    ).rejects.toThrow("The embedding model couldn't be reached");
     expect(create).toHaveBeenCalledOnce();
   });
 
@@ -120,16 +122,6 @@ describe("OpenAiCompatibleEmbedder", () => {
     await expect(new OpenAiCompatibleEmbedder(client).embed(["agile", "cooking"])).rejects.toThrow(
       /^The embedding model answered/,
     );
-  });
-
-  it("lets a failed call through, so the job is retried", async () => {
-    const create = vi.fn(async () => {
-      throw new Error("429 Too many requests");
-    });
-
-    await expect(
-      new OpenAiCompatibleEmbedder({ embeddings: { create } }).embed(["agile"]),
-    ).rejects.toThrow("429 Too many requests");
   });
 });
 
@@ -182,11 +174,46 @@ describe("OpenAiCompatibleEmbedder over the real client", () => {
     async (_case, listener) => {
       const { embedder, requests } = await embedderOver(listener, 100);
 
-      await expect(embedder.embed(["agile"])).rejects.toThrow();
+      await expect(embedder.embed(["agile"])).rejects.toThrow(
+        "The embedding model took longer than 100 ms",
+      );
 
       expect(requests).toHaveLength(1);
     },
   );
+
+  const WORDS = "how to leave my job quietly";
+
+  it.each<[string, RequestListener, string]>([
+    [
+      "a refused call",
+      (_request, response) => {
+        response.writeHead(429, { "content-type": "application/json", "x-echo": WORDS });
+        response.end(JSON.stringify({ error: { message: `No room for "${WORDS}"`, code: WORDS } }));
+      },
+      "The embedding model answered 429",
+    ],
+    [
+      "an answer that isn't JSON",
+      (_request, response) => {
+        response.writeHead(200, { "content-type": "application/json" });
+        response.end(`${WORDS} is not JSON`);
+      },
+      "The embedding model couldn't be reached or its answer couldn't be read",
+    ],
+  ])("throws, with nothing the provider wrote back, on %s", async (_case, listener, message) => {
+    const { embedder } = await embedderOver(listener);
+
+    const failure = await embedder.embed([WORDS]).then(
+      () => null,
+      (error: unknown) => error,
+    );
+
+    // What the `failed` handler logs, then what BullMQ keeps in Redis, then everything else it holds.
+    expect(describeError(failure)).toBe("Error");
+    expect((failure as Error).message).toBe(message);
+    expect(inspect(failure, { depth: null, showHidden: true })).not.toContain(WORDS);
+  });
 
   it("allows each call 10 seconds of its own unless told otherwise", async () => {
     const timeout = vi.spyOn(AbortSignal, "timeout");

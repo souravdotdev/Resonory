@@ -54,6 +54,9 @@ export function embedder(logger: Pick<Logger, "info">): IEmbedder | null {
     apiKey: env.apiKey,
     baseURL: env.baseUrl,
     maxRetries: 0,
+    // Set here so OPENAI_LOG can't turn on the client's own logging, which prints the
+    // provider's answers, and those can repeat an Item's words.
+    logLevel: "off",
   });
   return new OpenAiCompatibleEmbedder(client);
 }

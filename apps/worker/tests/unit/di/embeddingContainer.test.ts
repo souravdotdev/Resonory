@@ -158,4 +158,19 @@ describe("embedder", () => {
     await expect(embedding).rejects.toThrow("429");
     expect(fetch).toHaveBeenCalledOnce();
   });
+
+  // At its "debug" level the client prints the provider's answers, past the worker's own logger.
+  it("keeps the client from logging, even with OPENAI_LOG set", async () => {
+    stubEmbedding();
+    vi.stubEnv("OPENAI_LOG", "debug");
+    vi.stubGlobal("fetch", async () => new Response("agile", { status: 400 }));
+    const printed = (["debug", "info", "warn", "error", "log"] as const).map((method) =>
+      vi.spyOn(console, method).mockImplementation(() => {}),
+    );
+
+    const embedding = (await freshEmbedder())(createRecordingLogger())!.embed(["agile"]);
+
+    await expect(embedding).rejects.toThrow();
+    expect(printed.flatMap((spy) => spy.mock.calls)).toEqual([]);
+  });
 });
