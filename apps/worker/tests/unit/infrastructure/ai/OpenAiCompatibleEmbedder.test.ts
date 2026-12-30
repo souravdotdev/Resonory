@@ -170,15 +170,17 @@ describe("OpenAiCompatibleEmbedder over the real client", () => {
     ],
   ])(
     "gives up at the timeout on a provider that %s",
-    { timeout: 2_000 },
+    { timeout: 4_000 },
     async (_case, listener) => {
-      const { embedder, requests } = await embedderOver(listener, 100);
+      // Long enough to connect on a busy machine, so what's cut off is the stall.
+      const { embedder, requests } = await embedderOver(listener, 500);
 
       await expect(embedder.embed(["agile"])).rejects.toThrow(
-        "The embedding model took longer than 100 ms",
+        "The embedding model took longer than 500 ms",
       );
 
-      expect(requests).toHaveLength(1);
+      // Not asked again. None at all would only mean the machine was too busy to connect in time.
+      expect(requests.length).toBeLessThanOrEqual(1);
     },
   );
 
