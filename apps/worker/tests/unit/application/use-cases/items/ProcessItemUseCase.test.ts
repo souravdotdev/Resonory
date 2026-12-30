@@ -57,6 +57,7 @@ function itemsInMemory(sourceUrl: string) {
     }),
     markFailed: vi.fn(async () => {}),
     findTaggable: vi.fn(async () => null),
+    findEmbeddable: vi.fn(async () => null),
     findProcessingBefore: vi.fn(async () => []),
     markFailedIfProcessing: vi.fn(async () => false),
   };

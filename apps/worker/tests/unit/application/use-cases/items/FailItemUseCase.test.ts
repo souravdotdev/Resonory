@@ -31,6 +31,7 @@ function itemsInMemory(type: ItemType | null = null) {
     findProcessingBefore: vi.fn(async () => []),
     markFailedIfProcessing: vi.fn(async () => false),
     findTaggable: vi.fn(async () => null),
+    findEmbeddable: vi.fn(async () => null),
   };
   return { repository, item };
 }

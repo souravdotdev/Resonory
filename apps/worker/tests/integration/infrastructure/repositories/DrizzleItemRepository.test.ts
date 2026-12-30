@@ -89,6 +89,30 @@ describe("the worker's DrizzleItemRepository against Postgres", () => {
       expect(await repository.findTaggable({ itemId: randomUUID(), userId })).toBeNull();
     });
   });
+
+  describe("findEmbeddable", () => {
+    it("reads the Item's title and description, and nothing else", async () => {
+      const userId = await aUser();
+      const itemId = await anItem(userId, {
+        title: "How Postgres row locks work",
+        description: "A tour of FOR UPDATE.",
+      });
+
+      expect(await repository.findEmbeddable({ itemId, userId })).toEqual({
+        title: "How Postgres row locks work",
+        description: "A tour of FOR UPDATE.",
+      });
+    });
+
+    it("finds nothing for another User's Item, or one that doesn't exist", async () => {
+      const userId = await aUser();
+      const itemId = await anItem(userId);
+
+      expect(await repository.findEmbeddable({ itemId, userId: await aUser() })).toBeNull();
+      expect(await repository.findEmbeddable({ itemId: randomUUID(), userId })).toBeNull();
+    });
+  });
+
   describe("findProcessingBefore", () => {
     const MINUTE = 60_000;
     const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * MINUTE);

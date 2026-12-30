@@ -25,6 +25,7 @@ function itemsHolding(item: TaggableItem | null = ARTICLE) {
   return {
     findById: vi.fn(async () => null),
     findTaggable: vi.fn(async (ref: ItemRef) => (item && owns(ref) ? { ...item } : null)),
+    findEmbeddable: vi.fn(async () => null),
     markReady: vi.fn(async () => true),
     markFailed: vi.fn(async () => {}),
     findProcessingBefore: vi.fn(async () => []),

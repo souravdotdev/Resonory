@@ -69,6 +69,15 @@ export interface TaggableItem {
   text: string | null;
 }
 
+/**
+ * The words of an Item that are embedded, and so sent to the provider (Items
+ * ADR 0009): its title and description. Never its Source URL or Tags.
+ */
+export interface EmbeddableItem {
+  title: string | null;
+  description: string | null;
+}
+
 /** What the page says it is called and is about; written to the Item when it becomes Ready. */
 export interface ItemMetadata {
   title: string | null;
