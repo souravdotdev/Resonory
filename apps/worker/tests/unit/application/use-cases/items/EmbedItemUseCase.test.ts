@@ -15,6 +15,7 @@ const REF = { itemId: ITEM_ID, userId: USER_ID };
 const ARTICLE: EmbeddableItem = {
   title: "Sprint retrospectives that work",
   description: "How a team learns from its last two weeks.",
+  text: null,
 };
 
 // One Ready Item of USER_ID's and the Embeddings stored for it. Deleting the Item takes them with it.
@@ -63,9 +64,13 @@ describe("EmbedItemUseCase", () => {
   });
 
   it.each([
-    ["title", { title: "Agile", description: null }, "Agile"],
-    ["description", { title: null, description: "Two-week plans." }, "Two-week plans."],
-    ["title when the description is blank", { title: " Agile ", description: "  " }, "Agile"],
+    ["title", { title: "Agile", description: null, text: null }, "Agile"],
+    ["description", { title: null, description: "Two-week plans.", text: null }, "Two-week plans."],
+    [
+      "title when the description is blank",
+      { title: " Agile ", description: "  ", text: null },
+      "Agile",
+    ],
   ])("embeds an Item with only a %s from that", async (_case, item, text) => {
     const { items, embeddings } = libraryHolding(item);
     const embedder = embedderRecording();
@@ -76,8 +81,8 @@ describe("EmbedItemUseCase", () => {
   });
 
   it.each([
-    ["neither", { title: null, description: null }],
-    ["only blank ones", { title: "", description: " \n " }],
+    ["neither", { title: null, description: null, text: null }],
+    ["only blank ones", { title: "", description: " \n ", text: null }],
   ])(
     "ends as empty, asking nothing and leaving no old Embeddings, for an Item with %s",
     async (_case, item) => {
