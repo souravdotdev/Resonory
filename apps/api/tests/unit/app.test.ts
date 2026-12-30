@@ -2424,17 +2424,17 @@ describe("POST /items/search", () => {
     expect((await search()).json()).toEqual({ itemIds: ["at-0.43"] });
   });
 
-  it("answers with 20 Items at most", async () => {
+  it("answers with 100 Items at most", async () => {
     const { embedder } = embedderAnswering([1, 0]);
     const { search } = await searchApp({
       embedder,
       embeddings: embeddingsInMemory(
-        Array.from({ length: 25 }, (_, n) => embeddingOf(`item-${n}`, [100, n])),
+        Array.from({ length: 105 }, (_, n) => embeddingOf(`item-${n}`, [1000, n])),
       ),
     });
 
     expect((await search()).json()).toEqual({
-      itemIds: Array.from({ length: 20 }, (_, n) => `item-${n}`),
+      itemIds: Array.from({ length: 100 }, (_, n) => `item-${n}`),
     });
   });
 

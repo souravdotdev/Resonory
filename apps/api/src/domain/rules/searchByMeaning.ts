@@ -8,5 +8,8 @@
  */
 export const MIN_SEARCH_SCORE = 0.425;
 
-/** The most Items one search by meaning finds. */
-export const MAX_SEARCH_RESULTS = 20;
+/**
+ * The most Items one search by meaning answers with. More than the Library adds
+ * (20), because the API can't tell which of them are already word matches there.
+ */
+export const MAX_SEARCH_RESULTS = 100;

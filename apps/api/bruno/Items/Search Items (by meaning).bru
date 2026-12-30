@@ -22,10 +22,10 @@ body:json {
 }
 
 tests {
-  test("answers with Item ids, 20 at most", () => {
+  test("answers with Item ids, 100 at most", () => {
     expect(res.status).to.equal(200);
     expect(res.body.itemIds).to.be.an("array");
-    expect(res.body.itemIds.length).to.be.at.most(20);
+    expect(res.body.itemIds.length).to.be.at.most(100);
   });
 
   test("lists each Item once", () => {

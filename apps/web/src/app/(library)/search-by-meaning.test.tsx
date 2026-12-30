@@ -222,6 +222,22 @@ describe("searching the Library by meaning", () => {
   });
 
   describe("with the rest of the Library", () => {
+    it("adds the closest 20 that aren't word matches or missing from the Library", async () => {
+      const matches = Array.from({ length: 25 }, (_, n) => item(`Agile ${n}`));
+      const others = Array.from({ length: 22 }, (_, n) => item(`Other ${n}`));
+      // The word matches are the closest, so they would use up the 20 if they counted.
+      searchItems.mockResolvedValue(found(...matches, item("Saved elsewhere"), ...others));
+      await showLibrary([...others, ...matches]);
+
+      type("agile");
+      await pause();
+
+      expect(titles().slice().sort()).toEqual(
+        [...matches, ...others.slice(0, 20)].map(({ title }) => title).sort(),
+      );
+      expect(count()).toBe("45 Items");
+    });
+
     it("skips Items the Library doesn't hold", async () => {
       searchItems.mockResolvedValue(found(item("Saved elsewhere"), retro));
       await showLibrary();

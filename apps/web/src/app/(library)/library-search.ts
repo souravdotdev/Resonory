@@ -85,10 +85,13 @@ export function itemsMatching(items: ItemCard[], query: string): ItemCard[] {
   return queryWords(query).length === 0 ? items : items.filter((item) => matchesQuery(item, query));
 }
 
+/** The most Items search by meaning adds to the word matches, so distant ones never fill the grid. */
+const MAX_ADDED_BY_MEANING = 20;
+
 /**
  * The Items search by meaning adds to the word matches, closest first: those with the ids it found that
- * aren't word matches already. An id the Library doesn't hold (an Item deleted since, or saved elsewhere)
- * is skipped.
+ * aren't word matches already, up to `MAX_ADDED_BY_MEANING`. An id the Library doesn't hold (an Item deleted
+ * since, or saved elsewhere) is skipped, and neither kind counts towards the most.
  */
 export function itemsAddedByMeaning(
   items: ItemCard[],
@@ -98,5 +101,5 @@ export function itemsAddedByMeaning(
   if (foundIds.length === 0) return [];
   const left = new Map(items.map((item) => [item.id, item]));
   for (const { id } of wordMatches) left.delete(id);
-  return foundIds.flatMap((id) => left.get(id) ?? []);
+  return foundIds.flatMap((id) => left.get(id) ?? []).slice(0, MAX_ADDED_BY_MEANING);
 }

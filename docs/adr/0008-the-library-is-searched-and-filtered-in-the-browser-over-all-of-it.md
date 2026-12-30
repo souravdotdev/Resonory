@@ -9,8 +9,8 @@ The web Library's word search and its Tag filter run in the browser over the Ite
 Comparing what a User typed with what their Items are about needs the Items' Embeddings and the embedding model, which the browser has neither of. So the Library also asks the server, with [`POST /items/search`](../api.md#post-itemssearch):
 
 - **Word search doesn't wait for it.** Word matches still appear on every keystroke. The server is asked once, 300 ms after the last change, and not for a query under 3 characters. A query over the API's 200 characters is asked about by its first 200.
-- **It answers with Item ids only,** closest first. The Library puts the cards it already holds below the word matches, leaving out those that are word matches already and ids it doesn't hold.
-- **The Tag filter and the counts stay in the browser,** over both kinds of result, so each number still says how many Items a click would show.
+- **It answers with Item ids only,** closest first. The Library puts the cards it already holds below the word matches, leaving out those that are word matches already and ids it doesn't hold. It adds the closest 20 of what's left, so distant Items never fill the grid. The server can't tell which Items are word matches, so it answers with up to 100.
+- **The Tag filter and the counts stay in the browser,** over both kinds of result, so each number still says how many Items a click would show. The filter narrows those 20 rather than bringing in more distant Items for a Tag.
 - **An answer is only ever for the query in the field.** A change to the query cancels the request in flight and drops the last answer.
 - **It can fail without a word.** The User keeps the word matches and sees no error. Only an ended Session acts as it does elsewhere: it goes to sign-in.
 
