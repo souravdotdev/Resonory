@@ -11,4 +11,5 @@ A Process Item, Tag Item or Embed Item job that runs out of attempts stays in Bu
 
 - To see why a job failed, look at the failed set or the worker's log: every failed attempt is logged with its job, attempt number and reason. The reason is not stored on the Item.
 - Revisit this when something needs to replay a failed job (a retry endpoint, or an operator tool), when failures must be kept longer than the failed set's cap, or when a failure must page someone rather than show in the logs.
+- The backfill (issue #334) repairs Items whose Embed Item job ran out of attempts without reading the failed set: it asks Postgres which Ready Items have no Embeddings and queues new jobs for them, so it also finds Items whose job was lost. See [Queue → Backfilling Embeddings](../../../queue.md#backfilling-embeddings).
 - Items that never get a final failure at all (a lost job, a failed final-failure step) are not a dead letter problem: the stuck-Item sweep ends them as Failed.

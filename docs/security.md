@@ -74,7 +74,7 @@ The embedding worker sends each Ready Item's title, description and Text (its fi
 - **Only the words.** The Source URL (which can carry a signed link or token), the Tags and anything naming the User are never sent.
 - **Never logged.** The worker logs ids, counts and error names, never an Item's words, a vector or the provider's answer.
 - **Kept with their Item.** An Embedding belongs to its Item's User, by a foreign key on both ids, and is deleted with the Item.
-- **The key stays on the server.** `EMBEDDING_API_KEY` is read from the environment by the embedding worker alone. Give the token permission for Workers AI and nothing else. With no key and base URL, nothing is sent.
+- **The key stays on the server.** `EMBEDDING_API_KEY` is read from the environment by the embedding worker, and by the backfill command, which only checks it's there and sends nothing. Give the token permission for Workers AI and nothing else. With no key and base URL, nothing is sent.
 
 ## `apps/web` response headers
 

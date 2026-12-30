@@ -70,6 +70,8 @@ Conventions for new tables: `uuid` primary keys with `defaultRandom()`, snake_ca
 - `embedding` is a `vector(1024)`. Its length and the model's name are the constants `EMBEDDING_DIMENSIONS` and `EMBEDDING_MODEL`, exported beside the table from `@resonory/db/schema` so the API and the worker share them.
 - `item_embeddings_user_id_idx` serves an exact comparison inside one User's Items. There is no HNSW index, on purpose: filtering an approximate index by User can miss matches, and one Library is small enough to compare exactly.
 
+Items saved before this table existed have no rows until the backfill is run, once, after the migration and the embedding worker are deployed ([Queue → Backfilling Embeddings](./queue.md#backfilling-embeddings)).
+
 ### Item deletion
 
 Item deletion (`DELETE /items/:itemId`, see [API](./api.md#delete-itemsitemid)) is a hard delete: there's no soft-delete marker on `items`, no undo and no trash, unlike a User's `deleted_at`. The API's `DrizzleItemRepository.delete(userId, itemId)` runs one `DELETE FROM items WHERE id = ? AND user_id = ?` returning the row's id, so it reports whether it deleted the User's Item, and another User's Item is never touched. The row takes the Item's Text (`extracted_text`) and its `search_vector` with it. No schema change was needed: the existing cascades do the rest in the same statement.

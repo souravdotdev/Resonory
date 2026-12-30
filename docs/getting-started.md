@@ -104,7 +104,7 @@ pnpm dev
 
 Runs `dev` in every app in parallel via Turborepo (`apps/web` on Next.js's default port, 3000; `apps/waitlist` on 3001; `apps/extension`'s WXT dev server on 3002; `apps/api` on `PORT` from its env, 4000 by default; `apps/worker` with no HTTP server, loading `apps/worker/.env` and running its three workers: processing, tagging and embedding, each on its own queue). Turborepo's terminal UI (`"ui": "tui"` in `turbo.json`) shows them all side by side. The web app's sign-in screen is at `http://localhost:3000/sign-in`.
 
-To run just one app: `pnpm --filter web dev` (or `api`, `worker`). `pnpm --filter worker dev` starts all three workers; to run only one, use `pnpm --filter worker dev:processing`, `dev:tagging` or `dev:embedding` (Items still become Ready without the other two, and get no AI Tags or Embeddings until those run). For production, `pnpm --filter worker build`, then `start:processing`, `start:tagging` and `start:embedding` as separate processes (see [Queue → Running the workers](./queue.md#running-the-workers)).
+To run just one app: `pnpm --filter web dev` (or `api`, `worker`). `pnpm --filter worker dev` starts all three workers; to run only one, use `pnpm --filter worker dev:processing`, `dev:tagging` or `dev:embedding` (Items still become Ready without the other two, and get no AI Tags or Embeddings until those run). For production, `pnpm --filter worker build`, then `start:processing`, `start:tagging` and `start:embedding` as separate processes (see [Queue → Running the workers](./queue.md#running-the-workers)). Items saved before embedding was set up get their Embeddings from `pnpm --filter worker dev:backfill-embeddings` (see [Queue → Backfilling Embeddings](./queue.md#backfilling-embeddings)).
 
 ## Other common commands
 
