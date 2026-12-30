@@ -2,7 +2,8 @@ name: resonory
 
 services:
   postgres:
-    image: postgres:17-alpine
+    # Postgres 17 with the pgvector extension. CI runs the same image (ci.yml).
+    image: pgvector/pgvector:pg17
     restart: unless-stopped
     environment:
       POSTGRES_USER: postgres
