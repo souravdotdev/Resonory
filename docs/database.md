@@ -66,9 +66,11 @@ Conventions for new tables: `uuid` primary keys with `defaultRandom()`, snake_ca
 
 - The primary key is (`item_id`, `position`). Position 0 is the title and description together, the only one written today; 1 onwards is kept for the Text. The words themselves aren't stored again.
 - `item_embeddings_item_id_user_id_items_fk`: (`item_id`, `user_id`) references `items` (`id`, `user_id`), on delete cascade, like `item_tags`'s, so a row can only name its Item's owner and goes when the Item does.
-- `model` is the model the vector came from. Vectors from different models can't be compared, so anything that reads them must filter on it.
+- `model` is the model the vector came from. Vectors from different models can't be compared, so anything that reads them must filter on it, as the API's search by meaning does.
 - `embedding` is a `vector(1024)`. Its length and the model's name are the constants `EMBEDDING_DIMENSIONS` and `EMBEDDING_MODEL`, exported beside the table from `@resonory/db/schema` so the API and the worker share them.
 - `item_embeddings_user_id_idx` serves an exact comparison inside one User's Items. There is no HNSW index, on purpose: filtering an approximate index by User can miss matches, and one Library is small enough to compare exactly.
+
+The API's `DrizzleEmbeddingRepository.findClosestItemIds` reads them for [search by meaning](./api.md#post-itemssearch), in one query: the User's Embeddings from the current model, grouped by Item with the smallest cosine distance (`<=>`) of each, keeping those within the minimum score, closest first, then by Item id.
 
 ### Item deletion
 

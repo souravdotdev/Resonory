@@ -18,25 +18,29 @@ apps/api/src/
     container.ts        createContainer(): the only place concrete classes are bound
   domain/
     entities/           User.ts (User, SignInProfile), ApiKey.ts (ApiKey, CreatedApiKey), Item.ts (Item, ItemSummary, ItemRef), Tag.ts
-    repositories/       IUserRepository.ts, IItemRepository.ts, ITagRepository.ts
-    providers/          ISessionProvider.ts, IApiKeyProvider.ts, IThumbnailUrlProvider.ts, IThumbnailStore.ts, IQueueProvider.ts
+    repositories/       IUserRepository.ts, IItemRepository.ts, ITagRepository.ts, IEmbeddingRepository.ts
+    providers/          ISessionProvider.ts, IApiKeyProvider.ts, IThumbnailUrlProvider.ts, IThumbnailStore.ts, IQueueProvider.ts,
+                        IEmbedder.ts
     errors/             AppError and its subclasses (barrel: @/domain/errors)
-    rules/              signInDecision.ts, tagName.ts, thumbnailKey.ts, apiKeyScope.ts (pure functions)
+    rules/              signInDecision.ts, tagName.ts, thumbnailKey.ts, apiKeyScope.ts (pure functions), searchByMeaning.ts
+                        (the minimum score and most results)
   application/
     use-cases/auth/     AdmitSignInUseCase, ResolveSignedInUserUseCase, GetMeUseCase, RequireApiKeyScopeUseCase,
                         ListApiKeysUseCase, CreateApiKeyUseCase, RevokeApiKeyUseCase
-    use-cases/items/    SaveItemUseCase, ListItemsUseCase, GetItemUseCase, DeleteItemUseCase
+    use-cases/items/    SaveItemUseCase, ListItemsUseCase, SearchItemsUseCase, GetItemUseCase, DeleteItemUseCase
     use-cases/tags/     ListTagsUseCase, TagItemUseCase, UntagItemUseCase
     dto/auth/           MeOutput.ts, ApiKeyOutput.ts
     dto/items/          ItemCardOutput.ts (toItemCardOutput, toItemCardOutputWithThumbnailUrl), ItemDetailOutput.ts (toItemDetailOutput),
-                        ListItemsOutput.ts
+                        ListItemsOutput.ts, SearchItemsOutput.ts
     dto/tags/           ItemTagsOutput.ts (toItemTagsOutput), ListTagsOutput.ts (toListTagsOutput)
   infrastructure/
+    ai/                 OpenAiCompatibleEmbedder.ts (embeds a search with the `openai` client, within 3 seconds)
     auth/               createAuth.ts, signInHook.ts, googleProfile.ts, apiKeyHeader.ts,
                         BetterAuthSessionProvider.ts, BetterAuthApiKeyProvider.ts
     database/           Database.ts (the handle type), db.ts (the runtime Drizzle instance)
     queue/              BullMqQueueProvider.ts, itemProcessingQueue.ts (the BullMQ Item processing queue)
-    repositories/       DrizzleUserRepository.ts, DrizzleItemRepository.ts, DrizzleTagRepository.ts
+    repositories/       DrizzleUserRepository.ts, DrizzleItemRepository.ts, DrizzleTagRepository.ts,
+                        DrizzleEmbeddingRepository.ts (the closest Items to a vector)
     storage/            S3ThumbnailUrlProvider.ts (signs Thumbnail links), S3ThumbnailStore.ts (deletes them)
     mappers/            userMapper.ts, itemMapper.ts, tagMapper.ts (row -> entity)
   interface/
@@ -48,15 +52,15 @@ apps/api/src/
 
 What each layer holds:
 
-- **`domain/`** holds the business vocabulary and nothing else. It has entities (plain interfaces, dates as `Date`), ports (`I`-prefixed interfaces: repositories for storage, providers for every other outside service), errors and pure rules. Examples of rules: `decideSignIn(deletedAt, now)` returns `allow`, `restore` or `refuse`, with `GRACE_PERIOD_DAYS = 30`. `isDeleted(user)` says whether a User is deleted. `slugifyTagName` and `TAG_NAME_PATTERN` define Tag names. `MAX_TAGS_PER_ITEM = 20` and `MAX_TAGS_PER_USER = 1000` are the Tag limits. `thumbnailKeyOf` is where an Item's Thumbnail is kept, mirroring the worker's rule. The domain imports nothing outside itself.
-- **`domain/errors/`** has `AppError(message, code)` with `ConflictError` (an action that clashes with what exists: a second API key, sent as `409 conflict`), `ForbiddenError`, `NotFoundError`, `RepositoryError`, `UnauthorizedError` and `UserPermanentlyDeletedError`, and the Tag errors `InvalidTagNameError`, `ItemTagLimitError` and `UserTagLimitError`. A domain error carries a code (`AppErrorCode`), never an HTTP status.
+- **`domain/`** holds the business vocabulary and nothing else. It has entities (plain interfaces, dates as `Date`), ports (`I`-prefixed interfaces: repositories for storage, providers for every other outside service), errors and pure rules. Examples of rules: `decideSignIn(deletedAt, now)` returns `allow`, `restore` or `refuse`, with `GRACE_PERIOD_DAYS = 30`. `isDeleted(user)` says whether a User is deleted. `slugifyTagName` and `TAG_NAME_PATTERN` define Tag names. `MIN_SEARCH_SCORE = 0.5` is how close an Item must be for search by meaning to find it. `MAX_TAGS_PER_ITEM = 20` and `MAX_TAGS_PER_USER = 1000` are the Tag limits. `thumbnailKeyOf` is where an Item's Thumbnail is kept, mirroring the worker's rule. The domain imports nothing outside itself.
+- **`domain/errors/`** has `AppError(message, code)` with `ConflictError` (an action that clashes with what exists: a second API key, sent as `409 conflict`), `EmbedderError` (the embedding model failed; it takes no cause, since the provider's error can repeat the User's search and errors are logged), `ForbiddenError`, `NotFoundError`, `RepositoryError`, `UnauthorizedError` and `UserPermanentlyDeletedError`, and the Tag errors `InvalidTagNameError`, `ItemTagLimitError` and `UserTagLimitError`. A domain error carries a code (`AppErrorCode`), never an HTTP status.
 - **`application/`** holds the use cases and their DTOs. A use case is an `@injectable()` class named `XUseCase` with one `execute(input)` method. It gets its ports through `@inject(TOKENS.X)` constructor parameters. It returns an output DTO shaped for its view (for example `MeOutput`, `ItemCardOutput`), not an entity. Input types sit beside the use case (`AdmitSignInInput`). Output DTOs sit in `dto/<feature>/`. One exception, by design: `ResolveSignedInUserUseCase` returns `{ user, apiKeyId }`, with the domain `User` entity and the id of the API key that signed the request in (null for a cookie), because the auth middleware attaches both to the request: the User for the use cases behind protected routes, the key id for the scope guard. Those use cases take the User as input (`GetMeUseCase.execute(user)`). The entity never reaches the wire: each route's use case still returns an output DTO.
 - **`infrastructure/`** holds the adapters: classes and functions that implement a domain port with a real tool. Examples: `DrizzleUserRepository implements IUserRepository`, `BetterAuthSessionProvider implements ISessionProvider`, and `createAuth`, which builds the Better Auth instance with every auth option ([ADR 0003](./adr/0003-auth-lives-on-the-api-with-subdomain-cookies.md)). The row mappers (`toUser`, `toItem`, `toItemSummary`, `toTag`, `toTagLink`) turn `@resonory/db` rows into entities. Tables, the Postgres client and the Redis connection come from `packages/db` (see [Database](./database.md)).
 - **`interface/`** holds the delivery mechanism (Fastify). Route plugins declare the shared request and response schemas, controllers do the HTTP work and call one use case, and middleware handles who is calling and how errors become responses. `error.middleware.ts` is the one place that maps an `AppError` code to an HTTP status and the shared error envelope. Zod validation failures become 400, and any other error becomes a generic 500 with the details only in the logs.
 
 `di/` sits outside the four layers. It is the composition root: the only code that knows every concrete class.
 
-Items has a domain (`Item`, `Tag`, the Tag name rule), the `IItemRepository` and `IQueueProvider` ports with their adapters, the Item card output DTO, row mappers, and use cases and routes: `SaveItemUseCase` behind `POST /items`; `ListItemsUseCase` (over `IItemRepository`, `ITagRepository` and `IThumbnailUrlProvider`) behind `GET /items`, the Library; `GetItemUseCase` (same ports) behind `GET /items/:itemId`, one Item with its Text; `DeleteItemUseCase` (over `IItemRepository` and `IThumbnailStore`) behind `DELETE /items/:itemId`, Item deletion; `TagItemUseCase` (over `IItemRepository` and the `ITagRepository` port, `DrizzleTagRepository`) behind `POST /items/:itemId/tags`; `UntagItemUseCase` (same ports) behind `DELETE /items/:itemId/tags/:tagId`; and `ListTagsUseCase` (over `ITagRepository`) behind `GET /tags`. `IThumbnailUrlProvider`'s adapter, `S3ThumbnailUrlProvider`, signs links signed as of the start of the hour (the same link all hour, so browsers cache the Thumbnail, and valid for two hours) into the private S3 Thumbnail bucket. It's bound only when the `S3_*` settings are given; with no provider, `toItemCardOutput` gives every card a null Thumbnail URL. A just-saved Item has no Thumbnail key, so `SaveItemUseCase` passes no provider. `ListItemsUseCase` signs every Thumbnail in the Library in one `resolveMany` call, then builds each card with `toItemCardOutputWithThumbnailUrl`. `IThumbnailStore`'s adapter, `S3ThumbnailStore`, deletes one Thumbnail object from the same bucket; it's bound under the same condition, and with no store `DeleteItemUseCase` deletes the Item and skips its Thumbnail object. `DeleteItemUseCase.execute(input, logger)` takes the request's logger as an argument ([ADR 0006](./adr/0006-a-shared-logger-package-with-correlation-by-argument.md)), to log a Thumbnail it couldn't delete.
+Items has a domain (`Item`, `Tag`, the Tag name rule), the `IItemRepository` and `IQueueProvider` ports with their adapters, the Item card output DTO, row mappers, and use cases and routes: `SaveItemUseCase` behind `POST /items`; `ListItemsUseCase` (over `IItemRepository`, `ITagRepository` and `IThumbnailUrlProvider`) behind `GET /items`, the Library; `SearchItemsUseCase` (over `IEmbeddingRepository` and `IEmbedder`) behind `POST /items/search`, search by meaning; `GetItemUseCase` (same ports) behind `GET /items/:itemId`, one Item with its Text; `DeleteItemUseCase` (over `IItemRepository` and `IThumbnailStore`) behind `DELETE /items/:itemId`, Item deletion; `TagItemUseCase` (over `IItemRepository` and the `ITagRepository` port, `DrizzleTagRepository`) behind `POST /items/:itemId/tags`; `UntagItemUseCase` (same ports) behind `DELETE /items/:itemId/tags/:tagId`; and `ListTagsUseCase` (over `ITagRepository`) behind `GET /tags`. `IThumbnailUrlProvider`'s adapter, `S3ThumbnailUrlProvider`, signs links signed as of the start of the hour (the same link all hour, so browsers cache the Thumbnail, and valid for two hours) into the private S3 Thumbnail bucket. It's bound only when the `S3_*` settings are given; with no provider, `toItemCardOutput` gives every card a null Thumbnail URL. `IEmbedder`'s adapter, `OpenAiCompatibleEmbedder`, is bound only when the `EMBEDDING_*` settings are given; with none, `SearchItemsUseCase` finds nothing. The worker has its own copy of the adapter, which asks and checks the same way. A just-saved Item has no Thumbnail key, so `SaveItemUseCase` passes no provider. `ListItemsUseCase` signs every Thumbnail in the Library in one `resolveMany` call, then builds each card with `toItemCardOutputWithThumbnailUrl`. `IThumbnailStore`'s adapter, `S3ThumbnailStore`, deletes one Thumbnail object from the same bucket; it's bound under the same condition, and with no store `DeleteItemUseCase` deletes the Item and skips its Thumbnail object. `DeleteItemUseCase.execute(input, logger)` takes the request's logger as an argument ([ADR 0006](./adr/0006-a-shared-logger-package-with-correlation-by-argument.md)), to log a Thumbnail it couldn't delete.
 
 ## The dependency rule
 
@@ -77,7 +81,7 @@ An inner layer never imports an outer one. Domain and application code knows onl
 
 ### Lint guard
 
-In the API, lint enforces this rule. `apps/api/eslint.config.js` sets `no-restricted-imports` on `src/domain/**` and `src/application/**`. It blocks these imports: `drizzle-orm`, `fastify` (and `@fastify/*`, `fastify-*`), `better-auth`, `postgres`, `ioredis`, `bullmq`, `@aws-sdk/*` and `@resonory/db`. Subpaths and `import type` are blocked too. If a domain or application file imports one of them, `pnpm lint` fails:
+In the API, lint enforces this rule. `apps/api/eslint.config.js` sets `no-restricted-imports` on `src/domain/**` and `src/application/**`. It blocks these imports: `drizzle-orm`, `fastify` (and `@fastify/*`, `fastify-*`), `better-auth`, `postgres`, `ioredis`, `bullmq`, `@aws-sdk/*`, `openai` and `@resonory/db`. Subpaths and `import type` are blocked too. If a domain or application file imports one of them, `pnpm lint` fails:
 
 ```
 src/domain/zz-demo/bad.ts
