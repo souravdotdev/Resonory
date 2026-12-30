@@ -39,7 +39,7 @@ Create the `waitlist_entries` table, with its `welcome_emailed_at` column, befor
 DATABASE_URL='<session pooler or direct connection URI>' pnpm --filter @resonory/db db:migrate
 ```
 
-This runs `drizzle-kit migrate`, which applies every pending migration in `packages/db/migrations`, including `0007_create_waitlist_entries` and `0008_add_welcome_emailed_at_to_waitlist_entries`. Point it at the **session pooler** or the **direct connection** (port `5432`), not the transaction pooler the app uses: migrations need a session that lasts the whole run. See [Database](./database.md) for the migration workflow.
+This runs `drizzle-kit migrate`, which applies every pending migration in `packages/db/migrations`, including `0007_create_waitlist_entries` and `0008_add_welcome_emailed_at_to_waitlist_entries`. Point it at the **session pooler** or the **direct connection** (port `5432`), not the transaction pooler the app uses: migrations need a session that lasts the whole run. One of them, `0015_create_item_embeddings`, enables the pgvector extension (`vector`), so the database has to offer it; Supabase does. See [Database](./database.md) for the migration workflow.
 
 ### 4. Add `resonory.com` and `www.resonory.com`
 
