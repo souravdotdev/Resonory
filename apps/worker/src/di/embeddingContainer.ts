@@ -54,8 +54,9 @@ export function embedder(logger: Pick<Logger, "info">): IEmbedder | null {
     apiKey: env.apiKey,
     baseURL: env.baseUrl,
     maxRetries: 0,
-    // The call holds one of this worker's job slots, so a hung model is cut off
-    // fast and BullMQ's retries (30 s, then 60 s later) cover the rest.
+    // Each call holds one of this worker's job slots, so a hung model is cut off
+    // fast and BullMQ's retries (30 s, then 60 s later) cover the rest. A long Item
+    // takes a few calls, each with its own 10 s; the job renews its lock meanwhile.
     timeout: 10_000,
   });
   return new OpenAiCompatibleEmbedder(client);
