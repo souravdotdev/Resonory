@@ -1,15 +1,15 @@
 /**
  * The worker container's runtime names, separate from the API's `TOKENS`.
  * Interfaces don't exist at runtime, so each dependency is looked up by a
- * unique Symbol; each worker's container (`di/processingContainer.ts`, `di/taggingContainer.ts`,
- * `di/embeddingContainer.ts`) binds the ones it uses.
+ * unique Symbol; each process's container (`di/processingContainer.ts`, `di/taggingContainer.ts`,
+ * `di/embeddingContainer.ts`, `di/backfillContainer.ts`) binds the ones it uses.
  */
 export const WORKER_TOKENS = {
-  /** The shared Pino logger (`@resonory/logger`), named after the worker process (`"item-processing-worker"`, `"item-tagging-worker"` or `"item-embedding-worker"`). */
+  /** The shared Pino logger (`@resonory/logger`), named after the process (`"item-processing-worker"`, `"item-tagging-worker"`, `"item-embedding-worker"` or `"embedding-backfill"`). */
   Logger: Symbol("Logger"),
   /** The Drizzle database over the shared Postgres client. */
   Database: Symbol("Database"),
-  /** The shared Redis connection (`maxRetriesPerRequest: null`, as BullMQ needs) jobs arrive on. */
+  /** The shared Redis connection (`maxRetriesPerRequest: null`, as BullMQ needs) jobs arrive on; in the backfill, one that gives up when Redis is down. */
   RedisConnection: Symbol("RedisConnection"),
   /** `IItemRepository`: the Items Processing reads and finishes. */
   ItemRepository: Symbol("IItemRepository"),
@@ -35,7 +35,7 @@ export const WORKER_TOKENS = {
   TextExtractor: Symbol("ITextExtractor"),
   /** The BullMQ Item tagging queue the processing worker produces onto and closes on shutdown, as `ItemTaggingQueue`. */
   ItemTaggingQueue: Symbol("ItemTaggingQueue"),
-  /** The BullMQ Item embedding queue the processing worker produces onto and closes on shutdown, as `ItemEmbeddingQueue`. */
+  /** The BullMQ Item embedding queue the processing worker and the backfill produce onto and close when they end, as `ItemEmbeddingQueue`. */
   ItemEmbeddingQueue: Symbol("ItemEmbeddingQueue"),
   /** The BullMQ Item processing queue the processing worker registers its sweep job on and closes on shutdown. */
   ItemProcessingQueue: Symbol("ItemProcessingQueue"),
@@ -59,4 +59,6 @@ export const WORKER_TOKENS = {
   TagItemUseCase: Symbol("TagItemUseCase"),
   /** `EmbedItemUseCase`: what an Embed Item job runs. */
   EmbedItemUseCase: Symbol("EmbedItemUseCase"),
+  /** `BackfillEmbeddingsUseCase`: what the backfill command runs. */
+  BackfillEmbeddingsUseCase: Symbol("BackfillEmbeddingsUseCase"),
 } as const;
