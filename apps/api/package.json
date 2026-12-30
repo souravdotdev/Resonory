@@ -29,6 +29,7 @@
     "fastify-type-provider-zod": "^7.0.0",
     "inversify": "^8.2.3",
     "ioredis": "^6.0.0",
+    "openai": "^7.57.0",
     "postgres": "^3.4.9",
     "reflect-metadata": "^0.2.2",
     "zod": "^4.6.5"

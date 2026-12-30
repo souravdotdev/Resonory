@@ -10,7 +10,7 @@ What goes to Cloudflare:
 
 This plainly includes pages behind a paywall or a sign-in: the extension captures what the User's own browser shows, and that Text is sent like any other. It's also far more than the 4,000-character excerpt AI tagging sends ([ADR 0004](./0004-ai-tagging-sends-an-item-excerpt-to-a-third-party-model.md)), which this doesn't change. The Source URL, Tags, Thumbnail and anything naming the User are never sent. Each call covers one Item of one User, or one search, in line with [ADR 0003](./0003-nothing-read-from-a-users-captured-page-is-shared-across-users.md): nothing is shared or cached by URL.
 
-It's being built in steps. Titles and descriptions (#330) and Text (#333) are sent; searches (#331) follow under this same decision.
+It was built in steps: titles and descriptions (#330), Text (#333) and searches (#331). All three are sent today.
 
 The model and its dimensions are one constant in code (`EMBEDDING_MODEL` and `EMBEDDING_DIMENSIONS` in `@resonory/db/schema`), not settings: vectors from two models can't be compared, so the API and the worker must never disagree. Each Embedding records its model.
 
@@ -29,7 +29,7 @@ Not confirmed, because the docs don't say and no call has been made with a real 
 
 - That the OpenAI-compatible endpoint takes 100 texts too. The schema giving that number describes Cloudflare's own request format.
 - Whether the 60,000 tokens are for one text or the whole request. The model's card says 8,192 tokens for one text. So the worker sends at most 25 texts a request (`MAX_TEXTS_PER_CALL`): 25 full passages with their titles stay under 60,000 tokens even at a token a character, as in Chinese, and well under 100 texts.
-- That the endpoint accepts `encoding_format: "float"` and gives each vector its `index`, as OpenAI's does. The worker relies on both, and an answer in another shape is an error, never a wrongly stored Embedding.
+- That the endpoint accepts `encoding_format: "float"` and gives each vector its `index`, as OpenAI's does. The worker and the API rely on both, and an answer in another shape is an error, never a wrongly stored Embedding.
 
 ## Considered Options
 

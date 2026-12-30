@@ -13,6 +13,8 @@ import {
   MAX_CAPTIONS_LENGTH,
   MAX_HTML_LENGTH,
   MAX_URL_LENGTH,
+  SearchItemsResponseSchema,
+  SearchItemsSchema,
 } from "@resonory/shared/schemas/items";
 import { TOKENS } from "@/di/tokens";
 import { CREATE_ITEMS } from "@/domain/rules/apiKeyScope";
@@ -74,6 +76,11 @@ export interface ItemsRoutesOptions {
  * Only the web app's Session may call it: an API key is refused with 403
  * (`authMiddleware`). It keeps the app-wide rate limit.
  *
+ * `POST /items/search`: the ids of the User's Items closest in meaning to a
+ * search, closest first. A POST so the search stays out of addresses and access
+ * logs. Session only, like `GET /items`, and since each one asks the embedding
+ * provider, a stricter 60 a minute.
+ *
  * `GET /items/:itemId`: one of the User's Items, its card plus its Text. Session
  * only and the app-wide rate limit, like `GET /items`.
  *
@@ -126,6 +133,16 @@ export const itemsRoutes: FastifyPluginAsyncZod<ItemsRoutesOptions> = async (
       schema: { querystring: NoListItemsQuerySchema, response: { 200: ListItemsResponseSchema } },
     },
     (request) => itemsController().list(request),
+  );
+
+  app.post(
+    "/items/search",
+    {
+      preHandler: authMiddleware(container),
+      config: { rateLimit: { max: 60, timeWindow: "1 minute" } },
+      schema: { body: SearchItemsSchema, response: { 200: SearchItemsResponseSchema } },
+    },
+    (request) => itemsController().search(request),
   );
 
   app.get(

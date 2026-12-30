@@ -2,6 +2,7 @@ import "reflect-metadata";
 import type { S3Client } from "@aws-sdk/client-s3";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { TOKENS } from "@/di/tokens";
+import type { IEmbedder } from "@/domain/providers/IEmbedder";
 
 // ioredis connects as soon as it's constructed, so the rate-limit Redis and the
 // BullMQ Item processing queue (on the shared Redis connection) are stand-ins. The Postgres
@@ -27,6 +28,8 @@ const validEnv = {
   S3_SECRET_ACCESS_KEY: "resonory-dev-secret",
   S3_BUCKET: "thumbnails",
   S3_FORCE_PATH_STYLE: "true",
+  EMBEDDING_API_KEY: "cf-test",
+  EMBEDDING_BASE_URL: "https://api.cloudflare.com/client/v4/accounts/0123abc/ai/v1",
 };
 
 // Every S3 setting unset: Thumbnail storage isn't configured.
@@ -251,6 +254,76 @@ describe("the production container", () => {
       const { DeleteItemUseCase } = await import("@/application/use-cases/items/DeleteItemUseCase");
 
       expect(container.get(tokens.DeleteItemUseCase)).toBeInstanceOf(DeleteItemUseCase);
+    },
+    SLOW_CONTAINER_TEST_TIMEOUT,
+  );
+});
+
+describe("the production container's embedder", () => {
+  // The real client is only given a stand-in `fetch`, so nothing leaves the test.
+  it(
+    "asks the configured endpoint once with the key, and doesn't try a refused call again",
+    async () => {
+      const fetch = vi.fn(async (_url: unknown, _init?: RequestInit) =>
+        Response.json({ error: { message: "Too many requests" } }, { status: 429 }),
+      );
+      vi.stubGlobal("fetch", fetch);
+      try {
+        const { container, tokens } = await productionContainer();
+        const embedder = container.get<IEmbedder>(tokens.Embedder);
+
+        await expect(embedder.embed("agile")).rejects.toThrow("The embedding model answered 429");
+
+        expect(fetch).toHaveBeenCalledOnce();
+        const [url, init] = fetch.mock.calls[0]!;
+        expect(String(url)).toBe(
+          "https://api.cloudflare.com/client/v4/accounts/0123abc/ai/v1/embeddings",
+        );
+        expect(new Headers(init?.headers).get("authorization")).toBe("Bearer cf-test");
+        expect(JSON.parse(String(init?.body))).toEqual({
+          model: "@cf/baai/bge-m3",
+          input: ["agile"],
+          encoding_format: "float",
+        });
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    },
+    SLOW_CONTAINER_TEST_TIMEOUT,
+  );
+
+  // At its "debug" level the client prints the provider's answers, past the api's own logger.
+  it(
+    "keeps the client from logging, even with OPENAI_LOG set",
+    async () => {
+      const printed = (["debug", "info", "warn", "error", "log"] as const).map((method) =>
+        vi.spyOn(console, method).mockImplementation(() => {}),
+      );
+      vi.stubGlobal("fetch", async () => new Response("agile", { status: 400 }));
+      try {
+        const { container, tokens } = await productionContainer({ OPENAI_LOG: "debug" });
+
+        await expect(container.get<IEmbedder>(tokens.Embedder).embed("agile")).rejects.toThrow();
+
+        expect(printed.flatMap((spy) => spy.mock.calls)).toEqual([]);
+      } finally {
+        vi.unstubAllGlobals();
+        printed.forEach((spy) => spy.mockRestore());
+      }
+    },
+    SLOW_CONTAINER_TEST_TIMEOUT,
+  );
+
+  it(
+    "is left out without the embedding settings, and search by meaning still resolves",
+    async () => {
+      const { container, tokens } = await productionContainer({
+        EMBEDDING_API_KEY: undefined,
+        EMBEDDING_BASE_URL: undefined,
+      });
+
+      expect(container.isBound(tokens.Embedder)).toBe(false);
+      expect(container.get(tokens.SearchItemsUseCase)).toBeDefined();
     },
     SLOW_CONTAINER_TEST_TIMEOUT,
   );

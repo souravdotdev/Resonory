@@ -87,6 +87,11 @@ const fields = z.object({
   // Where browsers reach the bucket, for signing Thumbnail links, when that isn't S3_ENDPOINT
   // (e.g. the api talks to the bucket over a private network address). Defaults to S3_ENDPOINT.
   S3_PUBLIC_ENDPOINT: unsetWhenEmpty(httpUrl),
+  // The OpenAI-compatible endpoint searches are embedded with, and its key (Cloudflare
+  // Workers AI). Both or neither: with neither, search by meaning finds nothing; with only
+  // one, the api refuses to start. The model is shared code (EMBEDDING_MODEL), not a setting.
+  EMBEDDING_API_KEY: unsetWhenEmpty(z.string()),
+  EMBEDDING_BASE_URL: unsetWhenEmpty(httpUrl),
   // Unset (the default) trusts no proxy: right when clients reach the API directly.
   // Set it behind a load balancer, or every client shares the proxy's IP (and its rate limits).
   TRUST_PROXY: trustProxy,
@@ -102,6 +107,12 @@ export interface S3StorageEnv {
   forcePathStyle: boolean;
   /** Where browsers reach the bucket: signed Thumbnail links point here. */
   publicEndpoint: string;
+}
+
+/** The provider a User's search is embedded with, and how to reach it. */
+export interface EmbeddingEnv {
+  apiKey: string;
+  baseUrl: string;
 }
 
 // The S3 settings Thumbnail storage can't work without; S3_REGION,
@@ -120,6 +131,19 @@ const S3_SETTINGS = [
 ] as const;
 
 const schema = fields
+  .superRefine((value, context) => {
+    const [set, missing] =
+      value.EMBEDDING_API_KEY === undefined
+        ? (["EMBEDDING_BASE_URL", "EMBEDDING_API_KEY"] as const)
+        : (["EMBEDDING_API_KEY", "EMBEDDING_BASE_URL"] as const);
+    if (value[set] !== undefined && value[missing] === undefined) {
+      context.addIssue({
+        code: "custom",
+        path: [missing],
+        message: `must be set together with ${set}`,
+      });
+    }
+  })
   .superRefine((value, context) => {
     if (S3_SETTINGS.every((name) => value[name] === undefined)) return;
     for (const name of REQUIRED_S3_SETTINGS) {
@@ -141,6 +165,8 @@ const schema = fields
       S3_BUCKET,
       S3_FORCE_PATH_STYLE,
       S3_PUBLIC_ENDPOINT,
+      EMBEDDING_API_KEY,
+      EMBEDDING_BASE_URL,
       ...rest
     }) => {
       // The refinement above has refused a partial configuration, so with the
@@ -157,7 +183,11 @@ const schema = fields
               publicEndpoint: S3_PUBLIC_ENDPOINT ?? S3_ENDPOINT,
             }
           : null;
-      return { ...rest, s3Storage };
+      const embedding: EmbeddingEnv | null =
+        EMBEDDING_API_KEY && EMBEDDING_BASE_URL
+          ? { apiKey: EMBEDDING_API_KEY, baseUrl: EMBEDDING_BASE_URL }
+          : null;
+      return { ...rest, s3Storage, embedding };
     },
   );
 

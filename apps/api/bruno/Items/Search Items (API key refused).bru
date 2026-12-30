@@ -1,0 +1,37 @@
+meta {
+  name: Search Items (API key refused)
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{baseUrl}}/items/search
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  x-api-key: {{apiKey}}
+}
+
+body:json {
+  {
+    "query": "how to price a product"
+  }
+}
+
+tests {
+  test("refuses the extension's API key", () => {
+    expect(res.status).to.equal(403);
+    expect(res.body.error.code).to.equal("forbidden");
+  });
+}
+
+docs {
+  Requires `apiKey` ("3. Create API Key").
+
+  Search by meaning is web-Session-only, like the Library: a valid API key
+  (the extension's) is refused with 403 `forbidden`. An invalid or blank key
+  gets 401 instead, since that request has no Session at all.
+}

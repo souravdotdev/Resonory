@@ -1,0 +1,50 @@
+meta {
+  name: Search Items (by meaning)
+  type: http
+  seq: 12
+}
+
+post {
+  url: {{baseUrl}}/items/search
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Cookie: better-auth.session_token={{sessionCookie}}
+}
+
+body:json {
+  {
+    "query": "how to price a product"
+  }
+}
+
+tests {
+  test("answers with Item ids, 20 at most", () => {
+    expect(res.status).to.equal(200);
+    expect(res.body.itemIds).to.be.an("array");
+    expect(res.body.itemIds.length).to.be.at.most(20);
+  });
+
+  test("lists each Item once", () => {
+    expect(new Set(res.body.itemIds).size).to.equal(res.body.itemIds.length);
+  });
+}
+
+docs {
+  Requires `sessionCookie` (see "1. Sign In (Google)").
+
+  The ids of the User's Items closest in meaning to `query`, closest first.
+  An empty list means nothing was close enough, or that the api runs without
+  `EMBEDDING_API_KEY` and `EMBEDDING_BASE_URL` (it says so once when it starts).
+
+  To find something, set both in `apps/api/.env` and `apps/worker/.env`, run
+  the embedding worker, and save an Item: only Items it has embedded are found.
+
+  Things to try by editing `query`:
+  - words an Item doesn't use, but that mean the same: the Item is found
+  - "" or over 200 characters: 400 `validation_failed`
+  - more than 60 searches in a minute: 429 `rate_limited`
+}

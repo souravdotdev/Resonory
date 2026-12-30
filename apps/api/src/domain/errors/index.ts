@@ -1,5 +1,6 @@
 export { AppError, type ApiKeyFailureCode, type AppErrorCode } from "./AppError";
 export { ConflictError } from "./ConflictError";
+export { EmbedderError } from "./EmbedderError";
 export { ForbiddenError } from "./ForbiddenError";
 export { InvalidTagNameError } from "./InvalidTagNameError";
 export { ItemTagLimitError } from "./ItemTagLimitError";

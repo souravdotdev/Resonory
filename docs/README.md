@@ -37,7 +37,7 @@ Each file stands on its own — start with whichever is relevant, or read [Archi
 - [Sign-in sequence](./diagrams/sign-in-sequence.excalidraw.svg): Google sign-in through Better Auth on the API, the sign-in decision, the shared Session cookie and how protected routes answer 401 or 403
 - [Waitlist signup](./diagrams/waitlist-signup.excalidraw.svg): how the waitlist route stores a Waitlist Entry and sends the Welcome email after the response
 
-Embedding (issue #330) isn't drawn yet: System context lacks Cloudflare Workers AI, Database ER lacks `item_embeddings`, and Worker job routing and the Save-an-Item sequence lack the Item embedding queue and its worker. Until they're redrawn, [Queue → Embedding](./queue.md#embedding) and [Database → Embeddings](./database.md#embeddings) describe them.
+Embedding (issues #330 and #331) isn't drawn yet: System context lacks Cloudflare Workers AI, which the embedding worker and the API both call, Database ER lacks `item_embeddings`, and Worker job routing and the Save-an-Item sequence lack the Item embedding queue and its worker. Until they're redrawn, [Queue → Embedding](./queue.md#embedding) and [Database → Embeddings](./database.md#embeddings) describe them.
 
 Every diagram in `docs/diagrams/` follows these conventions:
 

@@ -51,3 +51,10 @@ export {
   type ListedTag,
   type ListTagsResponse,
 } from "./list-tags";
+export {
+  MAX_SEARCH_QUERY_LENGTH,
+  SearchItemsResponseSchema,
+  SearchItemsSchema,
+  type SearchItemsInput,
+  type SearchItemsResponse,
+} from "./search-items";
