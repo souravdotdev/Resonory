@@ -107,6 +107,32 @@ describe("DrizzleEmbeddingRepository.replaceForItem", () => {
     expect(await embeddingsOf(other.itemId)).toEqual([{ position: 0, first: 2 }]);
   });
 
+  it("stores a longest Item's Embeddings whole, and leaves no old passage when it runs again with fewer", async () => {
+    const ref = await anItem(await aUser());
+    // Position 0 for the title and description, then the passages.
+    const run = (value: number, passages: number) =>
+      repository.replaceForItem(
+        ref,
+        Array.from({ length: 1 + passages }, (_, position) => ({
+          position,
+          vector: vectorOf(value),
+        })),
+      );
+
+    await run(1, 57);
+    const first = await embeddingsOf(ref.itemId);
+    await run(2, 3);
+
+    expect(first).toHaveLength(58);
+    expect(first.at(-1)).toEqual({ position: 57, first: 1 });
+    expect(await embeddingsOf(ref.itemId)).toEqual([
+      { position: 0, first: 2 },
+      { position: 1, first: 2 },
+      { position: 2, first: 2 },
+      { position: 3, first: 2 },
+    ]);
+  });
+
   it("clears the Item's Embeddings when given none", async () => {
     const ref = await anItem(await aUser());
     await repository.replaceForItem(ref, [{ position: 0, vector: vectorOf(1) }]);

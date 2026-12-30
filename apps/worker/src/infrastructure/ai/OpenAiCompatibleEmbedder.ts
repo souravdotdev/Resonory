@@ -15,15 +15,33 @@ export interface EmbeddingsClient {
 }
 
 /**
+ * The most texts sent in one call. Cloudflare's schema allows 100, but the model
+ * reads 60,000 tokens at once and its docs don't say whether that's for each
+ * text or the whole call (Items ADR 0009). 25 passages of 2,000 characters, each
+ * with its title, stay under that even at a token a character, as in Chinese.
+ */
+const MAX_TEXTS_PER_CALL = 25;
+
+/**
  * Embeds texts through an OpenAI-compatible endpoint (Cloudflare Workers AI),
- * with the shared model. Any failure throws, so the job is retried: the call
- * itself, or an answer that isn't one vector of the right length per text. No
- * error here carries a text or a vector.
+ * with the shared model, in as many calls as `MAX_TEXTS_PER_CALL` needs, one
+ * after another. Any failure throws, so the whole job is retried: a call itself,
+ * or an answer that isn't one vector of the right length per text. No error here
+ * carries a text or a vector.
  */
 export class OpenAiCompatibleEmbedder implements IEmbedder {
   constructor(private readonly client: EmbeddingsClient) {}
 
   async embed(texts: string[]): Promise<number[][]> {
+    const vectors: number[][] = [];
+    for (let sent = 0; sent < texts.length; sent += MAX_TEXTS_PER_CALL) {
+      vectors.push(...(await this.call(texts.slice(sent, sent + MAX_TEXTS_PER_CALL))));
+    }
+    return vectors;
+  }
+
+  /** One call, its vectors in the order of its texts. */
+  private async call(texts: string[]): Promise<number[][]> {
     const { data } = await this.client.embeddings.create({
       model: EMBEDDING_MODEL,
       input: texts,

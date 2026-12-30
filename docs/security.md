@@ -71,7 +71,7 @@ Thumbnails live in a **private** S3-compatible bucket (a Railway Bucket in produ
 
 ## What embedding sends to Cloudflare
 
-The embedding worker sends each Ready Item's title and description to Cloudflare Workers AI, which answers with the Item's Embedding ([Queue → Embedding](./queue.md#embedding)). The API sends what a User searches for, each time they [search by meaning](./api.md#post-itemssearch). What may be sent, Cloudflare's data terms and the alternatives are in [Items ADR 0009](./contexts/items/adr/0009-items-words-and-searches-are-embedded-by-cloudflare-workers-ai.md).
+The embedding worker sends each Ready Item's title, description and Text (its first 100,000 characters, in passages) to Cloudflare Workers AI, which answers with the Item's Embeddings ([Queue → Embedding](./queue.md#embedding)). The Text can come from a page behind a paywall or a sign-in, since the extension captures what the User's own browser shows. The API sends what a User searches for, each time they [search by meaning](./api.md#post-itemssearch). What may be sent, Cloudflare's data terms and the alternatives are in [Items ADR 0009](./contexts/items/adr/0009-items-words-and-searches-are-embedded-by-cloudflare-workers-ai.md).
 
 - **Only the words.** The Source URL (which can carry a signed link or token), the Tags and anything naming the User are never sent.
 - **Never logged.** The worker logs ids, counts and error names, never an Item's words, a vector or the provider's answer.

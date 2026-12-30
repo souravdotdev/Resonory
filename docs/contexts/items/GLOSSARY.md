@@ -117,8 +117,12 @@ An Item whose processing gave up. The User can retry it.
 _Avoid_: Error, broken
 
 **Embedding**:
-What some of an Item's words mean, kept as numbers so that Items about the same thing can be told apart from the rest. An Item has one for its title and description together, made after it's Ready. It isn't part of Processing: an Item is Ready whether or not embedding works.
+What some of an Item's words mean, kept as numbers so that Items about the same thing can be told apart from the rest. An Item has one for its title and description together and one for each Passage of its Text, made after it's Ready. It isn't part of Processing: an Item is Ready whether or not embedding works.
 _Avoid_: Vector, semantic index, fingerprint
+
+**Passage**:
+A stretch of an Item's Text, a few paragraphs long, embedded on its own so that a detail deep in a long Item can be found. Each one repeats a little of the one before, so nothing is lost where they meet.
+_Avoid_: Chunk, segment, excerpt, snippet
 
 ### Queues
 

@@ -1,6 +1,7 @@
 import { inject, injectable, optional } from "inversify";
 import type { EmbedItemResult } from "@/application/dto/items/EmbedItemResult";
 import { WORKER_TOKENS } from "@/di/tokens";
+import { TITLE_AND_DESCRIPTION_POSITION } from "@/domain/entities/Embedding";
 import type { ItemRef } from "@/domain/entities/Item";
 import type { IEmbedder } from "@/domain/providers/IEmbedder";
 import type { IEmbeddingRepository } from "@/domain/repositories/IEmbeddingRepository";
@@ -44,8 +45,11 @@ export class EmbedItemUseCase {
       inputs.map(({ position }, index) => ({ position, vector: vectors[index]! })),
     );
     if (!stored) return { outcome: "missing" };
-    return inputs.length > 0
-      ? { outcome: "embedded", embeddings: inputs.length }
-      : { outcome: "empty" };
+    if (inputs.length === 0) return { outcome: "empty" };
+    return {
+      outcome: "embedded",
+      embeddings: inputs.length,
+      passages: inputs.filter(({ position }) => position !== TITLE_AND_DESCRIPTION_POSITION).length,
+    };
   }
 }
