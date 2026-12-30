@@ -3,6 +3,7 @@ export type AppErrorCode =
   | "API_KEY_EXPIRED"
   | "API_KEY_INVALID"
   | "CONFLICT"
+  | "EMBEDDER_ERROR"
   | "FORBIDDEN"
   | "INVALID_TAG_NAME"
   | "ITEM_TAG_LIMIT"

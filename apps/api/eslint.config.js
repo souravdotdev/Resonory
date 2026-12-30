@@ -15,6 +15,10 @@ const toolImports = [
   { group: ["bullmq", "bullmq/*"], message: "BullMQ belongs in infrastructure." },
   { group: ["@aws-sdk/*"], message: "S3 storage belongs in infrastructure." },
   {
+    group: ["openai", "openai/*"],
+    message: "The embedding model's client belongs in infrastructure.",
+  },
+  {
     group: ["@resonory/db", "@resonory/db/*"],
     message: "The database package belongs in infrastructure.",
   },

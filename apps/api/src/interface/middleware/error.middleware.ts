@@ -64,6 +64,7 @@ const statusOfCode: Record<AppErrorCode, number> = {
   FORBIDDEN: 403,
   ITEM_TAG_LIMIT: 409,
   USER_TAG_LIMIT: 409,
+  EMBEDDER_ERROR: 500,
   REPOSITORY_ERROR: 500,
 };
 
