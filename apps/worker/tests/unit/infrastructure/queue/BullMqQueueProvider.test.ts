@@ -1,8 +1,9 @@
 import "reflect-metadata";
 import { describe, expect, it, vi } from "vitest";
-import { TAG_ITEM_JOB } from "@resonory/shared/schemas/queue";
+import { EMBED_ITEM_JOB, TAG_ITEM_JOB } from "@resonory/shared/schemas/queue";
 import {
   BullMqQueueProvider,
+  type ItemEmbeddingQueue,
   type ItemTaggingQueue,
 } from "@/infrastructure/queue/BullMqQueueProvider";
 
@@ -12,23 +13,37 @@ const job = {
 };
 
 const queueRecording = () =>
-  ({ add: vi.fn(async () => ({})), close: vi.fn(async () => {}) }) satisfies ItemTaggingQueue;
+  ({
+    add: vi.fn(async () => ({})),
+    close: vi.fn(async () => {}),
+  }) satisfies ItemTaggingQueue & ItemEmbeddingQueue;
 
-describe("the worker's BullMqQueueProvider", () => {
-  it("adds a Tag Item job with the Item's and User's ids", async () => {
-    const queue = queueRecording();
+function providerRecording() {
+  const tagging = queueRecording();
+  const embedding = queueRecording();
+  return { provider: new BullMqQueueProvider(tagging, embedding), tagging, embedding };
+}
 
-    await new BullMqQueueProvider(queue).enqueueTagItem(job);
+// Each follow-up job, the queue it belongs on and the one it must never reach.
+describe.each([
+  ["enqueueTagItem", TAG_ITEM_JOB, "tagging", "embedding"],
+  ["enqueueEmbedItem", EMBED_ITEM_JOB, "embedding", "tagging"],
+] as const)("the worker's BullMqQueueProvider, %s", (enqueue, name, own, other) => {
+  it(`adds a ${name} job with the Item's and User's ids, on its own queue only`, async () => {
+    const recording = providerRecording();
 
-    expect(queue.add).toHaveBeenCalledExactlyOnceWith(TAG_ITEM_JOB, job, expect.anything());
+    await recording.provider[enqueue](job);
+
+    expect(recording[own].add).toHaveBeenCalledExactlyOnceWith(name, job, expect.anything());
+    expect(recording[other].add).not.toHaveBeenCalled();
   });
 
   it("retries 3 times with exponential backoff from 30 s, keeping the last 1000 done and 5000 failed jobs", async () => {
-    const queue = queueRecording();
+    const recording = providerRecording();
 
-    await new BullMqQueueProvider(queue).enqueueTagItem(job);
+    await recording.provider[enqueue](job);
 
-    expect(queue.add).toHaveBeenCalledWith(expect.anything(), expect.anything(), {
+    expect(recording[own].add).toHaveBeenCalledWith(expect.anything(), expect.anything(), {
       attempts: 3,
       backoff: { type: "exponential", delay: 30_000 },
       removeOnComplete: 1000,
@@ -37,11 +52,9 @@ describe("the worker's BullMqQueueProvider", () => {
   });
 
   it("refuses a payload the worker couldn't read, without adding it", async () => {
-    const queue = queueRecording();
+    const recording = providerRecording();
 
-    await expect(
-      new BullMqQueueProvider(queue).enqueueTagItem({ ...job, itemId: "item-1" }),
-    ).rejects.toThrow();
-    expect(queue.add).not.toHaveBeenCalled();
+    await expect(recording.provider[enqueue]({ ...job, itemId: "item-1" })).rejects.toThrow();
+    expect(recording[own].add).not.toHaveBeenCalled();
   });
 });

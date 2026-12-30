@@ -9,9 +9,12 @@ import { createRecordingLogger } from "../testLogger";
 // is a stand-in. The Postgres client connects lazily, on its first query, which
 // no test here makes.
 vi.mock("@resonory/db/redis", () => ({ redisConnection: { stub: "redis connection" } }));
-// The BullMQ queue the processing worker produces onto would connect to Redis at import, too.
+// The BullMQ queues the processing worker produces onto would connect to Redis at import, too.
 vi.mock("@/infrastructure/queue/itemTaggingQueue", () => ({
   itemTaggingQueue: { stub: "item tagging queue" },
+}));
+vi.mock("@/infrastructure/queue/itemEmbeddingQueue", () => ({
+  itemEmbeddingQueue: { stub: "item embedding queue" },
 }));
 
 // importing the db client validates DATABASE_URL, so it's stubbed before a fresh
@@ -53,13 +56,19 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-// Everything the processing worker needs, and nothing of AI tagging.
-const TAGGING_ONLY = ["TagSuggester", "TagItemUseCase"] as const;
+// Everything the processing worker needs, and nothing only AI tagging or embedding uses.
+const OTHER_WORKERS_ONLY = [
+  "TagSuggester",
+  "TagItemUseCase",
+  "EmbeddingRepository",
+  "Embedder",
+  "EmbedItemUseCase",
+] as const;
 
 describe("the processing worker's production container", () => {
   it.each(
     (Object.keys(WORKER_TOKENS) as (keyof typeof WORKER_TOKENS)[]).filter(
-      (name) => !(TAGGING_ONLY as readonly string[]).includes(name),
+      (name) => !(OTHER_WORKERS_ONLY as readonly string[]).includes(name),
     ),
   )("resolves WORKER_TOKENS.%s", async (name) => {
     stubS3Storage();
@@ -68,12 +77,16 @@ describe("the processing worker's production container", () => {
     expect(container.get(tokens[name])).toBeDefined();
   });
 
-  it("holds no AI client, even with an AI tagging key set", async () => {
+  it("holds no AI client, even with the AI tagging and embedding settings given", async () => {
     vi.stubEnv("AI_TAGGING_API_KEY", "gsk_test");
+    vi.stubEnv("EMBEDDING_API_KEY", "cf-test");
+    vi.stubEnv("EMBEDDING_BASE_URL", "https://api.cloudflare.com/client/v4/accounts/0123abc/ai/v1");
     const { container, tokens } = await productionContainer();
 
     expect(container.isBound(tokens.TagSuggester)).toBe(false);
     expect(container.isBound(tokens.TagItemUseCase)).toBe(false);
+    expect(container.isBound(tokens.Embedder)).toBe(false);
+    expect(container.isBound(tokens.EmbedItemUseCase)).toBe(false);
   });
 
   it("keeps Thumbnails in the S3 bucket when it is configured", async () => {

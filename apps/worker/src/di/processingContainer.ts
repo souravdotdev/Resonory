@@ -24,8 +24,10 @@ import { SafeUrlFetcher } from "@/infrastructure/http/SafeUrlFetcher";
 import { SharpThumbnailResizer } from "@/infrastructure/images/SharpThumbnailResizer";
 import {
   BullMqQueueProvider,
+  type ItemEmbeddingQueue,
   type ItemTaggingQueue,
 } from "@/infrastructure/queue/BullMqQueueProvider";
+import { itemEmbeddingQueue } from "@/infrastructure/queue/itemEmbeddingQueue";
 import { itemProcessingQueue } from "@/infrastructure/queue/itemProcessingQueue";
 import { itemTaggingQueue } from "@/infrastructure/queue/itemTaggingQueue";
 import { s3StorageEnv } from "@/infrastructure/storage/s3StorageEnv";
@@ -34,7 +36,8 @@ import { S3ThumbnailStore } from "@/infrastructure/storage/S3ThumbnailStore";
 /**
  * The processing worker's production container: the shared bindings plus the
  * page fetcher, parsers, Process Item, Fail Item and Sweep Stuck Items use cases and a producer onto
- * the Item tagging queue, with no AI client (see `taggingContainer.ts`).
+ * the Item tagging and Item embedding queues, with no AI client (see
+ * `taggingContainer.ts` and `embeddingContainer.ts`).
  * Infrastructure lives for the process's life; use cases are built fresh for each job.
  */
 export function createProcessingContainer(): Container {
@@ -47,10 +50,13 @@ export function createProcessingContainer(): Container {
   container
     .bind<Pick<Queue, "upsertJobScheduler" | "close">>(WORKER_TOKENS.ItemProcessingQueue)
     .toConstantValue(itemProcessingQueue);
-  // The Item tagging queue, produced onto: once an Item is Ready, Processing queues its AI tagging.
+  // The queues produced onto: once an Item is Ready, Processing queues its AI tagging and its embedding.
   container
     .bind<ItemTaggingQueue>(WORKER_TOKENS.ItemTaggingQueue)
     .toConstantValue(itemTaggingQueue);
+  container
+    .bind<ItemEmbeddingQueue>(WORKER_TOKENS.ItemEmbeddingQueue)
+    .toConstantValue(itemEmbeddingQueue);
   container
     .bind<IQueueProvider>(WORKER_TOKENS.QueueProvider)
     .to(BullMqQueueProvider)
