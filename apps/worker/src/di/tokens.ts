@@ -1,10 +1,11 @@
 /**
  * The worker container's runtime names, separate from the API's `TOKENS`.
  * Interfaces don't exist at runtime, so each dependency is looked up by a
- * unique Symbol; each worker's container (`di/processingContainer.ts`, `di/taggingContainer.ts`) binds the ones it uses.
+ * unique Symbol; each worker's container (`di/processingContainer.ts`, `di/taggingContainer.ts`,
+ * `di/embeddingContainer.ts`) binds the ones it uses.
  */
 export const WORKER_TOKENS = {
-  /** The shared Pino logger (`@resonory/logger`), named after the worker process (`"item-processing-worker"` or `"item-tagging-worker"`). */
+  /** The shared Pino logger (`@resonory/logger`), named after the worker process (`"item-processing-worker"`, `"item-tagging-worker"` or `"item-embedding-worker"`). */
   Logger: Symbol("Logger"),
   /** The Drizzle database over the shared Postgres client. */
   Database: Symbol("Database"),
@@ -34,14 +35,20 @@ export const WORKER_TOKENS = {
   TextExtractor: Symbol("ITextExtractor"),
   /** The BullMQ Item tagging queue the processing worker produces onto and closes on shutdown, as `ItemTaggingQueue`. */
   ItemTaggingQueue: Symbol("ItemTaggingQueue"),
+  /** The BullMQ Item embedding queue the processing worker produces onto and closes on shutdown, as `ItemEmbeddingQueue`. */
+  ItemEmbeddingQueue: Symbol("ItemEmbeddingQueue"),
   /** The BullMQ Item processing queue the processing worker registers its sweep job on and closes on shutdown. */
   ItemProcessingQueue: Symbol("ItemProcessingQueue"),
-  /** `IQueueProvider`: queues the worker's follow-up jobs (AI tagging) on the Item tagging queue. */
+  /** `IQueueProvider`: queues the worker's follow-up jobs (AI tagging, embedding) on their own queues. */
   QueueProvider: Symbol("IQueueProvider"),
   /** `ITagRepository`: the Tags AI tagging reads and puts on Items. */
   TagRepository: Symbol("ITagRepository"),
   /** `ITagSuggester`: the language model AI tagging asks (unbound without `AI_TAGGING_API_KEY`). */
   TagSuggester: Symbol("ITagSuggester"),
+  /** `IEmbeddingRepository`: the Embeddings kept for each Item. */
+  EmbeddingRepository: Symbol("IEmbeddingRepository"),
+  /** `IEmbedder`: the model that embeds an Item's words (unbound without the `EMBEDDING_*` settings). */
+  Embedder: Symbol("IEmbedder"),
   /** `ProcessItemUseCase`: what a Process Item job runs. */
   ProcessItemUseCase: Symbol("ProcessItemUseCase"),
   /** `FailItemUseCase`: what a Process Item job's last failed attempt runs. */
@@ -50,4 +57,6 @@ export const WORKER_TOKENS = {
   SweepStuckItemsUseCase: Symbol("SweepStuckItemsUseCase"),
   /** `TagItemUseCase`: what a Tag Item job runs. */
   TagItemUseCase: Symbol("TagItemUseCase"),
+  /** `EmbedItemUseCase`: what an Embed Item job runs. */
+  EmbedItemUseCase: Symbol("EmbedItemUseCase"),
 } as const;
