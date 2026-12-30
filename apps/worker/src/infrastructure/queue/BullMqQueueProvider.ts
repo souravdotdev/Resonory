@@ -59,13 +59,18 @@ export class BullMqQueueProvider implements IQueueProvider {
     // BullMQ frees the deduplication id once the job is done or out of attempts,
     // so the Item can then be queued again. A job id naming the Item couldn't do
     // this: finished jobs are kept, and would go on blocking it.
+    //
+    // A running job may have read the Item before the words this one is about were
+    // written, so BullMQ keeps this one (`keepLastIfActive`: only the latest) and
+    // adds it once that job is done or out of attempts. A job that's waiting or
+    // between attempts has yet to read the Item, so this one is dropped.
     const jobId = randomUUID();
     const job = await this.embedding.add(EMBED_ITEM_JOB, payload, {
       ...FOLLOW_UP_OPTIONS,
       jobId,
-      deduplication: { id: itemId },
+      deduplication: { id: itemId, keepLastIfActive: true },
     });
-    // When the Item already has an unfinished job, BullMQ answers with that one's id.
+    // When the Item already has an unfinished job, BullMQ answers with that one's id, kept or dropped.
     return job.id === jobId;
   }
 }

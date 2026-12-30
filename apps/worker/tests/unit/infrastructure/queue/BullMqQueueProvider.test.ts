@@ -74,8 +74,10 @@ describe("the worker's BullMqQueueProvider, queueing an Item's embedding twice",
 
     const [first, second] = embedding.add.mock.calls.map(([, , opts]) => opts);
     // BullMQ lets go of this once the job is done or out of attempts, so the Item can be queued again.
-    expect(first!.deduplication).toEqual({ id: job.itemId });
-    expect(second!.deduplication).toEqual({ id: job.itemId });
+    // While the job runs, having maybe read the Item's old words, BullMQ keeps the latest one to run after it.
+    const deduplication = { id: job.itemId, keepLastIfActive: true };
+    expect(first!.deduplication).toEqual(deduplication);
+    expect(second!.deduplication).toEqual(deduplication);
     // A job id naming the Item would stop it being queued for as long as a finished job is kept.
     expect(first!.jobId).not.toEqual(second!.jobId);
   });

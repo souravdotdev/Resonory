@@ -14,7 +14,8 @@ export const ITEMS_PER_BATCH = 500;
  * those embedded only with an earlier model.
  *
  * It's safe to run again at any time: an Item that has its Embeddings isn't
- * found, and one whose job isn't finished is counted but not queued twice.
+ * found, and one whose job isn't finished is counted apart, never piling up jobs
+ * (at most one more, after a job that's running now).
  * Without a provider configured it reads and queues nothing, since every job
  * would do nothing. The first error stops it, as the next Item would meet it too.
  */
