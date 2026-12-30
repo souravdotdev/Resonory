@@ -162,7 +162,8 @@ apps/worker/src/
                         type, metadata and Thumbnail key from an Item's own save; ReadyItem, what
                         Processing learned: the ItemPreview plus Text; TaggableItem, the excerpt AI
                         tagging sends, and TAGGING_TEXT_LENGTH, how much Text it holds; EmbeddableItem,
-                        the words that are embedded; Item types and statuses),
+                        the words that are embedded, and EMBEDDING_TEXT_LENGTH, how much Text they
+                        hold; Item types and statuses),
                         Embedding.ts (EmbeddingInput, a text and its position; Embedding, its vector),
                         PageHead.ts (a page head's extracted tags)
     repositories/       IItemRepository.ts (findById, findTaggable, findEmbeddable, markReady (false when
@@ -190,7 +191,8 @@ apps/worker/src/
                         oEmbed.ts (which endpoint to ask, oEmbed types), pageMetadata.ts,
                         parsedUrl.ts, collapseWhitespace.ts, itemText.ts (an Item's Text: normalised,
                         capped), failedItemType.ts (the Item type a Failed Item keeps: its own, or a Link), tagName.ts and tagLimits.ts (copies of the API's), aiTagNames.ts
-                        (cleans the model's answer), embeddingInputs.ts (what to embed for an Item, by position)
+                        (cleans the model's answer), embeddingInputs.ts (what to embed for an Item, by position),
+                        passages.ts (a Text split into passages)
                         (pure functions)
   application/
     use-cases/items/    ProcessItemUseCase, FailItemUseCase, SweepStuckItemsUseCase, TagItemUseCase, EmbedItemUseCase
@@ -224,7 +226,7 @@ apps/worker/src/
                         readers share)
     ai/                 OpenAiCompatibleTagSuggester.ts (the `openai` client, JSON mode), aiTaggingEnv.ts
                         (the optional AI_TAGGING_* trio; no key, no suggester is bound),
-                        OpenAiCompatibleEmbedder.ts (the `openai` client, plain floats), embeddingEnv.ts
+                        OpenAiCompatibleEmbedder.ts (the `openai` client, plain floats, 25 texts a call), embeddingEnv.ts
                         (the optional EMBEDDING_* pair, both or neither; unset, no embedder is bound)
   interface/
     itemProcessingWorker.ts  createItemProcessingWorker (the BullMQ Worker on the Item processing queue) and
