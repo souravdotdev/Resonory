@@ -223,7 +223,7 @@ interface ThumbnailPorts {
 function queueRecording() {
   return {
     enqueueTagItem: vi.fn(async (_request: FollowUpRequest) => {}),
-    enqueueEmbedItem: vi.fn(async (_request: FollowUpRequest) => {}),
+    enqueueEmbedItem: vi.fn(async (_request: FollowUpRequest) => true),
   } satisfies IQueueProvider;
 }
 
@@ -2013,6 +2013,7 @@ describe("ProcessItemUseCase, AI tagging and embedding", () => {
       }),
       enqueueEmbedItem: vi.fn(async () => {
         order.push("embedding queued");
+        return true;
       }),
     } satisfies IQueueProvider;
     const { repository } = itemsInMemory(POST_URL);

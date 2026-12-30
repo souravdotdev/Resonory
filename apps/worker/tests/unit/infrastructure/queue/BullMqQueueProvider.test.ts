@@ -1,4 +1,5 @@
 import "reflect-metadata";
+import type { JobsOptions } from "bullmq";
 import { describe, expect, it, vi } from "vitest";
 import { EMBED_ITEM_JOB, TAG_ITEM_JOB } from "@resonory/shared/schemas/queue";
 import {
@@ -12,9 +13,10 @@ const job = {
   userId: "7f1c2b9e-1a2b-4c3d-8e9f-0a1b2c3d4e5f",
 };
 
+// Answers each add with the new job, as BullMQ does when nothing stops it.
 const queueRecording = () =>
   ({
-    add: vi.fn(async () => ({})),
+    add: vi.fn(async (_name: string, _data: unknown, opts: JobsOptions) => ({ id: opts.jobId })),
     close: vi.fn(async () => {}),
   }) satisfies ItemTaggingQueue & ItemEmbeddingQueue;
 
@@ -43,12 +45,16 @@ describe.each([
 
     await recording.provider[enqueue](job);
 
-    expect(recording[own].add).toHaveBeenCalledWith(expect.anything(), expect.anything(), {
-      attempts: 3,
-      backoff: { type: "exponential", delay: 30_000 },
-      removeOnComplete: 1000,
-      removeOnFail: 5000,
-    });
+    expect(recording[own].add).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.anything(),
+      expect.objectContaining({
+        attempts: 3,
+        backoff: { type: "exponential", delay: 30_000 },
+        removeOnComplete: 1000,
+        removeOnFail: 5000,
+      }),
+    );
   });
 
   it("refuses a payload the worker couldn't read, without adding it", async () => {
@@ -56,5 +62,30 @@ describe.each([
 
     await expect(recording.provider[enqueue]({ ...job, itemId: "item-1" })).rejects.toThrow();
     expect(recording[own].add).not.toHaveBeenCalled();
+  });
+});
+
+describe("the worker's BullMqQueueProvider, queueing an Item's embedding twice", () => {
+  it("keeps one unfinished job per Item, under a job id of its own each time", async () => {
+    const { provider, embedding } = providerRecording();
+
+    await provider.enqueueEmbedItem(job);
+    await provider.enqueueEmbedItem(job);
+
+    const [first, second] = embedding.add.mock.calls.map(([, , opts]) => opts);
+    // BullMQ lets go of this once the job is done or out of attempts, so the Item can be queued again.
+    expect(first!.deduplication).toEqual({ id: job.itemId });
+    expect(second!.deduplication).toEqual({ id: job.itemId });
+    // A job id naming the Item would stop it being queued for as long as a finished job is kept.
+    expect(first!.jobId).not.toEqual(second!.jobId);
+  });
+
+  it("says whether it queued a job, or one was already unfinished", async () => {
+    const { provider, embedding } = providerRecording();
+
+    expect(await provider.enqueueEmbedItem(job)).toBe(true);
+    // BullMQ answers with the job that's already there.
+    embedding.add.mockResolvedValueOnce({ id: "the-earlier-job" });
+    expect(await provider.enqueueEmbedItem(job)).toBe(false);
   });
 });

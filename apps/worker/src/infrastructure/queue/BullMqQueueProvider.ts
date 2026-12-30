@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { JobsOptions } from "bullmq";
 import { inject, injectable } from "inversify";
 import {
@@ -18,7 +19,7 @@ import type { FollowUpRequest, IQueueProvider } from "@/domain/providers/IQueueP
  * production queues to it, which checks the real ones fit.
  */
 interface FollowUpQueue<Job> {
-  add(name: string, data: Job, opts: JobsOptions): Promise<unknown>;
+  add(name: string, data: Job, opts: JobsOptions): Promise<{ id?: string }>;
   close(): Promise<void>;
 }
 
@@ -53,8 +54,18 @@ export class BullMqQueueProvider implements IQueueProvider {
     await this.tagging.add(TAG_ITEM_JOB, payload, FOLLOW_UP_OPTIONS);
   }
 
-  async enqueueEmbedItem({ itemId, userId }: FollowUpRequest): Promise<void> {
+  async enqueueEmbedItem({ itemId, userId }: FollowUpRequest): Promise<boolean> {
     const payload = EmbedItemJobSchema.parse({ itemId, userId });
-    await this.embedding.add(EMBED_ITEM_JOB, payload, FOLLOW_UP_OPTIONS);
+    // BullMQ frees the deduplication id once the job is done or out of attempts,
+    // so the Item can then be queued again. A job id naming the Item couldn't do
+    // this: finished jobs are kept, and would go on blocking it.
+    const jobId = randomUUID();
+    const job = await this.embedding.add(EMBED_ITEM_JOB, payload, {
+      ...FOLLOW_UP_OPTIONS,
+      jobId,
+      deduplication: { id: itemId },
+    });
+    // When the Item already has an unfinished job, BullMQ answers with that one's id.
+    return job.id === jobId;
   }
 }

@@ -8,6 +8,10 @@ export interface FollowUpRequest {
 export interface IQueueProvider {
   /** Enqueues a Tag Item job, which runs the Item's AI tagging. */
   enqueueTagItem(request: FollowUpRequest): Promise<void>;
-  /** Enqueues an Embed Item job, which makes the Item's Embeddings. */
-  enqueueEmbedItem(request: FollowUpRequest): Promise<void>;
+  /**
+   * Enqueues an Embed Item job, which makes the Item's Embeddings. False, adding
+   * nothing, when the Item already has one that isn't finished: waiting, running
+   * or between attempts. One that ran out of attempts doesn't count.
+   */
+  enqueueEmbedItem(request: FollowUpRequest): Promise<boolean>;
 }
