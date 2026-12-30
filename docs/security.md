@@ -78,7 +78,7 @@ The embedding worker sends each Ready Item's title, description and Text (its fi
 - **A search stays out of the logs too, also when it fails.** It's sent in a POST body, and Fastify logs only the address. The error middleware logs any 5xx error whole, and the `openai` client's errors carry the provider's answer and headers, which can repeat the search. So `OpenAiCompatibleEmbedder` never lets one out: it throws an `EmbedderError` that says only the status, the timeout or that there was no usable answer, with no cause. `DrizzleEmbeddingRepository` does the same with a failed query, whose error lists the search's vector. The client's own logging is off (`logLevel: "off"`), so an `OPENAI_LOG` variable can't turn it on.
 - **Only the User's own Items are searched.** The query is scoped by User id, and the User comes from the Session, never from the body.
 - **Kept with their Item.** An Embedding belongs to its Item's User, by a foreign key on both ids, and is deleted with the Item.
-- **The key stays on the server.** `EMBEDDING_API_KEY` is read from the environment by the embedding worker and the API alone. Give the token permission for Workers AI and nothing else. With no key and base URL, nothing is sent.
+- **The key stays on the server.** `EMBEDDING_API_KEY` is read from the environment by the embedding worker and the API, and by the backfill command, which only checks it's there and sends nothing. Give the token permission for Workers AI and nothing else. With no key and base URL, nothing is sent.
 
 ## `apps/web` response headers
 

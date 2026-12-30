@@ -56,19 +56,20 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-// Everything the processing worker needs, and nothing only AI tagging or embedding uses.
-const OTHER_WORKERS_ONLY = [
+// Everything the processing worker needs, and nothing only AI tagging, embedding or the backfill uses.
+const OTHER_PROCESSES_ONLY = [
   "TagSuggester",
   "TagItemUseCase",
   "EmbeddingRepository",
   "Embedder",
   "EmbedItemUseCase",
+  "BackfillEmbeddingsUseCase",
 ] as const;
 
 describe("the processing worker's production container", () => {
   it.each(
     (Object.keys(WORKER_TOKENS) as (keyof typeof WORKER_TOKENS)[]).filter(
-      (name) => !(OTHER_WORKERS_ONLY as readonly string[]).includes(name),
+      (name) => !(OTHER_PROCESSES_ONLY as readonly string[]).includes(name),
     ),
   )("resolves WORKER_TOKENS.%s", async (name) => {
     stubS3Storage();

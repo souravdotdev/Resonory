@@ -19,10 +19,10 @@ apps/
               src/di/              tokens.ts and container.ts (the InversifyJS container)
   worker/   Background-job processes (one per queue: Item processing, Item tagging, Item embedding), the same layers as the API
               src/domain/          the Item entity, the Item repository port, the URL rules
-              src/application/     ProcessItemUseCase, FailItemUseCase, SweepStuckItemsUseCase, TagItemUseCase, EmbedItemUseCase
-              src/interface/       itemProcessingWorker.ts, itemTaggingWorker.ts, itemEmbeddingWorker.ts (a BullMQ Worker and its failed handler each), processors/
+              src/application/     ProcessItemUseCase, FailItemUseCase, SweepStuckItemsUseCase, TagItemUseCase, EmbedItemUseCase, BackfillEmbeddingsUseCase
+              src/interface/       itemProcessingWorker.ts, itemTaggingWorker.ts, itemEmbeddingWorker.ts (a BullMQ Worker and its failed handler each), processors/, backfillEmbeddings.ts (an operator's command)
               src/infrastructure/  adapters: the Drizzle database and Item repository
-              src/di/              tokens.ts (WORKER_TOKENS), commonBindings.ts, processingContainer.ts, taggingContainer.ts, embeddingContainer.ts
+              src/di/              tokens.ts (WORKER_TOKENS), commonBindings.ts, processingContainer.ts, taggingContainer.ts, embeddingContainer.ts, backfillContainer.ts
   extension/ WXT Chrome MV3 extension: a toolbar click captures the page (and a YouTube video's
               captions) and saves it with POST /items and the User's API key (see docs/extension.md)
   waitlist/ Next.js waitlist home page and POST /api/waitlist, organised by feature (ADR 0005):
@@ -85,7 +85,7 @@ That's fine for anything bundler-based — but plain `node` cannot execute raw T
 
 **Browser extension** (`apps/extension`): [WXT](https://wxt.dev) (Chrome Manifest V3, file-based entrypoints, hot-reloading dev server)
 
-**Dependency injection** (`apps/api`, `apps/worker`): InversifyJS + `reflect-metadata`, one container in the API (`src/di/container.ts`) and one per worker process in the worker (`src/di/processingContainer.ts`, `src/di/taggingContainer.ts`, `src/di/embeddingContainer.ts`) — see [Clean Architecture](./clean-architecture.md)
+**Dependency injection** (`apps/api`, `apps/worker`): InversifyJS + `reflect-metadata`, one container in the API (`src/di/container.ts`) and one per worker process in the worker (`src/di/processingContainer.ts`, `src/di/taggingContainer.ts`, `src/di/embeddingContainer.ts`), plus one for the backfill command (`src/di/backfillContainer.ts`) — see [Clean Architecture](./clean-architecture.md)
 
 **Database** (schema and migrations in `packages/db`, queries in `apps/api`'s infrastructure layer): Drizzle ORM, drizzle-kit (migrations/studio CLI), `postgres` (postgres.js driver), PostgreSQL 17 with pgvector (Docker)
 

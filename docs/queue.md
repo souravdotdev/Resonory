@@ -195,7 +195,7 @@ Once an Item is Ready, the worker puts 0–3 Tags on it with Tag source `ai` (is
 Once an Item is Ready, the worker makes an Embedding of its title and description, and one of each passage of its Text, and stores them in `item_embeddings` ([Database](./database.md#embeddings)), so the Item can later be found by meaning (issues #330 and #333). What's sent, to whom and on what terms is in [Items ADR 0009](./contexts/items/adr/0009-items-words-and-searches-are-embedded-by-cloudflare-workers-ai.md). It follows AI tagging's structure: a job of its own, on its own queue and in its own worker process, so a slow, failing or unconfigured provider never delays Ready, never makes an Item Failed and never holds up AI tagging.
 
 - **Producer (the processing worker).** `ProcessItemUseCase` queues an Embed Item job right after `markReady`, on every path that reaches Ready, through the same `IQueueProvider` port as AI tagging (`enqueueEmbedItem({ itemId, userId })`). The two are queued independently: if one can't be queued, the other still is, and the Item stays Ready. The use case hands the error back (`embedQueueError`) and the Process Item processor logs a warning with the stable key `event: "embed_item_enqueue_failed"`. The BullMQ `Queue` is built once in `infrastructure/queue/itemEmbeddingQueue.ts` and bound as `WORKER_TOKENS.ItemEmbeddingQueue`.
-- **Job defaults (Item embedding queue).** The same as the Item tagging queue's: 3 attempts with exponential backoff from 30 s, `removeOnComplete: 1000`, `removeOnFail: 5000`, and only ids in the payload.
+- **Job defaults (Item embedding queue).** The same as the Item tagging queue's: 3 attempts with exponential backoff from 30 s, `removeOnComplete: 1000`, `removeOnFail: 5000`, and only ids in the payload. An Item has at most one unfinished Embed Item job: the job carries the Item's id as its BullMQ `deduplication` id, so queueing the Item again while its job waits, runs or is between attempts adds nothing (`enqueueEmbedItem` answers `false`). BullMQ lets go of that id once the job is done or out of attempts, so the Item can be queued again then. An Item-id `jobId` couldn't do this: finished jobs are kept, and would go on blocking it.
 - **Consumer: the embedding worker (`apps/worker`).** `src/itemEmbedding.ts` is its entry point: it builds the embedding container (`di/embeddingContainer.ts`: the database access, `EmbedItemUseCase` and the embedder, with no page fetcher), pings Redis and starts `createItemEmbeddingWorker` (`interface/itemEmbeddingWorker.ts`) with the `ITEM_EMBEDDING_*` limits (see [Worker limits](#worker-limits)). `embedItem` (`interface/processors/embedItem.processor.ts`) parses the payload (an invalid one is `UnrecoverableError`) and runs the use case.
 - **What is embedded.** `EmbedItemUseCase` reads the Item's title, description and Text (`IItemRepository.findEmbeddable`). Only the Text's first 100,000 characters are read (`EMBEDDING_TEXT_LENGTH`), cut in Postgres so a longer one never leaves the database whole. The pure rule `embeddingInputs` (`domain/rules/embeddingInputs.ts`) turns them into a list of texts, each with the position its Embedding takes: the title and description together, a blank line apart, at position 0, then the Text's passages from position 1, each under the Item's title. An Item with no Text has only position 0, and one with neither a title nor a description only its passages. The Source URL and the Tags aren't sent.
 - **Passages.** `passagesOf` (`domain/rules/passages.ts`) splits the Text. A passage is at most 2,000 characters and the next one starts about 200 before it ends, so the longest Text makes about 57. In a passage's last 500 characters it looks for the end of a paragraph, else of a sentence, else of a word, and cuts mid-word only when there's none of these. An emoji is never cut in half, even one joined from several. The same Text always gives the same passages. Lengths here are JavaScript's, where an emoji counts as two or more, while Postgres counts it as fewer, so a Text full of emoji can make more passages.
@@ -204,8 +204,53 @@ Once an Item is Ready, the worker makes an Embedding of its title and descriptio
 - **The model.** `OpenAiCompatibleEmbedder` (`infrastructure/ai/`) calls Cloudflare Workers AI's OpenAI-compatible endpoint with the `openai` package. The model (`EMBEDDING_MODEL`) and its vectors' length (`EMBEDDING_DIMENSIONS`) are constants in `@resonory/db/schema`, not settings. It asks for `encoding_format: "float"`, since the client asks for base64 when it isn't told. An answer with the wrong number of vectors, or one of the wrong length, throws, so the job is retried. As with AI tagging, the client's own retries are off and a call times out after 10 s.
 - **Long Items take several calls.** At most 25 texts go in one call (`MAX_TEXTS_PER_CALL`; why is in ADR 0009), one call after another, so the longest Text usually takes three. Nothing is stored until every call has answered, and if one fails the whole job is retried from the first. The 10 s is for each call, not the job. A job may outlast its 30 s lock while it waits, which is fine: BullMQ renews the lock every half of its duration for as long as the worker is alive. A rate limit counts jobs, so leave room for a job making three or so calls: `ITEM_EMBEDDING_RATE_LIMIT_MAX=300` a minute is about 900 calls at worst, against Cloudflare's 3,000.
 - **Unconfigured.** `EMBEDDING_API_KEY` and `EMBEDDING_BASE_URL` go together ([Environment Variables](./environment-variables.md#appsworkerenv)). With neither, the embedding worker logs that at info on startup and each job completes without reading anything. With only one, it refuses to start.
-- **Failure.** Every failed attempt is logged by the embedding worker's `failed` handler. Once none is left, `embedItemFailed` only logs a warning with the Item id: the Item stays Ready, with whatever Embeddings it had before. Nothing queues it again yet.
+- **Failure.** Every failed attempt is logged by the embedding worker's `failed` handler. Once none is left, `embedItemFailed` only logs a warning with the Item id: the Item stays Ready, with whatever Embeddings it had before. The backfill queues it again, when an operator runs it (see [Backfilling Embeddings](#backfilling-embeddings)).
 - **Logging.** Only ids, how many Embeddings and passages there are and error names, never an Item's words.
+
+### Backfilling Embeddings
+
+One command queues an Embed Item job for every Item that should have Embeddings and has none (issue #334):
+
+| Where              | Command                                                                                                                     |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| Locally            | `pnpm --filter worker dev:backfill-embeddings` (reads `apps/worker/.env`)                                                   |
+| Production (built) | `pnpm --filter worker build`, then `pnpm --filter worker start:backfill-embeddings` (settings from the process environment) |
+
+It only queues: the embedding worker makes the Embeddings, so that has to be running, now or later. The command needs `DATABASE_URL`, `REDIS_URL` and the `EMBEDDING_*` pair, the same values as the embedding worker's.
+
+**When to run it:**
+
+- **Once, after search by meaning is first deployed.** Items saved before it have no Embeddings. Run the migration, then deploy the embedding worker with its settings, then run this. The worker has to be the version that embeds passages: an Item embedded without them already counts as done.
+- **After the provider's daily allowance ran out, or an outage.** Embed Item jobs give up after three attempts, within about two minutes. On Cloudflare's free plan calls fail until 00:00 UTC once the day's allowance is used, so run this after that. The allowance is about 9.3 million tokens, roughly 5,800 typical articles: with more than a day's worth saved, run it again each day until it queues nothing.
+- **After Redis lost its data, or an Item's embedding couldn't be queued** (`event: "embed_item_enqueue_failed"` in the processing worker's log).
+- **After changing the model**, once the workers run with the new one.
+
+**Which Items.** Every User's Ready Items with a title, a description or Text that isn't blank, and no Embedding from the current model (`IEmbeddingRepository.findUnembedded`). Processing and Failed Items are skipped. What counts as blank is the same as in `embeddingInputs`, so an Item the worker would find empty is never queued. `BackfillEmbeddingsUseCase` reads 500 Items at a time (`ITEMS_PER_BATCH`), in id order from the last one it saw, and reads only ids: the words are never loaded.
+
+**Running it again is safe.** An embedded Item isn't found again, and an Item whose job isn't finished isn't queued twice. Once every Item is embedded it queues nothing.
+
+**What it says.** It logs two counts and no ids or words: `queued`, and `alreadyQueued` for the Items that still had an unfinished job. Then it exits:
+
+- `0` when it looked at every Item, or when embedding isn't configured: it says so, and reads and queues nothing.
+- `1` when Postgres or Redis failed. It stops at the first error and logs its name with the counts so far. Run it again for the rest. It has a Redis connection of its own that gives up after a few tries (`infrastructure/queue/failFastRedis.ts`), since the workers' one waits for ever. With only one of the `EMBEDDING_*` settings it refuses to start, and exits `1` too.
+
+**Redoing development Items embedded before passages existed.** An Item embedded between #330 and #333 has an Embedding of its title and description but none of its Text, and the backfill takes it for done. Only development databases can hold any. Delete those Items' Embeddings, then run the backfill. This touches nothing but `item_embeddings`, and leaves Items that have their passages alone:
+
+```bash
+docker compose exec -T postgres psql -U postgres -d resonory <<'SQL'
+DELETE FROM item_embeddings AS embedding
+USING items
+WHERE items.id = embedding.item_id
+  AND items.extracted_text IS NOT NULL
+  AND NOT EXISTS (
+    SELECT 1 FROM item_embeddings AS passage
+    WHERE passage.item_id = items.id AND passage.position > 0
+  );
+SQL
+pnpm --filter worker dev:backfill-embeddings
+```
+
+Restart the embedding worker on the current code first, or it embeds them without passages again.
 
 ## Running the workers
 
@@ -234,7 +279,7 @@ Each process opens its own connections, so splitting the worker raised the total
 | Embedding worker  | one pool, up to 10                                      | one shared connection, plus the BullMQ Worker's own blocking connection                                                                    |
 | **Total**         | **up to 40**, four pools at postgres.js's default of 10 | **7**                                                                                                                                      |
 
-Neither pool size is set in the repo, so postgres.js's default of 10 applies; the table counts each process once, so every extra replica adds its own pool and connections.
+Neither pool size is set in the repo, so postgres.js's default of 10 applies; the table counts each process once, so every extra replica adds its own pool and connections. While it runs, the [backfill](#backfilling-embeddings) adds one connection to each.
 
 ### Worker limits
 

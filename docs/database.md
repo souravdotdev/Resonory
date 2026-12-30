@@ -72,6 +72,8 @@ Conventions for new tables: `uuid` primary keys with `defaultRandom()`, snake_ca
 
 The API's `DrizzleEmbeddingRepository.findClosestItemIds` reads them for [search by meaning](./api.md#post-itemssearch), in one query: the User's Embeddings from the current model, grouped by Item with the smallest cosine distance (`<=>`) of each, keeping those within the minimum score, closest first, then by Item id.
 
+Items saved before this table existed have no rows until the backfill is run, once, after the migration and the embedding worker are deployed ([Queue → Backfilling Embeddings](./queue.md#backfilling-embeddings)).
+
 ### Item deletion
 
 Item deletion (`DELETE /items/:itemId`, see [API](./api.md#delete-itemsitemid)) is a hard delete: there's no soft-delete marker on `items`, no undo and no trash, unlike a User's `deleted_at`. The API's `DrizzleItemRepository.delete(userId, itemId)` runs one `DELETE FROM items WHERE id = ? AND user_id = ?` returning the row's id, so it reports whether it deleted the User's Item, and another User's Item is never touched. The row takes the Item's Text (`extracted_text`) and its `search_vector` with it. No schema change was needed: the existing cascades do the rest in the same statement.

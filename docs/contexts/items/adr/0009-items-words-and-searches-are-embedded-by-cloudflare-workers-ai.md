@@ -43,5 +43,6 @@ Not confirmed, because the docs don't say and no call has been made with a real 
 - Most of what a User reads and keeps, and what they look for, passes through a second third party. The privacy policy must name it before real Users arrive, and the terms above must be read again then.
 - Resonory never logs an Item's words or a search.
 - The key and base URL are optional: without them nothing is sent, Items get no Embeddings and everything else works.
-- Changing the model means embedding every Item again. Changing provider while keeping bge-m3 only means a new key and base URL, if the provider names the model the same.
+- Items saved before this decision are sent too, once an operator runs the backfill (issue #334).
+- Changing the model means embedding every Item again, which the backfill also does. Changing provider while keeping bge-m3 only means a new key and base URL, if the provider names the model the same.
 - Sending anything more (Source URLs, Tags, Thumbnails), or using a Cloudflare feature that stores content, needs a new ADR.
