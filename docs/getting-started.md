@@ -25,12 +25,26 @@ docker compose up -d
 
 This starts:
 
-- **Postgres 17** on `localhost:5433` (db `resonory`, user/pass `postgres`/`postgres`)
+- **Postgres 17 with pgvector** (the `pgvector/pgvector:pg17` image, which CI uses too) on `localhost:5433` (db `resonory`, user/pass `postgres`/`postgres`)
 - **Redis 7** on `localhost:6380`, pinned to `maxmemory-policy noeviction` (Redis's default, made explicit): BullMQ needs its keys never evicted, or queued Processing jobs can silently disappear
 - **SeaweedFS** with its S3 API on `localhost:8334`. Its dev-only credentials (access key `resonory-dev`, secret `resonory-dev-secret`) are checked in at `infra/seaweedfs/s3.json`; they're not secrets and work only against this local server. To look through the stored Thumbnails, open SeaweedFS's file browser at [localhost:8889/buckets/thumbnails/](http://localhost:8889/buckets/thumbnails/). It doesn't ask for the S3 keys, so it's bound to `127.0.0.1` and only reachable from your machine
 - **`seaweedfs-init`**, a one-shot service that creates the private `thumbnails` bucket once SeaweedFS is healthy, then exits. It leaves an existing bucket alone, so running `docker compose up -d` again is always safe
 
 Postgres, Redis and SeaweedFS each keep their data in a volume, so it survives restarts. Stop them with `docker compose down`; add `-v` to also drop the volumes, which resets the database, the queue and every stored Thumbnail together.
+
+### Moving to the pgvector image (once)
+
+Local Postgres ran on `postgres:17-alpine` before it moved to `pgvector/pgvector:pg17`. Both are Postgres 17, so your local database starts under the new image with its data intact: don't reset it. The new image is built on Debian instead of Alpine, though, and the two sort text differently, so the indexes on text columns are in the wrong order until you rebuild them. If your local database was created before the move:
+
+1. Stop the API, the workers and anything else using the database
+2. `docker compose up -d` — start your existing volume under the new image
+3. `docker compose exec postgres psql -U postgres -d resonory -c "REINDEX DATABASE resonory"` — rebuild every index; no rows change. If Postgres is still starting, run it again after a few seconds
+
+Don't skip step 3: Postgres shows no warning here. Until the indexes are rebuilt, a lookup by email or Tag name can miss a row that exists, and a unique constraint can let a duplicate in. (Alpine records no collation version, so Postgres has nothing to compare. For the same reason `ALTER DATABASE resonory REFRESH COLLATION VERSION`, the usual way to clear a collation version warning, fails with `invalid collation version change`. You don't need it.)
+
+If you go back to the old image, for example on a branch from before the move, the order changes back: run step 3 again after each switch.
+
+A database first created with the new image needs none of this. If a later image update makes Postgres warn of a `collation version mismatch` in it, run step 3, then `docker compose exec postgres psql -U postgres -d resonory -c "ALTER DATABASE resonory REFRESH COLLATION VERSION"` to clear the warning.
 
 ### Upgrading from Postgres 16 (once)
 
