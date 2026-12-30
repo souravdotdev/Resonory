@@ -60,7 +60,13 @@ export const TOKENS = {
   GetItemUseCase: Symbol("GetItemUseCase"),
   /** Permanently deletes one of the User's Items (`DeleteItemUseCase`). */
   DeleteItemUseCase: Symbol("DeleteItemUseCase"),
-  /** Serves `POST /items`, `GET /items`, `GET /items/:itemId` and `DELETE /items/:itemId` (`ItemsController`). */
+  /** Where Items' Embeddings are searched (`IEmbeddingRepository`). */
+  EmbeddingRepository: Symbol("IEmbeddingRepository"),
+  /** Embeds a User's search (`IEmbedder`); bound only when the embedding settings are set. */
+  Embedder: Symbol("IEmbedder"),
+  /** The User's Items closest in meaning to a search (`SearchItemsUseCase`). */
+  SearchItemsUseCase: Symbol("SearchItemsUseCase"),
+  /** Serves `POST /items`, `POST /items/search`, `GET /items`, `GET /items/:itemId` and `DELETE /items/:itemId` (`ItemsController`). */
   ItemsController: Symbol("ItemsController"),
   /** Where a User's Tags and the Tags on their Items are stored (`ITagRepository`). */
   TagRepository: Symbol("ITagRepository"),
