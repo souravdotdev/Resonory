@@ -4,7 +4,7 @@ Fastify server in `apps/api`, organised by layer (see [Clean Architecture](./cle
 
 Base URL locally: `http://localhost:4000` (from `PORT` in `apps/api/.env`).
 
-Today the API serves `GET /health`, Better Auth's routes under `/api/auth/*`, `GET /me`, `POST /items` (save a URL), `GET /items` (the User's Library), `GET /items/:itemId` (one Item with its Text), `DELETE /items/:itemId` (Item deletion), `GET /tags` (list the User's Tags), `POST /items/:itemId/tags` (tag an Item by name) and `DELETE /items/:itemId/tags/:tagId` (take a Tag off an Item). The other Item endpoints (search, retry) come in later specs, built on the same schema wiring described below.
+Today the API serves `GET /health`, Better Auth's routes under `/api/auth/*`, `GET /me`, `POST /items` (save a URL), `GET /items` (the User's Library), `POST /items/search` (search by meaning), `GET /items/:itemId` (one Item with its Text), `DELETE /items/:itemId` (Item deletion), `GET /tags` (list the User's Tags), `POST /items/:itemId/tags` (tag an Item by name) and `DELETE /items/:itemId/tags/:tagId` (take a Tag off an Item). The other Item endpoint (retry) comes in a later spec, built on the same schema wiring described below.
 
 ## Shared schemas: one definition of every request and response
 
@@ -12,7 +12,7 @@ Every request and response between `apps/web` and `apps/api` is defined once, as
 
 - `@resonory/shared/schemas/common`: shared shapes, such as the error envelope (`ErrorResponseSchema`).
 - `@resonory/shared/schemas/auth`: the signed-in User (`MeResponseSchema`).
-- `@resonory/shared/schemas/items`: Item shapes, such as the create-Item input (`CreateItemSchema`), the Item card (`ItemCardSchema`), the Library's response (`ListItemsResponseSchema`), the one-Item params and response (`GetItemParamsSchema`, `ItemDetailSchema`: the card plus `text`), the delete-Item params (`DeleteItemParamsSchema`) and the Tag requests and responses (`ItemTagParamsSchema`, `TagItemSchema`, `UntagItemParamsSchema`, `ItemTagsResponseSchema`, `ListTagsResponseSchema`).
+- `@resonory/shared/schemas/items`: Item shapes, such as the create-Item input (`CreateItemSchema`), the Item card (`ItemCardSchema`), the Library's response (`ListItemsResponseSchema`), the search by meaning request and response (`SearchItemsSchema`, `SearchItemsResponseSchema`), the one-Item params and response (`GetItemParamsSchema`, `ItemDetailSchema`: the card plus `text`), the delete-Item params (`DeleteItemParamsSchema`) and the Tag requests and responses (`ItemTagParamsSchema`, `TagItemSchema`, `UntagItemParamsSchema`, `ItemTagsResponseSchema`, `ListTagsResponseSchema`).
 - `@resonory/shared/schemas/queue`: not HTTP, but the API ↔ worker contract: the Item processing, Item tagging and Item embedding queue names, the job names and their payloads (see [Queue](./queue.md)).
 
 Naming: zod schemas end in `Schema` and their inferred TypeScript types drop the suffix (for example `CreateItemSchema` / `CreateItemInput`, `ItemCardSchema` / `ItemCard`). A plain `Item` is always the domain entity in `apps/api/src/domain/entities`, never a wire shape.
@@ -69,10 +69,10 @@ Every API error is sent in one envelope (`ErrorResponseSchema` in `@resonory/sha
 | `conflict`          | 409    | The action clashes with what exists: creating an API key when the User already has one. See [`/api-keys`](#api-keys).                                                                                                                                                                                                                                                                                                                |
 | `item_tag_limit`    | 409    | Tagging an Item that already has its 20 Tags (the AI's count too) with a Tag that isn't on it yet. See [Tag limits](#tag-limits).                                                                                                                                                                                                                                                                                                    |
 | `user_tag_limit`    | 409    | Tagging an Item with a new Tag when the User already has 1,000 Tags. See [Tag limits](#tag-limits).                                                                                                                                                                                                                                                                                                                                  |
-| `rate_limited`      | 429    | The client went over the rate limit (100 requests a minute, see [Security](./security.md)).                                                                                                                                                                                                                                                                                                                                          |
+| `rate_limited`      | 429    | The client went over the rate limit (100 requests a minute, fewer on some routes, see [Security](./security.md#rate-limiting)).                                                                                                                                                                                                                                                                                                      |
 | `internal`          | 500    | Anything unexpected. The message is always generic: the real error is logged on the server and never sent to the client, so no stack traces, SQL or internal hostnames leak.                                                                                                                                                                                                                                                         |
 
-Use cases throw domain errors from `apps/api/src/domain/errors` (`AppError` and its subclasses), never HTTP errors. The error middleware maps each error's code to a status: `INVALID_TAG_NAME` → 400, `UNAUTHORIZED` and `USER_PERMANENTLY_DELETED` → 401, `FORBIDDEN` → 403, `NOT_FOUND` → 404, `CONFLICT`, `ITEM_TAG_LIMIT` and `USER_TAG_LIMIT` → 409, `REPOSITORY_ERROR` → 500. Each is then sent with a fixed, safe envelope code and message: the domain code's own when it has one (`clientErrorsByCode`: `CONFLICT` takes its status's `conflict`; the two Tag limits share 409 but get `item_tag_limit` and `user_tag_limit`; `INVALID_TAG_NAME` keeps `validation_failed` but gets a message stating the Tag name rule), otherwise its status's. A domain error's own message never reaches the client.
+Use cases throw domain errors from `apps/api/src/domain/errors` (`AppError` and its subclasses), never HTTP errors. The error middleware maps each error's code to a status: `INVALID_TAG_NAME` → 400, `UNAUTHORIZED` and `USER_PERMANENTLY_DELETED` → 401, `FORBIDDEN` → 403, `NOT_FOUND` → 404, `CONFLICT`, `ITEM_TAG_LIMIT` and `USER_TAG_LIMIT` → 409, `REPOSITORY_ERROR` and `EMBEDDER_ERROR` → 500. Each is then sent with a fixed, safe envelope code and message: the domain code's own when it has one (`clientErrorsByCode`: `CONFLICT` takes its status's `conflict`; the two Tag limits share 409 but get `item_tag_limit` and `user_tag_limit`; `INVALID_TAG_NAME` keeps `validation_failed` but gets a message stating the Tag name rule), otherwise its status's. A domain error's own message never reaches the client.
 
 Example validation failure:
 
@@ -132,7 +132,7 @@ The web app's requests (`apps/web/src/lib/api.ts`) send the Session cookie with 
 
 ### Web-Session-only routes
 
-Better Auth turns a valid `x-api-key` header (the extension's) into a Session just as it does a cookie, so the guard has to say whether a key may use a route, and `authMiddleware(container)` says no: it runs `ResolveSignedInUserUseCase` first, so a request with no Session, or an invalid key, still gets `401 unauthorized`; then a request carrying an `x-api-key` header is refused with `ForbiddenError`, sent as the response below. A route is open to a key only by naming the one scope the key may use, `authMiddleware(container, { apiKeyScope: CREATE_ITEMS })` (today only [`POST /items`](#post-items)), so a route written without thinking about keys is closed to them. Today the web app's Session alone may call [`GET /me`](#get-me), [`GET /items`](#get-items), [`GET /items/:itemId`](#get-itemsitemid), [`DELETE /items/:itemId`](#delete-itemsitemid), the [Tag routes](#tags) and [`/api-keys`](#api-keys):
+Better Auth turns a valid `x-api-key` header (the extension's) into a Session just as it does a cookie, so the guard has to say whether a key may use a route, and `authMiddleware(container)` says no: it runs `ResolveSignedInUserUseCase` first, so a request with no Session, or an invalid key, still gets `401 unauthorized`; then a request carrying an `x-api-key` header is refused with `ForbiddenError`, sent as the response below. A route is open to a key only by naming the one scope the key may use, `authMiddleware(container, { apiKeyScope: CREATE_ITEMS })` (today only [`POST /items`](#post-items)), so a route written without thinking about keys is closed to them. Today the web app's Session alone may call [`GET /me`](#get-me), [`GET /items`](#get-items), [`POST /items/search`](#post-itemssearch), [`GET /items/:itemId`](#get-itemsitemid), [`DELETE /items/:itemId`](#delete-itemsitemid), the [Tag routes](#tags) and [`/api-keys`](#api-keys):
 
 ```json
 { "error": { "code": "forbidden", "message": "That isn't allowed with these credentials" } }
@@ -255,6 +255,30 @@ GET /items
 
 - A User with no Items → `200 OK` with `{ "items": [], "nextCursor": null }`.
 - Any query parameter (`q`, `tagId`, `cursor`, `limit`, ...) → `400 validation_failed`: there's no filtering or pagination yet, so a client never mistakes the whole Library for a filtered one. The query is checked before auth, so this holds without a Session too.
+- No valid Session → `401 unauthorized`; an invalid or expired API key → `401 api_key_invalid` or `401 api_key_expired`.
+- A valid API key → `403 forbidden`.
+
+### `POST /items/search`
+
+Search by meaning: the ids of the signed-in User's Items closest in meaning to a search, closest first. The web app doesn't use it yet. It's a POST, with the search in the body, so what a User searches for stays out of addresses and access logs. Only the web app's Session may call it, like [`GET /items`](#get-items) (see [Web-Session-only routes](#web-session-only-routes)), and it has a stricter limit of 60 a minute, since each search asks the embedding provider. The body is validated by `SearchItemsSchema`: a `query` of 1 to 200 characters once trimmed. Served by `itemsRoutes` → `ItemsController` → `SearchItemsUseCase`, which:
+
+1. embeds the query through the `IEmbedder` port (`OpenAiCompatibleEmbedder`, Cloudflare Workers AI), with the model Items are embedded with. The whole call gets 3 seconds and isn't tried again;
+2. finds the closest Items through `IEmbeddingRepository.findClosestItemIds` (see [Database → Embeddings](./database.md#embeddings)) and returns their ids (`SearchItemsResponseSchema`).
+
+```
+POST /items/search
+{ "query": "how to price a product" }
+
+200 OK
+{ "itemIds": ["3b241101-e2bb-4255-8caf-4136c566a962", "7f1c2b9e-1a2b-4c3d-8e9f-0a1b2c3d4e5f"] }
+```
+
+- An Item's score is that of its closest Embedding, as cosine similarity, so each Item appears once however many Embeddings it has. Only Items scoring at least 0.5 (`MIN_SEARCH_SCORE`) are returned, 20 at most (`MAX_SEARCH_RESULTS`); both are in `domain/rules/searchByMeaning.ts`. The minimum is to be tuned on real Items before release.
+- An Item with no Embedding yet is never found this way.
+- Ids only: the Library already holds every Item's card.
+- No embedding provider configured (`EMBEDDING_*` unset) → `200` with no ids: search by meaning is off, and word search in the browser is unaffected.
+- The provider failing, or taking over 3 seconds → `500 internal`. The log says which, and never the query (see [Security](./security.md#what-embedding-sends-to-cloudflare)).
+- A missing, blank or too long `query` → `400 validation_failed`.
 - No valid Session → `401 unauthorized`; an invalid or expired API key → `401 api_key_invalid` or `401 api_key_expired`.
 - A valid API key → `403 forbidden`.
 
